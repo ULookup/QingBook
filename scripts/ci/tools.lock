@@ -8,5 +8,6 @@ kind c72eda46430f065fb45c5f70e7c957cc9209402ef309294821978677c8fb3284 https://gi
 kubectl aaa7e6ff3bd28c262f2d95c8c967597e097b092e9b79bcb37de699e7488e3e7b https://dl.k8s.io/release/v1.32.5/bin/linux/amd64/kubectl
 lychee 73657a111819a30c47c08352896796f23d64e4eb2b3ed39b6d32149241566fc5 https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-musl.tar.gz
 nats-server ad608dd0ea8bbfa58c40e3b8f58ed67478eec26166ec49c502db8d17589b51b5 https://github.com/nats-io/nats-server/releases/download/v2.11.17/nats-server-v2.11.17-linux-amd64.tar.gz
+osv-scanner 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494 https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64
 protoc d0d4c7a3c08d3ea9a20f94eaface12f5d46d7b023fe2057e834a4181c9e93ff3 https://github.com/protocolbuffers/protobuf/releases/download/v3.12.4/protoc-3.12.4-linux-x86_64.zip
 shellcheck 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198 https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz

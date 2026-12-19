@@ -42,17 +42,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: bash scripts/ci/install.sh gitleaks
+      - run: bash scripts/ci/install.sh gitleaks osv-scanner
       - name: Scan all incoming commits, including secrets removed in a later commit
         run: gitleaks git --redact=100 --log-opts="$BASE_SHA..HEAD --diff-merges=first-parent"
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
-        with:
-          base-ref: ${{ env.BASE_SHA }}
-          head-ref: ${{ github.sha }}
-          fail-on-severity: high
-          fail-on-scopes: runtime, development, unknown
-          license-check: false
-          show-openssf-scorecard: false
+      - name: Compare direct and indirect Go dependencies with the target commit
+        run: python3 scripts/ci/dependencies.py
 
   checks:
     name: ${{ matrix.suite }}

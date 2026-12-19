@@ -4,6 +4,7 @@ import json
 import unittest
 
 from coverage_report import percent, profile
+from dependencies import advisories, high_risk
 from plan import FULL, suites
 from results import check
 
@@ -52,6 +53,17 @@ class Outcomes(unittest.TestCase):
     def test_package_skip_without_test_files_is_harmless(self):
         self.assertFalse(self.issues("redis", ("skip", "", ""),
                                      ("pass", "TestExample", "")))
+
+
+class DependencyReview(unittest.TestCase):
+    def test_risk_is_compared_by_advisory_and_module(self):
+        def report(module, score):
+            return advisories([{"package": {"name": module, "ecosystem": "Go"},
+                                "groups": [{"ids": ["GO-example", "alias"], "max_severity": score}]}])
+
+        base = report("existing", "8.5")
+        pr = base | report("new", "7.0") | report("low", "3.2") | report("unknown", "")
+        self.assertEqual(high_risk(pr) - high_risk(base), {("Go", "new", "GO-example")})
 
 
 class Coverage(unittest.TestCase):
