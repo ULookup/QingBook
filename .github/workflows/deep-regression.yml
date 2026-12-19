@@ -1,0 +1,59 @@
+name: Deep regression
+
+on:
+  schedule:
+    - cron: '23 18 * * *'
+    - cron: '53 19 * * 6'
+  workflow_dispatch:
+    inputs:
+      group:
+        description: Regression group
+        type: choice
+        required: true
+        default: nightly
+        options: [nightly, weekly, all, drill, async-drill, trace, cluster, performance, full-group]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deep-${{ github.ref }}-${{ inputs.group || github.event.schedule }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      suites: ${{ steps.plan.outputs.suites }}
+    steps:
+      - id: plan
+        env:
+          GROUP: ${{ inputs.group || (github.event.schedule == '53 19 * * 6' && 'weekly' || 'nightly') }}
+        run: |
+          nightly=(sync replicas async replication drill async-drill trace)
+          weekly=(cluster performance full-group)
+          case "$GROUP" in
+            nightly) suites=("${nightly[@]}") ;;
+            weekly) suites=("${weekly[@]}") ;;
+            all) suites=("${nightly[@]}" "${weekly[@]}") ;;
+            *) suites=("$GROUP") ;;
+          esac
+          echo "suites=$(jq -cn --args '$ARGS.positional' "${suites[@]}")" >> "$GITHUB_OUTPUT"
+
+  regression:
+    name: ${{ matrix.suite }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.suites) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/check
+        with:
+          suite: ${{ matrix.suite }}

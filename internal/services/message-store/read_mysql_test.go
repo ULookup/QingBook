@@ -21,7 +21,7 @@ import (
 func TestMySQLBatchSummary(t *testing.T) {
 	dsn := os.Getenv("QS_TEST_SUMMARY_MYSQL_DSN")
 	if dsn == "" {
-		t.Skip("set QS_TEST_SUMMARY_MYSQL_DSN to an isolated MySQL test schema")
+		t.Skip("[requires:mysql] set QS_TEST_SUMMARY_MYSQL_DSN to an isolated MySQL test schema")
 	}
 	ctx := p.WithIdentity(t.Context(), p.Identity{UID: p.ID("viewer")})
 	db, err := p.Open(ctx, "message-store", dsn, "", 20)
@@ -124,7 +124,7 @@ func TestMySQLBatchSummary(t *testing.T) {
 func TestMySQLConcurrentFirstAppend(t *testing.T) {
 	dsn := os.Getenv("QS_TEST_SUMMARY_MYSQL_DSN")
 	if dsn == "" {
-		t.Skip("requires an isolated MySQL test schema")
+		t.Skip("[requires:mysql] requires an isolated MySQL test schema")
 	}
 	ctx := p.WithIdentity(t.Context(), p.Identity{UID: p.ID("sender")})
 	var replicas [2]*Service

@@ -1,0 +1,12 @@
+# Linux amd64. Tool, SHA-256 and immutable versioned release URL.
+actionlint 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+buf a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8 https://github.com/bufbuild/buf/releases/download/v1.76.0/buf-Linux-x86_64
+gitleaks 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+golangci-lint 9bb2f6f4a1d527a30f4dbf185efcb6435e86578f3bef62eb0a476467ca15e758 https://github.com/golangci/golangci-lint/releases/download/v2.16.0/golangci-lint-2.16.0-linux-amd64.tar.gz
+helm ee88b3c851ae6466a3de507f7be73fe94d54cbf2987cbaa3d1a3832ea331f2cd https://get.helm.sh/helm-v3.17.3-linux-amd64.tar.gz
+kind c72eda46430f065fb45c5f70e7c957cc9209402ef309294821978677c8fb3284 https://github.com/kubernetes-sigs/kind/releases/download/v0.29.0/kind-linux-amd64
+kubectl aaa7e6ff3bd28c262f2d95c8c967597e097b092e9b79bcb37de699e7488e3e7b https://dl.k8s.io/release/v1.32.5/bin/linux/amd64/kubectl
+lychee 73657a111819a30c47c08352896796f23d64e4eb2b3ed39b6d32149241566fc5 https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-musl.tar.gz
+nats-server ad608dd0ea8bbfa58c40e3b8f58ed67478eec26166ec49c502db8d17589b51b5 https://github.com/nats-io/nats-server/releases/download/v2.11.17/nats-server-v2.11.17-linux-amd64.tar.gz
+protoc d0d4c7a3c08d3ea9a20f94eaface12f5d46d7b023fe2057e834a4181c9e93ff3 https://github.com/protocolbuffers/protobuf/releases/download/v3.12.4/protoc-3.12.4-linux-x86_64.zip
+shellcheck 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198 https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz

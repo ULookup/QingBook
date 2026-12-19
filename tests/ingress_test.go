@@ -21,7 +21,7 @@ import (
 func TestTLSIngress(t *testing.T) {
 	addr, host, ca := os.Getenv("QS_EDGE_ADDR"), os.Getenv("QS_EDGE_HOST"), os.Getenv("QS_EDGE_CA")
 	if addr == "" {
-		t.Skip("no TLS ingress configured")
+		t.Skip("[requires:ingress] no TLS ingress configured")
 	}
 	cert, err := os.ReadFile(ca)
 	if err != nil {

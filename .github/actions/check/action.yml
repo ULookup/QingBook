@@ -1,0 +1,44 @@
+name: QingBook suite
+description: Run one isolated suite and retain only its test summaries and coverage.
+inputs:
+  suite:
+    description: Suite selected by the PR or deep regression workflow
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      if: inputs.suite != 'docs'
+      with:
+        go-version-file: go.mod
+        cache-dependency-path: go.sum
+    - name: Install verified tools
+      shell: bash
+      env:
+        SUITE: ${{ inputs.suite }}
+      run: |
+        case "$SUITE" in
+          docs) tools=(lychee) ;;
+          quality) tools=(actionlint shellcheck golangci-lint) ;;
+          protocol) tools=(protoc buf) ;;
+          race|coverage) tools=(helm nats-server) ;;
+          deploy|sync|async|replicas) tools=(helm) ;;
+          cluster) tools=(kind kubectl helm) ;;
+          *) exit 0 ;;
+        esac
+        bash scripts/ci/install.sh "${tools[@]}"
+    - name: Run checks
+      shell: bash
+      env:
+        SUITE: ${{ inputs.suite }}
+        GOTOOLCHAIN: local
+        CI_REPORTS: ${{ runner.temp }}/reports
+      run: bash scripts/ci/run.sh "$SUITE"
+    - name: Save reports
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: qingbook-${{ inputs.suite }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/reports/
+        if-no-files-found: ignore
+        retention-days: 14

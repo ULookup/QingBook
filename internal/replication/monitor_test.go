@@ -203,7 +203,7 @@ func TestMonitorStartupAndCancellation(t *testing.T) {
 func TestMySQLMonitor(t *testing.T) {
 	source, target := os.Getenv("QS_TEST_MYSQL_PRIMARY_DSN"), os.Getenv("QS_TEST_MYSQL_REPLICA_DSN")
 	if source == "" && target == "" {
-		t.Skip("set QS_TEST_MYSQL_PRIMARY_DSN and QS_TEST_MYSQL_REPLICA_DSN")
+		t.Skip("[requires:replication] set QS_TEST_MYSQL_PRIMARY_DSN and QS_TEST_MYSQL_REPLICA_DSN")
 	}
 	if source == "" || target == "" {
 		t.Fatal("both MySQL test DSNs are required")

@@ -53,9 +53,10 @@ image:
 	cp /etc/ssl/certs/ca-certificates.crt bin/ca-certificates.crt
 	docker build --build-arg SERVICE=$(SERVICE) --tag $(REGISTRY)/$(SERVICE):$(TAG) -f deploy/Dockerfile bin
 
-.PHONY: check chart observe-check
-check: vet race
+.PHONY: check chart observe-check compose-check
+check: vet race compose-check
 	go mod verify
+compose-check:
 	docker compose -f compose.yaml -f compose.observe.yaml -f compose.replicas.yaml config -q
 	bash scripts/async-stack.sh config
 	QS_ASYNC_REPLICAS=1 QS_ASYNC_ISOLATED=1 bash scripts/async-stack.sh config

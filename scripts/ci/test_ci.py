@@ -1,0 +1,69 @@
+"""Exercise policy decisions independently of this checkout's test counts."""
+import io
+import json
+import unittest
+
+from coverage_report import percent, profile
+from plan import FULL, suites
+from results import check
+
+
+class Planning(unittest.TestCase):
+    def test_docs_optimization_has_a_narrow_boundary(self):
+        docs = ["README.md", "docs/嵌套/新 文档.md"]
+        self.assertEqual(suites(docs, release=True), ["docs"])
+        for old in ["internal/writequeue/producer.go", "deploy/mysql/init.sh", "go.sum",
+                    ".github/workflows/pr-ci.yml", "unclassified", "docs/migrate.sh"]:
+            with self.subTest(old=old):
+                # A rename into docs must not conceal the deleted source.
+                self.assertIn("async", suites([old, *docs]))
+        self.assertTrue(FULL.issubset(suites([])))
+
+    def test_combined_risk_and_release(self):
+        paths = ["internal/events/relay.go", "internal/services/calendar/activity.go"]
+        self.assertTrue({"replicas", "async", "sync"}.issubset(suites(paths)))
+        self.assertTrue(FULL.issubset(suites(paths, release=True)))
+        self.assertTrue(FULL.issubset(suites(["internal/app/main.go"])))
+        self.assertIn("replication", suites(["internal/services/message-store/layout.go"]))
+
+
+class Outcomes(unittest.TestCase):
+    @staticmethod
+    def issues(suite, *events):
+        records = (json.dumps({"Action": action, "Test": name, "Output": text})
+                   for action, name, text in events)
+        return check(suite, records)[1]
+
+    def test_zero_matches_or_missing_specialist_test(self):
+        self.assertTrue(self.issues("redis", ("pass", "", "")))
+        self.assertTrue(self.issues("kafka", ("pass", "TestUnrelated", "")))
+
+    def test_only_a_declared_delegation_is_allowed(self):
+        other = ("pass", "TestExample", "")
+        ignored = ("skip", "TestExample/cross-region", "")
+        self.assertTrue(self.issues("redis", other, ignored))
+        required = [("pass", "TestAnonymousCommandBoundary", ""),
+                    ("pass", "TestNATSInterestReconnect", "")]
+        reason = ("output", ignored[1], "[requires:mysql] needs a disposable schema")
+        self.assertFalse(self.issues("race", *required, reason, ignored))
+        self.assertTrue(self.issues("mysql", ("pass", "TestMySQLBatchSummary", ""),
+                                    ("pass", "TestMySQLConcurrentFirstAppend", ""), reason, ignored))
+
+    def test_package_skip_without_test_files_is_harmless(self):
+        self.assertFalse(self.issues("redis", ("skip", "", ""),
+                                     ("pass", "TestExample", "")))
+
+
+class Coverage(unittest.TestCase):
+    def test_count_unique_statements_and_intersect_changed_blocks(self):
+        blocks = profile(["mode: set", "qingbook/a.go:1.3,4.9 3 0",
+                          "qingbook/a.go:1.3,4.9 3 1", "qingbook/a.go:6.1,6.6 1 0",
+                          "qingbook/auto.pb.go:4.2,5.7 12 0"])
+        self.assertEqual(percent(blocks), 75)
+        self.assertEqual(percent(blocks, {"a.go": [(2, 2)]}), 100)
+        self.assertEqual(percent(blocks, {"a.go": [(6, 8)]}), 0)
+        self.assertIsNone(percent(blocks, {"a.go": [(9, 10)]}))
+
+
+if __name__ == "__main__":
+    unittest.main()
