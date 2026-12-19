@@ -68,7 +68,7 @@ case "$suite" in
     tests replication make test-replication
     ;;
   cluster)
-    tests cluster make test-cluster
+    QS_CLUSTER_MESH=1 tests cluster make test-cluster
     ;;
   sync|replicas|async|drill|async-drill|trace|performance|full-group)
     bash scripts/ci/stack.sh "$suite"

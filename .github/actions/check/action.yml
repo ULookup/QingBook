@@ -23,7 +23,7 @@ runs:
           protocol) tools=(protoc buf) ;;
           race|coverage) tools=(helm nats-server) ;;
           deploy|sync|async|replicas) tools=(helm) ;;
-          cluster) tools=(kind kubectl helm) ;;
+          cluster) tools=(kind kubectl helm istioctl) ;;
           *) exit 0 ;;
         esac
         bash scripts/ci/install.sh "${tools[@]}"

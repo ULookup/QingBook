@@ -12,6 +12,7 @@ DELEGATED = {
     "race": {"mysql", "replication", "async", "ingress"},
     "sync": {"local", "async", "ingress"},
     "async": {"local", "ingress"},
+    "cluster": {"local"},
 }
 # A renamed, missing or mistyped -run selection must not pass as an empty run.
 REQUIRED = {
@@ -21,9 +22,8 @@ REQUIRED = {
     "replication": {"TestMySQLMonitor", "TestMySQLReshard"},
     "sync": {"TestTwoGatewaysAndRevocation", "TestAnonymousCommandBoundary"},
     "async": {"TestTwoGatewaysAndRevocation", "TestAsyncWrites"},
-    "cluster": {"TestAsyncWrites", "TestPerformanceBurst"},
+    "cluster": {"TestAsyncWrites", "TestPerformanceBurst", "TestTLSIngress"},
 }
-DELEGATED["cluster"] = DELEGATED["async"]
 
 
 def check(suite, stream, measurements=None):

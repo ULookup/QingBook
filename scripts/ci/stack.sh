@@ -36,6 +36,13 @@ run_tests() {
   GOFLAGS=-json make "$2" | python3 scripts/ci/results.py "$1"
 }
 
+# Thousands of distinct clients register from one loopback address. Only
+# change the fixture signup quota and open file limit for the load jobs.
+if [[ $suite == performance || $suite == full-group ]]; then
+  export QS_REGISTER_LIMIT=3000
+  if [[ $(ulimit -Sn) != unlimited ]] && (( $(ulimit -Sn) < 8192 )); then ulimit -Sn 8192; fi
+fi
+
 case "$suite" in
   sync) make stack; run_tests sync integration ;;
   replicas) run_tests sync replicas ;;

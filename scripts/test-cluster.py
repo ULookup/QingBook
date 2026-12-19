@@ -75,7 +75,30 @@ def provision(network):
     kctl("create", "-f", "-", input=json.dumps({"apiVersion": "v1", "kind": "List", "items": objects}))
 
 
-def verify():
+def install_mesh(tmp):
+    # A private test CA and a cluster-local gateway. No public load balancer,
+    # external DNS or credentials from the caller are needed.
+    run("istioctl", "install", "-y", "--set", "profile=default",
+        "--set", "values.gateways.istio-ingressgateway.type=ClusterIP",
+        "--set", "values.gateways.istio-ingressgateway.autoscaleEnabled=false",
+        "--set", "values.pilot.autoscaleEnabled=false",
+        "--set", "meshConfig.defaultConfig.concurrency=1",
+        "--set", "values.global.proxy.resources.requests.cpu=10m",
+        "--set", "values.global.proxy.resources.requests.memory=32Mi",
+        "--set", "values.global.proxy.resources.limits.cpu=500m",
+        "--set", "values.global.proxy.resources.limits.memory=128Mi")
+    kctl("label", "namespace", "qingshu", "istio-injection=enabled")
+    host = "im.example.invalid"
+    cert, key = tmp / "edge.crt", tmp / "edge.key"
+    run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+        "-subj", "/CN=" + host, "-addext", "subjectAltName=DNS:" + host,
+        "-keyout", key, "-out", cert, stderr=subprocess.DEVNULL)
+    run("kubectl", "-n", "istio-system", "create", "secret", "tls", "qingbook-tls",
+        "--cert", cert, "--key", key)
+    os.environ.update(QS_EDGE_HOST=host, QS_EDGE_CA=str(cert))
+
+
+def verify(mesh):
     def get(resource):
         return json.loads(kctl("get", resource, "-o", "json", capture=True))["items"]
 
@@ -89,6 +112,9 @@ def verify():
             continue
         if not all(c["ready"] for c in pod["status"]["containerStatuses"]):
             raise RuntimeError("unready " + name)
+        containers = pod["spec"]["containers"] + pod["spec"].get("initContainers", [])
+        if mesh and not any(c["name"] == "istio-proxy" for c in containers):
+            raise RuntimeError("missing Istio sidecar for " + name)
         placements[name].append(pod["spec"]["nodeName"])
         if name == "gateway":
             gateways.append(pod["metadata"]["name"])
@@ -117,24 +143,24 @@ def verify():
     return gateways
 
 
-def forward(stack, tmp, name):
+def forward(stack, tmp, resource, port=8080, namespace="qingshu"):
     # Ask the kernel for a free port. Never fall through to an unrelated
     # gateway when port-forward fails or a local Compose stack is running.
-    path = tmp / name
+    path = tmp / resource.replace("/", "-")
     with path.open("w") as out:
-        proc = subprocess.Popen(["kubectl", "-n", "qingshu", "--context", "kind-" + os.environ["COMPOSE_PROJECT_NAME"],
-                                 "port-forward", "--address", "127.0.0.1", "pod/" + name, ":8080"],
+        proc = subprocess.Popen(["kubectl", "-n", namespace, "--context", "kind-" + os.environ["COMPOSE_PROJECT_NAME"],
+                                 "port-forward", "--address", "127.0.0.1", resource, f":{port}"],
                                 stdout=out, stderr=subprocess.STDOUT)
     stack.callback(proc.wait, timeout=10)
     stack.callback(proc.terminate)
     for _ in range(100):
         if proc.poll() is not None:
             break
-        match = re.search(r"Forwarding from (127\.0\.0\.1:[0-9]+) -> 8080", path.read_text())
+        match = re.search(r"Forwarding from (127\.0\.0\.1:[0-9]+) -> [0-9]+", path.read_text())
         if match:
-            return "http://" + match[1]
+            return match[1]
         time.sleep(0.1)
-    raise RuntimeError(f"cannot forward {name}: {path.read_text()[-512:]}")
+    raise RuntimeError(f"cannot forward {resource}: {path.read_text()[-512:]}")
 
 
 def exercise(stack, tmp, project, network, images):
@@ -183,11 +209,14 @@ services:
         if run("docker", "wait", cid, capture=True, timeout=90) != "0":
             raise RuntimeError(job + " failed")
     provision(network)
+    mesh = os.environ.get("QS_CLUSTER_MESH") == "1"
+    if mesh:
+        install_mesh(tmp)
 
     values = tmp / "values.json"
     values.write_text(json.dumps({
         "registry": project, "tag": "dev", "imagePullPolicy": "Never", "kafka": {"brokers": kafka},
-        "mesh": {"enabled": False}, "scaling": {"enabled": False}, "placement": {"required": True},
+        "mesh": {"enabled": mesh}, "scaling": {"enabled": False}, "placement": {"required": True},
         "asyncWrites": {"enabled": True, "min": 2}, "messageStorage": {"sharded": True, "tables": 4},
         "readCache": {"enabled": True}, "env": {"QS_DB_MAX_OPEN": "8", "QS_BCRYPT_COST": "10",
                                                "QS_REGISTER_LIMIT": "2000"},
@@ -200,8 +229,11 @@ services:
     except subprocess.CalledProcessError:
         kctl("get", "pods", "-o", "wide")
         raise
-    first, second = verify()
-    os.environ.update(QS_TEST_HTTP=forward(stack, tmp, first), QS_TEST_HTTP2=forward(stack, tmp, second),
+    first, second = verify(mesh)
+    if mesh:
+        os.environ["QS_EDGE_ADDR"] = forward(stack, tmp, "service/istio-ingressgateway", 443, "istio-system")
+    os.environ.update(QS_TEST_HTTP="http://" + forward(stack, tmp, "pod/" + first),
+                      QS_TEST_HTTP2="http://" + forward(stack, tmp, "pod/" + second),
                       QS_TEST_ASYNC="1", QS_LOAD_READERS="128", QS_LOAD_ROUNDS="4", QS_BURST_IDLE="2s")
     run("go", "test", "-timeout=7m", "-count=1", "./tests")
     run("go", "test", "-tags=load", "-timeout=6m", "-count=1", "-v", "-run=^TestPerformanceBurst$", "./tests")
