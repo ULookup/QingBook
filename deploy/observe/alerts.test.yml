@@ -1,0 +1,136 @@
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'qs_current{namespace="test",service="message",kind="write_queue_lag_limit"}'
+        values: '100x7'
+      - series: 'qs_current{namespace="test",service="message",kind="write_queue_lag"}'
+        values: '85x7'
+      - series: 'qs_current{namespace="test",service="message",kind="write_queue_lag_valid"}'
+        values: '1x4 0x2'
+      - series: 'qs_write_partition_stalled_seconds{namespace="test",service="message",partition="3"}'
+        values: '65x7'
+      - series: 'up{namespace="test",job="qingbook",service="message-writer",instance="writer1"}'
+        values: '1x7'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: QingbookWriteQueuePressure
+        exp_alerts:
+          - exp_labels: {namespace: test, service: message, severity: warning}
+            exp_annotations:
+              summary: "写入命令积压超过受理阈值的 80%，检查写入副本、数据库等待和消费进度"
+      - eval_time: 1m
+        alertname: QingbookWriteQueueStalled
+        exp_alerts:
+          - exp_labels: {namespace: test, partition: "3", severity: critical}
+            exp_annotations:
+              summary: "写入分区 3 有积压且超过 60 秒未提交新位点"
+      - {eval_time: 1m, alertname: QingbookMessageWriterMissing, exp_alerts: []}
+      - {eval_time: 90s, alertname: QingbookWriteQueuePressure, exp_alerts: []}
+      - {eval_time: 90s, alertname: QingbookWriteQueueStalled, exp_alerts: []}
+  - interval: 15s
+    input_series:
+      - series: 'qs_duration_seconds_count{namespace="busy",instance="writer1",stage="write_queue_final"}'
+        values: '0+180x20'
+      - series: 'qs_duration_seconds_bucket{namespace="busy",instance="writer1",stage="write_queue_final",le="4.096"}'
+        values: '0+160x8 1460+180x11'
+      - series: 'qs_duration_seconds_count{namespace="busy",instance="writer2",stage="write_queue_final"}'
+        values: '0+20x20'
+      - series: 'qs_duration_seconds_bucket{namespace="busy",instance="writer2",stage="write_queue_final",le="4.096"}'
+        values: '0+20x20'
+      - series: 'qs_duration_seconds_count{namespace="quiet",stage="write_queue_final"}'
+        values: '0+2x20'
+      - series: 'qs_duration_seconds_bucket{namespace="quiet",stage="write_queue_final",le="4.096"}'
+        values: '0x20'
+    alert_rule_test:
+      - {eval_time: 30s, alertname: QingbookWriteQueueSlow, exp_alerts: []}
+      - eval_time: 1m
+        alertname: QingbookWriteQueueSlow
+        exp_alerts:
+          - exp_labels: {namespace: busy, severity: warning}
+            exp_annotations:
+              summary: "近 2 分钟超过 5% 的异步写入耗时超过 4.096 秒才有终态，检查热点分区、授权与数据库等待"
+      - {eval_time: 4m, alertname: QingbookWriteQueueSlow, exp_alerts: []}
+  - interval: 15s
+    input_series:
+      - series: 'qs_current{namespace="test",service="message",kind="write_queue_lag_limit"}'
+        values: '100x9'
+      - series: 'up{namespace="other",job="qingbook",service="message-writer"}'
+        values: '1x9'
+      - series: 'qs_mysql_replica_gtid_pending{namespace="test",service="message-store",shard="1"}'
+        values: '1300x8 0'
+      - series: 'qs_kafka_committed_lag{group="qs-push"}'
+        values: '30000x9'
+      - series: 'qs_kafka_committed_lag_valid{group="qs-push"}'
+        values: '0x9'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: QingbookMessageWriterMissing
+        exp_alerts:
+          - exp_labels: {namespace: test, severity: critical}
+            exp_annotations:
+              summary: "已开启异步受理，但没有可抓取的 message-writer 实例。检查消费组和服务发现"
+      - eval_time: 2m
+        alertname: QingbookMessageReplicaTransactionGap
+        exp_alerts:
+          - exp_labels: {namespace: test, shard: "1", severity: warning}
+            exp_annotations:
+              summary: "分片 1 从库持续缺少超过 1000 笔主库事务，结合未接收事务数判断复制瓶颈"
+      - {eval_time: 135s, alertname: QingbookMessageReplicaTransactionGap, exp_alerts: []}
+      - {eval_time: 2m, alertname: QingbookEventGroupBehind, exp_alerts: []}
+  - interval: 15s
+    input_series:
+      - series: 'qs_rpc_client_requests_total{namespace="test",service="message-writer",destination="message-store",operation="ReadMetadata",code="Unavailable"}'
+        values: '0 3 3 6 6x22'
+      - series: 'qs_rpc_client_requests_total{namespace="test",service="message-writer",destination="group",operation="CheckGroupAccess",code="PermissionDenied"}'
+        values: '0 18 18 22 22x22'
+    alert_rule_test:
+      - {eval_time: 30s, alertname: QingbookMessageRPCFailures, exp_alerts: []}
+      - eval_time: 1m
+        alertname: QingbookMessageRPCFailures
+        exp_alerts:
+          - exp_labels: {namespace: test, service: message-writer, destination: message-store, operation: ReadMetadata, code: Unavailable, severity: warning}
+            exp_annotations:
+              summary: "message-writer 调用 message-store.ReadMetadata 多次返回 Unavailable，检查服务发现、实例就绪与下游日志"
+      - {eval_time: 6m, alertname: QingbookMessageRPCFailures, exp_alerts: []}
+  - interval: 15s
+    input_series:
+      - series: 'qs_current{namespace="test",service="auth",kind="auth_redis_ready"}'
+        values: '1 0 1'
+      - series: 'qs_events_total{namespace="test",service="group",kind="cache_invalid"}'
+        values: '0 8 8'
+      - series: 'qs_current{namespace="test",kind="write_queue_age_seconds_limit"}'
+        values: '4x6'
+      - series: 'qs_current{namespace="test",kind="write_queue_partition_lag_limit"}'
+        values: '100x6'
+      - series: 'qs_current{namespace="test",kind="write_queue_lag_valid"}'
+        values: '1x2 0x3'
+      - series: 'qs_write_partition_oldest_seconds{namespace="test",partition="4"}'
+        values: '3.5x6'
+      - series: 'qs_write_partition_lag{namespace="test",partition="5"}'
+        values: '85x6'
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: QingbookAuthRedisUnavailable
+        exp_alerts:
+          - exp_labels: {namespace: test, severity: critical}
+            exp_annotations:
+              summary: "认证 Redis 不可用或读写失败，检查主节点、持久化和内存余量"
+      - {eval_time: 30s, alertname: QingbookAuthRedisUnavailable, exp_alerts: []}
+      - eval_time: 30s
+        alertname: QingbookReadCacheDegraded
+        exp_alerts:
+          - exp_labels: {namespace: test, service: group, severity: warning}
+            exp_annotations:
+              summary: "group 缓存异常，检查缓存实例、密钥版本和数据库回源负载"
+      - eval_time: 30s
+        alertname: QingbookWritePartitionPressure
+        exp_alerts:
+          - exp_labels: {namespace: test, partition: "4", severity: warning}
+            exp_annotations:
+              summary: "写入分区 4 未决年龄或积压超过阈值的 80%"
+          - exp_labels: {namespace: test, partition: "5", severity: warning}
+            exp_annotations:
+              summary: "写入分区 5 未决年龄或积压超过阈值的 80%"
+      - {eval_time: 1m, alertname: QingbookWritePartitionPressure, exp_alerts: []}

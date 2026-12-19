@@ -1,0 +1,9 @@
+# Include after compose.async.yaml and compose.storage.yaml.
+services:
+  message-writer:
+    env_file: ./deploy/mysql/storage.env
+    environment:
+      QS_MYSQL_DSN: ""
+    depends_on:
+      mysql-ms0: {condition: service_healthy}
+      mysql-ms1: {condition: service_healthy}

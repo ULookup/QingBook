@@ -1,0 +1,13 @@
+scrape_configs:
+  - job_name: qingbook-writers
+    # Each Compose replica has its own counter series, even during scale-out.
+    dns_sd_configs:
+      - names: [message-writer]
+        type: A
+        port: 9090
+        refresh_interval: 10s
+    relabel_configs:
+      - target_label: job
+        replacement: qingbook
+      - target_label: service
+        replacement: message-writer

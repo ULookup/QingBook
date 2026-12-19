@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package qingshu.receipt;
+
+option go_package = "qingbook/internal/services/receipt/proto;receiptpb";
+
+import "rpc/proto/access.proto";
+import "services/message/proto/timeline.proto";
+import "services/receipt/proto/receipt.proto";
+
+service Receipt {
+  rpc ReportViewed(qingshu.message.Targets) returns (Viewed) { option (qingshu.common.access) = SESSION; }
+  rpc GetReaders(ReaderQuery) returns (Readers) { option (qingshu.common.access) = SESSION; }
+  rpc GetReadState(ReadQuery) returns (Viewed) { option (qingshu.common.access) = SESSION; }
+  rpc BatchGetReadState(ReadScopes) returns (ReadStates);
+}

@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package qingshu.auth;
+
+option go_package = "qingbook/internal/services/auth/proto;authpb";
+
+import "services/auth/proto/session.proto";
+import "rpc/proto/access.proto";
+import "rpc/proto/types.proto";
+
+service Auth {
+  rpc Register(Credentials) returns (Tokens) { option (qingshu.common.access) = ANONYMOUS; }
+  rpc Login(Credentials) returns (Tokens) { option (qingshu.common.access) = ANONYMOUS; }
+  rpc RefreshSession(Refresh) returns (Tokens) { option (qingshu.common.access) = ANONYMOUS; }
+  rpc ListSessions(qingshu.common.Empty) returns (Sessions) { option (qingshu.common.access) = SESSION; }
+  rpc RevokeSession(SessionID) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc Logout(qingshu.common.Empty) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc ValidateSession(Token) returns (Session);
+  rpc BatchValidateSessions(SessionTokens) returns (Sessions);
+  rpc ExistingUsers(UserLookup) returns (qingshu.common.IDs);
+  rpc CheckSession(qingshu.common.Empty) returns (qingshu.common.Empty);
+}

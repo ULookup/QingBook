@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package qingshu.calendar;
+
+option go_package = "qingbook/internal/services/calendar/proto;calendarpb";
+
+import "services/calendar/proto/schedule.proto";
+
+message ActivityWrite {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string operation_id = 3;
+  Appointment appointment = 4;
+  string activity_id = 5;
+  int64 expected_version = 6;
+}
+
+message ActivityQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string activity_id = 3;
+}
+
+message Participation {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string activity_id = 3;
+  int64 expected_version = 4;
+  string operation_id = 5;
+  Preferences preferences = 6;
+  int64 participation_version = 7;
+  bool allow_conflicts = 8;
+}

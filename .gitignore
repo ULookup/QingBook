@@ -1,0 +1,9 @@
+/bin/
+/.data/
+/.env
+/coverage.*
+*.test
+*.prof
+*.db
+*.db-shm
+*.db-wal

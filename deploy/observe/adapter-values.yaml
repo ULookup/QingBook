@@ -1,0 +1,36 @@
+# Values for prometheus-community/prometheus-adapter. Prometheus must attach
+# namespace and pod labels to qs_current series from application pods.
+rules:
+  default: false
+  custom:
+    - seriesQuery: 'qs_current{namespace!="",pod!="",kind="connections"}'
+      resources: &resources
+        overrides:
+          namespace: {resource: namespace}
+          pod: {resource: pod}
+      name: {matches: "^qs_current$", as: qs_connections}
+      metricsQuery: 'max(qs_current{<<.LabelMatchers>>,kind="connections"}) by (<<.GroupBy>>)'
+    - seriesQuery: 'qs_current{namespace!="",pod!="",kind="queued_hints"}'
+      resources: *resources
+      name: {matches: "^qs_current$", as: qs_queued_hints}
+      metricsQuery: 'max(qs_current{<<.LabelMatchers>>,kind="queued_hints"}) by (<<.GroupBy>>)'
+    - seriesQuery: 'qs_current{namespace!="",pod!="",kind="inflight_rpc"}'
+      resources: *resources
+      name: {matches: "^qs_current$", as: qs_rpc}
+      metricsQuery: 'max(qs_current{<<.LabelMatchers>>,kind="inflight_rpc"}) by (<<.GroupBy>>)'
+    - seriesQuery: 'qs_current{namespace!="",pod!="",kind="ai_inflight"}'
+      resources: *resources
+      name: {matches: "^qs_current$", as: qs_ai_inflight}
+      metricsQuery: 'max(qs_current{<<.LabelMatchers>>,kind="ai_inflight"}) by (<<.GroupBy>>)'
+    - seriesQuery: 'qs_current{namespace!="",pod!="",kind=~"outbox_pending_.*"}'
+      resources: *resources
+      name: {matches: "^qs_current$", as: qs_outbox}
+      metricsQuery: 'max(qs_current{<<.LabelMatchers>>,kind=~"outbox_pending_.*"}) by (<<.GroupBy>>)'
+    - seriesQuery: 'qs_current{namespace!="",pod!="",kind="archive_pending"}'
+      resources: *resources
+      name: {matches: "^qs_current$", as: qs_archive}
+      metricsQuery: 'max(qs_current{<<.LabelMatchers>>,kind="archive_pending"}) by (<<.GroupBy>>)'
+    - seriesQuery: 'qs_current{namespace!="",pod!="",kind="reminders_due"}'
+      resources: *resources
+      name: {matches: "^qs_current$", as: qs_reminders}
+      metricsQuery: 'max(qs_current{<<.LabelMatchers>>,kind="reminders_due"}) by (<<.GroupBy>>)'

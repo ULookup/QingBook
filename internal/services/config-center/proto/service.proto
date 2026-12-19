@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package qingshu.config_center;
+
+option go_package = "qingbook/internal/services/config-center/proto;configcenterpb";
+
+import "services/config-center/proto/model.proto";
+
+service ConfigCenter {
+  rpc ReadModelConfig(ModelAccess) returns (ModelConfig);
+}

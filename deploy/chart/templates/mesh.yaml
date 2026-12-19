@@ -1,0 +1,149 @@
+{{- if .Values.mesh.enabled }}
+{{- $mesh := .Values.mesh }}
+{{- $domain := printf "%s.svc.%s" .Release.Namespace $mesh.clusterDomain }}
+{{- if and .Values.canary.enabled (or (lt (int .Values.canary.weight) 0) (gt (int .Values.canary.weight) 100)) }}
+{{- fail "canary.weight must be between 0 and 100" }}
+{{- end }}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: qingbook-strict
+spec:
+  selector:
+    matchLabels: {part-of: qingbook}
+  mtls: {mode: STRICT}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: qingbook-metrics
+spec:
+  selector:
+    matchLabels: {part-of: qingbook}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["{{ $mesh.trustDomain }}/ns/{{ $mesh.monitorIdentity }}"]
+      to:
+        - operation:
+            ports: ["9090"]
+---
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: qingbook-edge
+spec:
+  selector:
+    {{- toYaml $mesh.ingressSelector | nindent 4 }}
+  servers:
+    - port: {number: 443, name: https, protocol: HTTPS}
+      tls: {mode: SIMPLE, credentialName: {{ $mesh.credentialName | quote }}}
+      hosts: [{{ $mesh.host | quote }}]
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: qingbook-edge
+spec:
+  hosts: [{{ $mesh.host | quote }}]
+  gateways: [qingbook-edge]
+  http:
+    - match:
+        - uri: {exact: /api/command}
+          method: {exact: POST}
+        - uri: {exact: /ws}
+          method: {exact: GET}
+      route:
+        - destination:
+            host: gateway.{{ $domain }}
+            port: {number: 8080}
+      retries: {attempts: 0}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: qingbook-ingress
+spec:
+  selector:
+    matchLabels: {app: gateway}
+  rules:
+    - from:
+        - source:
+            principals: ["{{ $mesh.trustDomain }}/ns/{{ $mesh.ingressIdentity }}"]
+      to:
+        - operation:
+            ports: ["8080"]
+            paths: [/api/command, /ws]
+{{- range $name,$w := .Values.workloads }}
+{{- if eq $w.type "rpc" }}
+{{- $canary := and (eq $name "friend") $.Values.canary.enabled }}
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: {{ $name }}
+spec:
+  host: {{ $name }}.{{ $domain }}
+  trafficPolicy:
+    tls: {mode: ISTIO_MUTUAL}
+    loadBalancer: {simple: LEAST_REQUEST}
+  subsets:
+    - name: v1
+      labels: {version: v1}
+    {{- if $canary }}
+    - name: v2
+      labels: {version: v2}
+    {{- end }}
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ $name }}
+spec:
+  hosts: [{{ $name }}.{{ $domain }}]
+  gateways: [mesh]
+  http:
+    - retries: {attempts: 0}
+      route:
+        - destination:
+            host: {{ $name }}.{{ $domain }}
+            port: {number: 9000}
+            subset: v1
+          weight: {{ ternary (sub 100 (int $.Values.canary.weight)) 100 $canary }}
+        {{- if $canary }}
+        - destination:
+            host: {{ $name }}.{{ $domain }}
+            port: {number: 9000}
+            subset: v2
+          weight: {{ $.Values.canary.weight }}
+        {{- end }}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ $name }}-callers
+spec:
+  selector:
+    matchLabels: {app: {{ $name }}}
+  action: ALLOW
+  rules:
+    {{- range $source,$paths := index $.Values.callers $name }}
+    {{- if or (ne $source "message-writer") $.Values.asyncWrites.enabled }}
+    - from:
+        - source:
+            principals: ["{{ $mesh.trustDomain }}/ns/{{ $.Release.Namespace }}/sa/{{ $source }}"]
+      to:
+        - operation:
+            ports: ["9000"]
+            methods: ["POST"]
+            paths:
+              {{- range $path := $paths }}
+              - /qingshu.{{ replace "-" "_" $name }}.{{ $path }}
+              {{- end }}
+    {{- end }}
+    {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

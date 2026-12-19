@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package qingshu.space;
+
+option go_package = "qingbook/internal/services/space/proto;spacepb";
+
+import "rpc/proto/types.proto";
+
+// Space. A repost holds only its parent's ID. Read authorization covers the
+// entire chain. An unavailable favorite contains only its ID and a tombstone.
+message PostID { string post_id = 1; }
+
+message PostWrite {
+  string operation_id = 1;
+  string text = 2;
+  string visibility = 3; // public, friends, private
+  string repost_id = 4;  // create only
+  repeated string mention_ids = 5;
+  string post_id = 6;    // edit only
+  int64 expected_version = 7;
+  qingshu.common.Avatar image = 8;      // optional JPEG or PNG
+  bool remove_image = 9;
+}
+
+message PostDelete { string post_id = 1; int64 expected_version = 2; string operation_id = 3; }
+
+message PostState { string post_id = 1; bool enabled = 2; string operation_id = 3; }
+
+message Post {
+  string post_id = 1;
+  string author_id = 2;
+  string text = 3;
+  string visibility = 4;
+  int64 created_at = 5;
+  int64 updated_at = 6;
+  int64 version = 7;
+  string repost_id = 8;
+  Post original = 9;
+  bool liked = 10;
+  bool favorited = 11;
+  int64 like_count = 12;
+  int64 comment_count = 13;
+  bool unavailable = 14;
+  repeated string mention_ids = 15;
+  bool has_image = 16;
+}
+
+message FeedQuery {
+  string feed = 1; // public, friends, author, favorites
+  string author_id = 2;
+  string cursor = 3;
+  int32 limit = 4;
+}
+
+message Posts { repeated Post posts = 1; string next = 2; }

@@ -1,0 +1,217 @@
+# 生活空间、活动日程和 AI 服务端接口
+
+[网关契约](server.md) · [按服务查看 Protobuf](protobuf.md) · [部署和旧库升级](operations.md)
+
+本页的业务命令都需要登录，沿用 `POST /api/command` 和 `GET /ws`。示例中的 `command_api`、`token`、`scope` 来自 [README 的 Bash 示例](../README.md#发送第一条消息)。管理操作走独立端口。只使用生活空间、日程或记忆管理时可以不配置模型。
+
+## 通用约定
+
+- 业务参数放在 `payload`。`operation_id` 由调用方生成，重试复用原编号和完整参数，新的业务意图换新编号。每次传输用新的 `request_id`。编辑和删除以最近读取的版本为准，`VERSION_CONFLICT` 时重新读取后再决定操作。
+- 时间为 Unix 毫秒，时区使用 IANA 名称，示例选用 `Asia/Shanghai`。网关按 Protobuf JSON 输出 64 位整数的十进制字符串，管理接口使用普通 JSON 数值。
+- 分页第一次省略 `cursor`，后续原样回传 `next` 并保留过滤条件。`limit` 默认 50，最多 100。因权限过滤返回空页时，仍以 `next` 为空作为结束条件。在线提示仅用于触发刷新，离线时可从各自的查询接口恢复。
+- 日程、评论、帖子、长期记忆和工具预览都由服务端决定访问范围。禁止从客户端指定调用者、模型密钥、推理地址、工具结果或内部 RPC。
+
+## 生活空间
+
+| 操作 | 参数和行为 |
+| --- | --- |
+| `CreatePost` | `operation_id, visibility`，可带 `text, image, repost_id, mention_ids`。文字、图片和转发目标至少有一项。公开、好友和仅本人分别为 `public`、`friends`、`private`。正文最长 4096 字符，最多提及 20 人。 |
+| `UpdatePost` | `post_id, expected_version, operation_id, text, visibility, mention_ids`。完整替换正文、范围和提及。图片省略则保留，传新图覆盖，`remove_image=true` 删除。转发的目标不可修改。 |
+| `DeletePost` | `post_id, expected_version, operation_id`。作者删除，后续读取整条转发链重新判权。 |
+| `GetPost`、`GetPostImage` | `post_id`。详情包含版本、互动状态和计数。图片通过单独的授权读取取得。原帖图片使用 `original.post_id`。 |
+| `ListPosts` | `feed, cursor, limit`。`public` 是公开广场，`friends` 含当前好友和本人，`author` 需同时传 `author_id`，`favorites` 只列本人收藏。按发布时间和 ID 倒序，收藏按收藏时间和 ID 倒序。 |
+| `SetPostLike`、`SetFavorite` | `post_id, enabled, operation_id`。显式指定目标状态。不可读的收藏只保留 `post_id` 和失效状态，仍可取消。 |
+| `CreateComment` | `post_id, operation_id, text`，可带 `parent_comment_id, mention_ids`。正文最长 2000 字符，可直接回复任意层。 |
+| `ListComments` | `post_id, cursor, limit`。省略 `root_comment_id` 读取顶层，填入顶层 ID 读取该讨论串的全部回复，按时间正序。回复带父评论和回复对象。 |
+| `DeleteComment` | `post_id, comment_id, operation_id`。评论作者或帖主可删除，讨论串保留去除正文和作者的占位。 |
+
+图片通过 HTTP 提交，`image` 内含 `content_type` 和 Base64 字段 `data`。支持 JPEG 和 PNG，每边不超过 2048 像素，上传与重新编码后的文件均不超过 1 MiB。对象保存在私有存储，返回 JPEG。转发最多 8 层，`repost_id` 是直接目标，`original` 为最初原文。每次读取逐层检查可见性、好友关系、拉黑和账号状态。开放陌生人单聊不会授予好友动态权限。要向公开帖作者打招呼，可在 `SendGreeting` 使用 `source="space"`。
+
+```bash
+post=$(command_api CreatePost '{"operation_id":"post-1","visibility":"public","text":"周末去公园走走"}')
+post_id=$(jq -er .payload.post_id <<<"$post")
+ref=$(jq -nc --arg id "$post_id" '{post_id:$id}')
+command_api SetFavorite "$(jq -c '. + {operation_id:"save-1",enabled:true}' <<<"$ref")" | jq .payload
+command_api CreateComment "$(jq -c '. + {operation_id:"comment-1",text:"上午十点集合"}' <<<"$ref")" | jq .payload
+command_api ListComments "$ref" | jq .payload
+```
+
+### 通知和举报
+
+| 操作 | 参数和行为 |
+| --- | --- |
+| `ListNotifications` | `cursor, limit, unread_only`。按时间倒序。可收到点赞、评论、回复、提及、转发、好友申请、活动变化、提醒及举报反馈。失去权限后返回 `unavailable=true` 占位。 |
+| `MarkNotificationsRead` | `notification_ids` 数组，一次 1～100 个，重复标记安全，只影响本人。 |
+| `SetNotificationMute`、`ListNotificationMutes` | 写入使用 `user_id, muted, operation_id`，查询传空对象。按互动发起人静音，已有通知在静音时隐藏。 |
+| `ReportContent` | `post_id, operation_id, reason`，举报评论时增加 `comment_id`。只能举报本人可见的他人内容。同一举报人对同一版内容只建一单。 |
+| `ReportGreeting`、`ListMyReports` | 招呼接收方提交 `user_id, greeting_id, reason`。查询传 `cursor, limit`，返回本人举报的状态、处理理由和时间。举报及处理理由均限 500 字符。 |
+
+空间内互动与通知同时提交。好友申请、招呼举报、日程变更及提醒异步进入通知或审核队列，源事件重放不会重复投递。通知只提供引用，打开时查询最新内容。
+
+配置独立的 `QS_MODERATION_TOKEN` 后，审核员可通过管理端口携带对应 Bearer 令牌操作。`make run` 使用 `127.0.0.1:9090`，Compose 使用 `127.0.0.1:19092`。
+
+1. `GET /admin/v1/reports?cursor=...` 取得待处理列表，首屏不传游标。
+2. `GET /admin/v1/reports/{report_id}` 仅查看该待处理举报的证据，可能包含图片。招呼凭已有报告按原消息编号取证。
+3. `PUT /admin/v1/reports/{report_id}` 提交 `{"status":"upheld","reason":"经核实违反社区规则"}` 或 `dismissed`。处理后保留理由、时间和审核凭据指纹，清除审核表中的正文及图片引用，通知举报人。成立的帖子举报只移除被审核版本，评论保留删除占位。招呼举报留下处理反馈，不自动封禁账号。已结案不能改判。
+
+## 个人日程与群活动
+
+`appointment` 必填 `title, start_time, end_time, time_zone`，可带 `location, description`。标题最长 120 字符，地点 300，描述 2000。开始时间须为正数，结束晚于开始。`preferences` 是本人的 `note, remind, minutes_before`，备注最长 2000 字符，站内提醒提前 0～43200 分钟。关闭提醒时提前量为 0。
+
+| 操作 | 参数和行为 |
+| --- | --- |
+| `CreateSchedule`、`UpdateSchedule` | `operation_id, appointment, preferences, allow_conflicts`。编辑再带 `schedule_id, expected_version`，完整替换个人安排与偏好。 |
+| `DeleteSchedule`、`GetSchedule` | 都传 `schedule_id`，删除另带 `operation_id, expected_version`。只能读取本人日程或本人已加入并仍有权访问的群活动。 |
+| `ListSchedules`、`CheckScheduleConflicts` | `from_time, to_time, cursor, limit`，可传 `exclude_id` 排除编辑目标。查询与左闭右开区间重叠的有效安排。列表按开始时间与 ID 正序，`conflict_ids` 含与本项冲突的其他安排，包括其他页。 |
+| `CreateActivity` | 当前群的 `conversation_id, membership_epoch` 加 `operation_id, appointment`。需要发言权。发起人和其他成员均须主动加入才会出现在个人日历。 |
+| `GetActivity` | 当前群身份加 `activity_id`，填创建结果的 `schedule_id` 或消息的 `activity.activity_id`。返回当前版本、组织者、是否已加入及本人的偏好。 |
+| `UpdateActivity`、`CancelActivity` | 当前群身份加 `activity_id, operation_id, expected_version`。更新另传完整 `appointment`。原组织者退出后群主可接管。改期返回 `previous_start, previous_end`，保留参与者的个人偏好。 |
+| `JoinActivity` | 当前群身份加 `activity_id, operation_id, expected_version`，可带 `preferences, allow_conflicts`。重复加入保留原偏好。旧版请求需重新查阅时间。 |
+| `SetActivityPreferences`、`LeaveActivity` | 当前群身份加 `activity_id, operation_id, expected_version, participation_version`。修改偏好时再传 `preferences`。退出只移除本人安排及提醒。 |
+
+创建、编辑个人日程或加入活动返回 `ScheduleResult`。当 `needs_confirmation=true` 时，`conflicts` 列出冲突，尚未写入。用户同意同时保留时再传 `allow_conflicts=true`。预览不消耗操作编号。群活动改期导致的新冲突可通过 `ListSchedules` 核对。活动的 `version` 和本人的 `participation_version` 独立递增。
+
+```bash
+start_ms=$(( ($(date +%s) + 86400) * 1000 ))
+appointment=$(jq -nc --argjson start "$start_ms" \
+  '{title:"公园散步",start_time:$start,end_time:($start+3600000),time_zone:"Asia/Shanghai",location:"南门"}')
+activity=$(command_api CreateActivity "$(jq -c --argjson appt "$appointment" \
+  '. + {operation_id:"activity-1",appointment:$appt}' <<<"$scope")")
+activity_id=$(jq -er .payload.schedule_id <<<"$activity")
+activity_ref=$(jq -c --arg id "$activity_id" '. + {activity_id:$id}' <<<"$scope")
+current=$(command_api GetActivity "$activity_ref")
+if jq -e '.payload.status == "active"' <<<"$current" >/dev/null; then
+  version=$(jq -er .payload.version <<<"$current")
+  command_api JoinActivity "$(jq -c --arg v "$version" \
+    '. + {expected_version:$v,operation_id:"join-1",preferences:{remind:true,minutes_before:30}}' <<<"$activity_ref")" | jq .payload
+fi
+```
+
+- `publishing` 表示卡片发布仍在重试，稍后按原编号查询。`failed` 表示明确被拒绝，查看 `publish_error`。`active` 表示已发布。`cancelled` 是终态。失去发布权限后不能补发新卡片。
+- 撤回消息仅撤回卡片，取消活动须显式操作。已结束或取消的活动无法加入。退群或被移除后，读取与提醒立即按新身份过滤，投影任务清理旧身份的未来参与。重新入群须再次加入。群解散会取消未结束活动。
+- 提醒只进入站内通知中心，离线后仍可查。已发出的旧通知保留，打开时查询最新状态。提醒时间已过而日程尚未结束时会在下次轮询处理。权限服务异常时延后处理，过期安排跳过。
+
+
+## 启用外部模型
+
+本阶段实现一种 `openai-compatible` 适配器，向**完整 HTTPS 地址**发送非流式 Chat Completions 请求。供应商需接受 Bearer 密钥、`model`、`messages`、`max_tokens`，返回单个 `choices[].message`。使用工具时还需兼容 `tools`、`tool_calls` 和 `role=tool`。不支持工具的模型可设 `tool_rounds=0`。不会自动改用其他供应商。
+
+配置中心负责模型名、API 地址、供应商凭据和上下文参数。管理接口只在提供完整的启动凭据后注册。Assistant 每次请求读一个配置版本，不把供应商凭据下发到网关。模型默认关闭，配置变更无需重启。单次配置读取最多等待 1.5 秒，失败时不复用过期配置。发布只校验配置和版本，连通性需用合成问题验证。
+
+### 本地初始化
+
+以下使用 Bash、OpenSSL、curl 和 jq。在新的本地测试环境执行一次，保存好主密钥和凭据。已有数据库要沿用原主密钥。生产环境按[独立 Secret 配置](operations.md#kubernetes-与-istio)注入，避免在仓库、命令参数、构建日志和 shell 历史中保存密钥。
+
+```bash
+export QS_CONFIG_MASTER_KEY="$(openssl rand -base64 32)"
+export QS_CONFIG_ADMIN_TOKEN="$(openssl rand -hex 32)"
+export QS_CONFIG_READ_TOKEN="$(openssl rand -hex 32)"
+export QS_MODERATION_TOKEN="$(openssl rand -hex 32)"   # 仅启用审核时需要
+make run
+```
+
+在持有同一 `QS_CONFIG_ADMIN_TOKEN` 的管理终端执行后续命令。模型配置管理地址在本地为 `http://127.0.0.1:9090/admin/v1/ai`，Compose 使用端口 `19091`。不要打开 shell 命令跟踪。下面以交互方式输入供应商信息，避免将密钥放到进程参数。
+
+```bash
+ai_url=http://127.0.0.1:9090/admin/v1/ai
+ai_admin() {
+  curl -fsS -H @<(printf 'Authorization: Bearer %s\n' "$QS_CONFIG_ADMIN_TOKEN") \
+    -H 'Content-Type: application/json' "$@" "$ai_url"
+}
+snapshot=$(ai_admin)
+jq . <<<"$snapshot"
+read -rp '完整 HTTPS 地址（含 /v1/chat/completions 等路径） ' endpoint
+read -rp '模型名 ' model
+read -rsp '供应商 API 密钥 ' model_key
+printf '\n'
+printf '%s\n' "$model_key" |
+  jq -Rnc --argjson prior "$snapshot" --arg uri "$endpoint" --arg name "$model" \
+    '{expected_version:$prior.version,settings:($prior.settings + {enabled:true,endpoint:$uri,model:$name}),api_key:input}' |
+  ai_admin -X PUT --data-binary @- | jq .
+unset model_key
+```
+
+- `GET` 只返回 `version, enabled, settings, has_api_key`。`PUT` 必须包含当前数值 `expected_version` 和 `settings.enabled`。第一个版本从 0 开始，写入后增加 1，旧版本返回 HTTP 409。
+- 每次发布完整替换 `settings`，省略参数会采用默认值。可基于 GET 结果修改。保留相同地址可省略 `api_key` 复用原密钥，改变地址时必须显式提供密钥。禁止 URL 用户名、密码、查询串、重定向和内网目标。连接时复核 DNS 解析后的地址，校验证书。
+- 配置快照使用 AES-256-GCM 加密并绑定版本号。`config_audit` 保留版本、操作凭据指纹、时间、启停和是否更新密钥。主密钥只交给 ConfigCenter，供应商 API 密钥通过管理接口发布。所有副本要使用一致的启动凭据。
+- 停用后清除生效快照及其中的 API 密钥，已发出的内容无法撤回。重新启用需要重新提交地址、模型和密钥。令牌为空时管理路由不存在，令牌不正确返回 HTTP 401。
+
+调整推理参数或关闭推理均使用当前版本。以下两个例子分别执行，第二个会停用模型。
+
+```bash
+ai_admin | jq -c '{expected_version:.version,settings:(.settings + {recent_turns:8,memory_limit:4})}' |
+  ai_admin -X PUT --data-binary @- | jq .
+```
+
+```bash
+ai_admin | jq -c '{expected_version:.version,settings:{enabled:false}}' |
+  ai_admin -X PUT --data-binary @- | jq .
+```
+
+| 配置参数 | 默认 | 范围与含义 |
+| --- | --- | --- |
+| `timeout_ms` | 25000 | 100～40000，整次个人助手推理和工具循环共享 |
+| `completion_timeout_ms` | 3500 | 100～10000，群补全独立超时 |
+| `max_output_tokens` | 1024 | 16～8192，群补全还会限制在 128 以内 |
+| `context_bytes` | 24576 | 4096～131072，每轮模型请求 JSON 实际字节上限，包含转义、工具定义和工具结果 |
+| `recent_turns` | 12 | 0～50，最近完整问答轮数，0 关闭历史拼接 |
+| `history_hours` | 24 | 1～720，写入时确定每轮到期时间。调小后即时收窄取用窗口，不追溯延长原有记录的有效期 |
+| `memory_limit` | 6 | 0～20，单次最多取用的长期记忆条数，0 关闭召回 |
+| `group_minutes`、`group_messages` | 30、20 | 1～1440 分钟、1～100 条。仅在两者和字节预算允许的范围内选取 |
+| `tool_rounds` | 3 | 0～5，工具调用轮数，另有每轮 4 次、合计 8 次的上限 |
+| `requests_per_minute` | 30 | 1～600，每账号、每分钟，个人助手和群补全分开计数，副本共享 |
+
+启用前确认供应商对数据处理和留存的约定，并向用户说明哪些内容会外发。青书只向指定地址发送所选上下文。关闭推理、删除记忆或撤回消息会限制后续使用和在途结果，不能删除供应商已经接收的副本。
+
+
+## 助手上下文和记忆
+
+| 操作 | 参数和行为 |
+| --- | --- |
+| `AskAssistant` | `thread_id, operation_id, text`，可加 `time_zone, use_memory, allow_calendar_read`。问题最长 4096 字符。默认时区 `Asia/Shanghai`，两项授权默认均为假。返回问答、到期时间、用过的工具名及可选的待确认 `action`。 |
+| `ListAssistantThreads`、`GetAssistantHistory` | 使用 `cursor, limit`，后者还需 `thread_id`。按最近更新时间或轮次时间倒序，仅读取本人未过期的数据。 |
+| `ClearAssistantHistory` | `thread_id, operation_id`。清除本线程历史和未完成的草稿，使在途生成失效。正在提交确认时返回 `AI_BUSY`。已创建日程、已保存记忆和已确认操作的结果编号保留。 |
+| `SaveMemory` | `operation_id, text, pinned`，更新再传 `memory_id, expected_version`。每人最多 200 条，每条最多 512 字符，相同文本去重。 |
+| `ListMemories`、`DeleteMemory` | 查询传空对象。删除传 `operation_id, memory_id, expected_version`。记忆管理、历史查询和已确认操作核对不依赖外部模型。 |
+
+```bash
+command_api SaveMemory '{"operation_id":"mem-1","text":"我喜欢步行出游","pinned":true}' | jq .payload
+command_api AskAssistant '{"thread_id":"outing","operation_id":"ask-1","text":"推荐一个周末出行计划","use_memory":true}' | jq .payload
+command_api GetAssistantHistory '{"thread_id":"outing","limit":10}' | jq .payload
+```
+
+**短期上下文**按用户与 `thread_id` 绑定。不同端可以延续同一对话。同一线程同一时刻只允许一个新问题，操作编号在账号内唯一。保留期内原样重试可读取原轮次，过期或清空后请使用新编号。构造模型请求时优先保留系统指令、当次问题、完整工具交换及紧邻的上一轮，再填充匹配记忆和更早的完整轮次。当前输入本身超限则返回 `CONTEXT_TOO_LARGE`。
+
+**长期记忆**仅来自本人显式写入和本人确认过的记忆提议。传 `use_memory=true` 才会召回。服务端按置顶、中文相邻双字和其他语言的词项匹配在本地排序，无需外部向量服务。记忆修改或删除后，旧版本关联的轮次不再作为推理背景。未授权读取日历时也会过滤曾获日历读取授权的轮次。删除一条记忆不改写历史问答，必要时可另行清空对应线程。
+
+### 工具和确认
+
+| 工具 | 可执行范围 |
+| --- | --- |
+| `current_time` | 返回当前会话时区的日期与时间。 |
+| `check_availability` | 仅本次 `allow_calendar_read=true` 时开放。查询本人最长 14 天区间，模型只收到忙或闲。 |
+| `prepare_schedule` | 仅生成个人日程预览。要求带偏移的 RFC3339 起止时间、匹配的时区、标题和提醒方式。缺失信息或“八点”等时间歧义应先澄清。 |
+| `prepare_memory` | 提议保存一条长期记忆。 |
+
+模型不能指定账号、直接写日历或记忆、确认操作、发送消息、浏览任意群聊或执行任意服务调用。未知工具、额外参数和超出循环上限的工具调用会被拒绝。个人日历的冲突详情只返回给正在确认的本人。
+
+1. 从问答的 `action` 核对类型、内容、时区和提醒。`pending` 草稿有效期为 10 分钟，绑定本人和不可变的预览内容。需修改时重新申请预览。
+2. 本人决定后调用 `ConfirmAssistantAction` 或 `RejectAssistantAction`，传 `{"action_id":"action-…","expected_version":"1"}`。首次确认只传编号和版本，不能预先跳过冲突检查。不要根据模型返回的自然语言自动确认。
+3. `calendar.needs_confirmation=true` 表示尚未创建日程。展示冲突并使用响应内新的 `action.version`，本人再次同意后以 `allow_conflicts=true` 确认。
+4. 成功时 `action.status=confirmed`，`action.result_id` 为日程或记忆编号。并发确认共享同一项结果。超时或出现 `confirming` 时，在有效期内用完全相同的确认参数重试。过期时先查询个人日历，核对是否已有记录。
+
+## 群输入补全
+
+群补全独立于个人助手。群设置和个人授权默认关闭，所有操作均需当前群身份。
+
+| 操作 | 参数和行为 |
+| --- | --- |
+| `GetGroupAI` | `conversation_id, membership_epoch`。返回 `group_enabled, group_version, personal_enabled, personal_version`。`GetGroup` 的 `ai` 也包含本人视图。 |
+| `SetGroupAI` | 群主在当前群身份上提交 `operation_id, enabled, expected_version`，版本填 `group_version`。群关闭再开启需成员重新同意。 |
+| `SetMyGroupAI` | 当前群身份加 `operation_id, enabled, expected_version`，版本填 `personal_version`。启用时另带当前 `group_version`。离群后重新加入不会继承授权。 |
+| `CompleteGroup` | 当前群身份加 `text, draft_version`。草稿最长 1024 字符。响应为建议文字及原群、成员、草稿和两项开关版本。 |
+| `CancelCompletion` | `draft_version`。传当前版本或更高版本，继续输入、切换会话、放弃草稿时可主动取消。 |
+
+`draft_version` 从正数开始，在同一登录会话内跨群严格递增。服务端只存版本、取消标识、账号会话及时间，不存草稿或候选文字。外发输入包括当前草稿和当前群允许读取的近期文本。过滤已撤回、本人已删除、附件和活动卡片，不带发送者字段、引用预览、其他会话、任何工具或私人记忆。文字自身可能含用户主动输入的姓名等信息。
+
+补全草稿版本和取消状态按登录范围的摘要隔离，业务表不保存原始会话编号。发送给模型前、等待期间和返回前均会复查会话、配置、草稿版本、授权及引用消息可见性，失效时取消并丢弃。候选文字不会写入群消息。采纳前仍应比对当前会话及草稿版本，只有本人决定发送后才调用 `SendMessage`。

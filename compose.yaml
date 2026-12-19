@@ -1,0 +1,390 @@
+# Private local development network. These example credentials are local only.
+name: qingbook
+x-server: &server
+  restart: on-failure
+  read_only: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  stop_grace_period: 50s
+  environment: &common
+    QS_OTLP_ENDPOINT: ${QS_OTLP_ENDPOINT:-}
+    QS_TRACE_SAMPLE: ${QS_TRACE_SAMPLE:-0.05}
+    GOMEMLIMIT: 96MiB
+    GOMAXPROCS: "2"
+x-s3: &s3
+  QS_S3_ENDPOINT: minio:9000
+  QS_S3_ACCESS_KEY: local-minio
+  QS_S3_SECRET_KEY: local-objects-only
+  QS_S3_TLS: "false"
+x-relay: &relay
+  <<: *server
+  image: qingbook/outbox-relay:dev
+  depends_on:
+    mysql: {condition: service_healthy}
+    kafka-init: {condition: service_completed_successfully}
+x-gateway: &gateway
+  <<: *server
+  image: qingbook/gateway:dev
+  environment:
+    <<: *common
+    QS_NATS_URL: nats://gateway:local-gateway-only@nats:4222
+  depends_on:
+    nats: {condition: service_started}
+    auth: {condition: service_healthy}
+    user: {condition: service_healthy}
+    friend: {condition: service_healthy}
+    group: {condition: service_healthy}
+    conversation: {condition: service_healthy}
+    receipt: {condition: service_healthy}
+    message: {condition: service_healthy}
+    message-store: {condition: service_healthy}
+services:
+  mysql:
+    image: mysql:8.0.44
+    environment:
+      MYSQL_ROOT_PASSWORD: local-init-only
+    command: [--max-connections=400, --innodb-buffer-pool-size=256M, --performance-schema=OFF]
+    volumes:
+      - qs-mysql:/var/lib/mysql
+      - ./deploy/mysql/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=local-receipt-only mysql -h127.0.0.1 -uqs_receipt qs_receipt </dev/null"]
+      interval: 4s
+      timeout: 3s
+      retries: 40
+  minio:
+    image: quay.io/minio/minio:RELEASE.2024-10-13T13-34-11Z
+    command: server /data
+    environment: &minio
+      MINIO_ROOT_USER: local-minio
+      MINIO_ROOT_PASSWORD: local-objects-only
+    volumes: [qs-objects:/data]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 4s
+      timeout: 3s
+      retries: 30
+  minio-init:
+    image: quay.io/minio/minio:RELEASE.2024-10-13T13-34-11Z
+    environment: *minio
+    depends_on:
+      minio: {condition: service_healthy}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mc alias set private http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing private/qingbook
+  redis:
+    image: redis:7.2.5
+    command: [redis-server, --maxmemory, 128mb, --maxmemory-policy, allkeys-lru, --save, ""]
+  # Authoritative identities, separate from the evictable application cache.
+  auth-redis:
+    image: redis:7.2.5
+    restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: local-auth-redis-only
+    command: [redis-server, --requirepass, local-auth-redis-only, --maxmemory, 256mb, --maxmemory-policy, noeviction, --appendonly, "yes", --appendfsync, always, --save, ""]
+    volumes: [qs-auth:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+  nats:
+    image: nats:2.11-alpine
+    command: ["-c", "/etc/qs/server.conf"]
+    environment:
+      NATS_GATEWAY_PASS: local-gateway-only
+      NATS_PUSH_PASS: local-push-only
+      NATS_AUTH_PASS: local-auth-only
+    volumes: [./deploy/nats/server.conf:/etc/qs/server.conf:ro]
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx384m
+      CLUSTER_ID: cWluZ2Jvb2stbG9jYWwtMQ
+    volumes: [qs-kafka:/var/lib/kafka/data]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/9092'"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+  kafka-init:
+    image: apache/kafka:3.9.1
+    depends_on:
+      kafka: {condition: service_healthy}
+    environment:
+      KAFKA_HEAP_OPTS: -Xms64m -Xmx160m
+    entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
+    command: [--bootstrap-server, "kafka:9092", --create, --if-not-exists, --topic, qs.events.v1, --partitions, "8", --replication-factor, "1"]
+  gateway:
+    <<: *gateway
+    ports: ["127.0.0.1:18080:8080"]
+  gateway2:
+    <<: *gateway
+    ports: ["127.0.0.1:18081:8080"]
+  message:
+    <<: *server
+    image: qingbook/message:dev
+  push:
+    <<: *server
+    image: qingbook/push:dev
+    depends_on:
+      kafka-init: {condition: service_completed_successfully}
+      nats: {condition: service_started}
+    environment:
+      <<: *common
+      QS_NATS_URL: nats://push:local-push-only@nats:4222
+      QS_KAFKA_BROKERS: kafka:9092
+  conversation-projector:
+    <<: *server
+    image: qingbook/conversation-projector:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+      kafka-init: {condition: service_completed_successfully}
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: qs_conversation:local-conversation-only@tcp(mysql:3306)/qs_conversation
+      QS_KAFKA_BROKERS: kafka:9092
+  archive-worker:
+    <<: *server
+    image: qingbook/archive-worker:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+      minio-init: {condition: service_completed_successfully}
+    environment:
+      <<: [*common, *s3]
+      QS_MYSQL_DSN: qs_message_store:local-message_store-only@tcp(mysql:3306)/qs_message_store
+      QS_ARCHIVE_INTERVAL: ${QS_ARCHIVE_INTERVAL:-1m}
+      QS_HOT_TTL: ${QS_HOT_TTL:-720h}
+  auth:
+    <<: *server
+    image: qingbook/auth:dev
+    depends_on:
+      auth-redis: {condition: service_healthy}
+      nats: {condition: service_started}
+    environment:
+      <<: *common
+      QS_AUTH_REDIS_URL: redis://:local-auth-redis-only@auth-redis:6379
+      QS_NATS_URL: nats://auth:local-auth-only@nats:4222
+      QS_REGISTER_LIMIT: ${QS_REGISTER_LIMIT:-200}
+      QS_BCRYPT_COST: ${QS_BCRYPT_COST:-11}
+  user:
+    <<: *server
+    image: qingbook/user:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+      minio-init: {condition: service_completed_successfully}
+    environment:
+      <<: [*common, *s3]
+      QS_MYSQL_DSN: qs_user:local-user-only@tcp(mysql:3306)/qs_user
+      QS_REDIS_URL: redis://redis:6379
+  relay-user:
+    <<: *relay
+    environment:
+      <<: *common
+      QS_DOMAIN: user
+      QS_MYSQL_DSN: qs_user:local-user-only@tcp(mysql:3306)/qs_user
+      QS_KAFKA_BROKERS: kafka:9092
+  friend:
+    <<: *server
+    image: qingbook/friend:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: qs_friend:local-friend-only@tcp(mysql:3306)/qs_friend
+  relay-friend:
+    <<: *relay
+    environment:
+      <<: *common
+      QS_DOMAIN: friend
+      QS_MYSQL_DSN: qs_friend:local-friend-only@tcp(mysql:3306)/qs_friend
+      QS_KAFKA_BROKERS: kafka:9092
+  group:
+    <<: *server
+    image: qingbook/group:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+    environment:
+      <<: *common
+      QS_REDIS_URL: ${QS_READ_CACHE_URL-redis://redis:6379}
+      QS_CACHE_KEY: "1111111111111111111111111111111111111111111111111111111111111111"
+      QS_MYSQL_DSN: qs_group:local-group-only@tcp(mysql:3306)/qs_group
+  relay-group:
+    <<: *relay
+    environment:
+      <<: *common
+      QS_DOMAIN: group
+      QS_MYSQL_DSN: qs_group:local-group-only@tcp(mysql:3306)/qs_group
+      QS_KAFKA_BROKERS: kafka:9092
+  message-store:
+    <<: *server
+    image: qingbook/message-store:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+      minio-init: {condition: service_completed_successfully}
+    environment:
+      <<: [*common, *s3]
+      QS_REDIS_URL: ${QS_READ_CACHE_URL-redis://redis:6379}
+      QS_CACHE_KEY: "4444444444444444444444444444444444444444444444444444444444444444"
+      QS_MYSQL_DSN: qs_message_store:local-message_store-only@tcp(mysql:3306)/qs_message_store
+      QS_APPEND_BATCH: ${QS_APPEND_BATCH:-64}
+  relay-message-store:
+    <<: *relay
+    environment:
+      <<: *common
+      QS_DOMAIN: message-store
+      QS_MYSQL_DSN: qs_message_store:local-message_store-only@tcp(mysql:3306)/qs_message_store
+      QS_KAFKA_BROKERS: kafka:9092
+  conversation:
+    <<: *server
+    image: qingbook/conversation:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+    environment:
+      <<: *common
+      QS_REDIS_URL: ${QS_READ_CACHE_URL-redis://redis:6379}
+      QS_CACHE_KEY: "2222222222222222222222222222222222222222222222222222222222222222"
+      QS_MYSQL_DSN: qs_conversation:local-conversation-only@tcp(mysql:3306)/qs_conversation
+  relay-conversation:
+    <<: *relay
+    environment:
+      <<: *common
+      QS_DOMAIN: conversation
+      QS_MYSQL_DSN: qs_conversation:local-conversation-only@tcp(mysql:3306)/qs_conversation
+      QS_KAFKA_BROKERS: kafka:9092
+  receipt:
+    <<: *server
+    image: qingbook/receipt:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+    environment:
+      <<: *common
+      QS_REDIS_URL: ${QS_READ_CACHE_URL-redis://redis:6379}
+      QS_CACHE_KEY: "3333333333333333333333333333333333333333333333333333333333333333"
+      QS_RECEIPT_BATCH: ${QS_RECEIPT_BATCH:-32}
+      QS_RECEIPT_WINDOW: ${QS_RECEIPT_WINDOW:-1ms}
+      QS_MYSQL_DSN: qs_receipt:local-receipt-only@tcp(mysql:3306)/qs_receipt
+  relay-receipt:
+    <<: *relay
+    environment:
+      <<: *common
+      QS_DOMAIN: receipt
+      QS_MYSQL_DSN: qs_receipt:local-receipt-only@tcp(mysql:3306)/qs_receipt
+      QS_KAFKA_BROKERS: kafka:9092
+  space:
+    <<: *server
+    image: qingbook/space:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+      minio-init: {condition: service_completed_successfully}
+    ports: ["127.0.0.1:19092:9090"]
+    environment:
+      <<: [*common, *s3]
+      QS_MYSQL_DSN: qs_space:local-space-only@tcp(mysql:3306)/qs_space
+      QS_MODERATION_TOKEN: ${QS_MODERATION_TOKEN:-}
+  relay-space:
+    <<: *relay
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: qs_space:local-space-only@tcp(mysql:3306)/qs_space
+      QS_DOMAIN: space
+      QS_KAFKA_BROKERS: kafka:9092
+  calendar:
+    <<: *server
+    image: qingbook/calendar:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: qs_calendar:local-calendar-only@tcp(mysql:3306)/qs_calendar
+  relay-calendar:
+    <<: *relay
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: qs_calendar:local-calendar-only@tcp(mysql:3306)/qs_calendar
+      QS_DOMAIN: calendar
+      QS_KAFKA_BROKERS: kafka:9092
+  assistant:
+    <<: *server
+    image: qingbook/assistant:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: qs_assistant:local-assistant-only@tcp(mysql:3306)/qs_assistant
+      QS_CONFIG_READ_TOKEN: ${QS_CONFIG_READ_TOKEN:-}
+      QS_AI_CONCURRENCY: ${QS_AI_CONCURRENCY:-16}
+  relay-assistant:
+    <<: *relay
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: qs_assistant:local-assistant-only@tcp(mysql:3306)/qs_assistant
+      QS_DOMAIN: assistant
+      QS_KAFKA_BROKERS: kafka:9092
+  config-center:
+    <<: *server
+    image: qingbook/config-center:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+    ports: ["127.0.0.1:19091:9090"]
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: qs_config_center:local-config_center-only@tcp(mysql:3306)/qs_config_center
+      QS_CONFIG_MASTER_KEY: ${QS_CONFIG_MASTER_KEY:-}
+      QS_CONFIG_ADMIN_TOKEN: ${QS_CONFIG_ADMIN_TOKEN:-}
+      QS_CONFIG_READ_TOKEN: ${QS_CONFIG_READ_TOKEN:-}
+  space-projector:
+    <<: *server
+    image: qingbook/space-projector:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+      kafka-init: {condition: service_completed_successfully}
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: qs_space:local-space-only@tcp(mysql:3306)/qs_space
+      QS_KAFKA_BROKERS: kafka:9092
+  calendar-projector:
+    <<: *server
+    image: qingbook/calendar-projector:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+      kafka-init: {condition: service_completed_successfully}
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: qs_calendar:local-calendar-only@tcp(mysql:3306)/qs_calendar
+      QS_KAFKA_BROKERS: kafka:9092
+  reminder-worker:
+    <<: *server
+    image: qingbook/reminder-worker:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: qs_calendar:local-calendar-only@tcp(mysql:3306)/qs_calendar
+      QS_REMINDER_INTERVAL: ${QS_REMINDER_INTERVAL:-1s}
+volumes:
+  qs-auth:
+  qs-mysql:
+  qs-objects:
+  qs-kafka:
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${QS_SUBNET:-10.204.41.0/24}

@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package qingshu.conversation;
+
+option go_package = "qingbook/internal/services/conversation/proto;conversationpb";
+
+import "rpc/proto/conversation.proto";
+import "services/message-store/proto/store.proto";
+import "services/message/proto/timeline.proto";
+
+message OverviewItem {
+  qingshu.common.Grant grant = 1;
+  qingshu.message_store.Head head = 2;
+  int64 unread = 3;
+  bool pinned = 4;
+  bool muted = 5;
+  bool hidden = 6;
+  int64 cleared_through = 7;
+  qingshu.message.Item last = 8;
+  bool preview_retryable = 9;
+}
+
+message Overview { int64 revision = 1; repeated OverviewItem conversations = 2; string next = 3; }

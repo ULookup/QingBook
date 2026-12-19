@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package qingshu.message_store;
+
+option go_package = "qingbook/internal/services/message-store/proto;messagestorepb";
+
+import "services/message-store/proto/store.proto";
+import "services/message/proto/message.proto";
+import "services/message/proto/timeline.proto";
+
+service MessageStore {
+  rpc Append(qingshu.message.Send) returns (qingshu.message.Commit);
+  rpc LookupCommit(qingshu.message.Lookup) returns (qingshu.message.Commit);
+  rpc InspectReceipt(ReceiptLookup) returns (qingshu.message.Commit);
+  rpc InspectSend(qingshu.message.Send) returns (qingshu.message.Commit);
+  rpc GetHeads(Conversations) returns (Heads);
+  rpc ReadRange(RangeRequest) returns (qingshu.message.Timeline);
+  rpc ReadTargets(qingshu.message.Targets) returns (qingshu.message.Visible);
+  rpc ReadMetadata(qingshu.message.Targets) returns (qingshu.message.Visible);
+  rpc ApplyMutation(MutationRequest) returns (qingshu.message.MutationResult);
+  // Up to 100 distinct conversations in request order, all for the caller.
+  rpc BatchSummarize(SummaryQueries) returns (Summaries);
+}

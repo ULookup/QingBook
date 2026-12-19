@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package qingshu.message;
+
+option go_package = "qingbook/internal/services/message/proto;messagepb";
+
+message ActivityCard {
+  string activity_id = 1;
+  int64 version = 2;
+}
+
+message PublishCard {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  ActivityCard card = 3;
+}
+
+message Send {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string client_msg_id = 3;
+  string type = 4;
+  string text = 5;
+  string reply_to = 6;
+  repeated string mention_ids = 7;
+  ActivityCard activity = 8; // Internal only. SendMessage rejects this field.
+}
+
+message Lookup {
+  string conversation_id = 1;
+  string client_msg_id = 2;
+  // Optional authenticated proof of acceptance, scoped to this sender and payload.
+  string receipt_token = 3;
+}
+
+message Commit {
+  string status = 1;
+  string message_id = 2;
+  int64 seq = 3;
+  string client_msg_id = 4;
+  int64 server_time = 5;
+  string receipt_token = 6;
+  string failure_code = 7;
+  int64 accepted_at = 8;
+}
+
+message Mutation {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string message_id = 3;
+  string operation_id = 4;
+  string emoji = 5;
+  int64 expected_version = 6;
+}
+
+message MutationResult {
+  int64 seq = 1;
+  string emoji = 2;
+  int64 version = 3;
+  map<string,int32> reactions = 4;
+}

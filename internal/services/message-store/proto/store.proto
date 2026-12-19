@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package qingshu.message_store;
+
+option go_package = "qingbook/internal/services/message-store/proto;messagestorepb";
+
+import "rpc/proto/conversation.proto";
+import "services/message/proto/message.proto";
+import "services/message/proto/timeline.proto";
+
+message Head {
+  string conversation_id = 1;
+  int64 seq = 2;
+  int64 updated_at = 3;
+  int64 min_after_seq = 4;
+}
+
+message Conversations { repeated string conversation_ids = 1; }
+
+message Heads {
+  repeated Head heads = 1;
+  // An archive commit can change storage without changing seq. Keep this
+  // cache generation internal, aligned with heads (including duplicates).
+  repeated int64 archived_through = 2;
+  // Last recall or reaction, unaffected by appends. This lets paginated
+  // reads validate older rows while a busy conversation keeps advancing.
+  repeated int64 last_mutation_seq = 3;
+}
+
+// The Message service authenticates the receipt. The store only compares digests.
+message ReceiptLookup {
+  string conversation_id = 1;
+  string client_msg_id = 2;
+  string digest = 3;
+}
+
+message RangeRequest { qingshu.message.Page page = 1; bool backwards = 2; }
+
+message MutationRequest { qingshu.message.Mutation mutation = 1; bool recall = 2; }
+
+message SummaryQuery {
+  string conversation_id = 1;
+  int64 after_seq = 2;
+  repeated qingshu.common.Span viewed = 3;
+  repeated int64 hidden_seq = 4; // verified immutable positions from Conversation
+  int64 through_seq = 5;
+  bool count_only = 6; // earlier windows of a paginated receipt
+  int64 preview_after_seq = 7; // exclusive lower bound for a window of hidden positions
+}
+
+message Summary { int64 unread = 1; qingshu.message.Item last = 2; bool preview_retryable = 3; }
+
+message SummaryQueries { repeated SummaryQuery queries = 1; }
+message Summaries { repeated Summary summaries = 1; }

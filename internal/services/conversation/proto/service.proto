@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package qingshu.conversation;
+
+option go_package = "qingbook/internal/services/conversation/proto;conversationpb";
+
+import "rpc/proto/access.proto";
+import "rpc/proto/types.proto";
+import "services/conversation/proto/changes.proto";
+import "services/conversation/proto/overview.proto";
+import "services/message/proto/timeline.proto";
+
+service Conversation {
+  rpc DeleteForMe(PersonalCommand) returns (Change) { option (qingshu.common.access) = SESSION; }
+  rpc ClearBadge(PersonalCommand) returns (Change) { option (qingshu.common.access) = SESSION; }
+  rpc SetConversation(PersonalCommand) returns (Change) { option (qingshu.common.access) = SESSION; }
+  rpc SyncOverview(qingshu.common.Cursor) returns (Overview) { option (qingshu.common.access) = SESSION; }
+  rpc PullChanges(qingshu.common.Cursor) returns (Changes) { option (qingshu.common.access) = SESSION; }
+  rpc BatchHidden(qingshu.message.Targets) returns (Hidden);
+  rpc BatchViewerHidden(ViewerTargets) returns (ViewerMask);
+}

@@ -1,0 +1,84 @@
+# Opt-in, empty development volumes only. Use a new project name and subnet.
+# Each shard has a dedicated primary, bootstrap volume and read-only GTID replica.
+x-mysql-node: &mysql-node
+  image: mysql:8.0.44
+  stop_grace_period: 40s
+  healthcheck:
+    test: ["CMD", "sh", "/opt/qs/check.sh"]
+    interval: 4s
+    timeout: 3s
+    retries: 40
+x-mysql-env: &mysql-env
+  MYSQL_ROOT_HOST: localhost
+  MYSQL_ROOT_PASSWORD: local-storage-init-only
+  MYSQL_INITDB_SKIP_TZINFO: "1"
+x-ms-client: &ms-client
+  env_file: ./deploy/mysql/storage.env
+  depends_on:
+    mysql-ms0: {condition: service_healthy}
+    mysql-ms1: {condition: service_healthy}
+  environment: {QS_MYSQL_DSN: ""}
+services:
+  mysql-ms0:
+    <<: *mysql-node
+    command: [--server-id=101, "--innodb-buffer-pool-size=${QS_PRIMARY_BUFFER_POOL:-256M}"]
+    environment: {<<: *mysql-env, MS_SHARD: "0", MS_ROLE: primary}
+    volumes:
+      - qs-ms0:/var/lib/mysql
+      - qs-ms0-bootstrap:/var/lib/mysql-files
+      - ./deploy/mysql/storage.cnf:/etc/mysql/conf.d/storage.cnf:ro
+      - ./deploy/mysql/storage-init.sh:/docker-entrypoint-initdb.d/storage-init.sh:ro
+      - ./deploy/mysql/storage-check.sh:/opt/qs/check.sh:ro
+  mysql-ms0-replica:
+    <<: *mysql-node
+    depends_on:
+      mysql-ms0: {condition: service_healthy}
+    command: [--server-id=102, --read-only=ON]
+    environment: {<<: *mysql-env, MS_SHARD: "0", MS_ROLE: replica}
+    volumes:
+      - qs-ms0-replica:/var/lib/mysql
+      - qs-ms0-bootstrap:/bootstrap:ro
+      - ./deploy/mysql/storage.cnf:/etc/mysql/conf.d/storage.cnf:ro
+      - ./deploy/mysql/storage-init.sh:/docker-entrypoint-initdb.d/storage-init.sh:ro
+      - ./deploy/mysql/storage-check.sh:/opt/qs/check.sh:ro
+  mysql-ms1:
+    <<: *mysql-node
+    command: [--server-id=201, "--innodb-buffer-pool-size=${QS_PRIMARY_BUFFER_POOL:-256M}"]
+    environment: {<<: *mysql-env, MS_SHARD: "1", MS_ROLE: primary}
+    volumes:
+      - qs-ms1:/var/lib/mysql
+      - qs-ms1-bootstrap:/var/lib/mysql-files
+      - ./deploy/mysql/storage.cnf:/etc/mysql/conf.d/storage.cnf:ro
+      - ./deploy/mysql/storage-init.sh:/docker-entrypoint-initdb.d/storage-init.sh:ro
+      - ./deploy/mysql/storage-check.sh:/opt/qs/check.sh:ro
+  mysql-ms1-replica:
+    <<: *mysql-node
+    depends_on:
+      mysql-ms1: {condition: service_healthy}
+    command: [--server-id=202, --read-only=ON]
+    environment: {<<: *mysql-env, MS_SHARD: "1", MS_ROLE: replica}
+    volumes:
+      - qs-ms1-replica:/var/lib/mysql
+      - qs-ms1-bootstrap:/bootstrap:ro
+      - ./deploy/mysql/storage.cnf:/etc/mysql/conf.d/storage.cnf:ro
+      - ./deploy/mysql/storage-init.sh:/docker-entrypoint-initdb.d/storage-init.sh:ro
+      - ./deploy/mysql/storage-check.sh:/opt/qs/check.sh:ro
+  message-store:
+    <<: *ms-client
+    environment:
+      QS_MYSQL_DSN: ""
+      QS_MESSAGE_REPLICA_DSNS: '["qs_monitor:local-monitor0-only@tcp(mysql-ms0-replica:3306)/","qs_monitor:local-monitor1-only@tcp(mysql-ms1-replica:3306)/"]'
+  # compose.replicas.yaml extends the *base* file. Carry this layout over
+  # explicitly so its second gateway cannot write to the legacy database.
+  message-store2:
+    profiles: [replicas]
+    <<: *ms-client
+  archive-worker: *ms-client
+  relay-message-store: *ms-client
+volumes:
+  qs-ms0:
+  qs-ms0-replica:
+  qs-ms0-bootstrap:
+  qs-ms1:
+  qs-ms1-replica:
+  qs-ms1-bootstrap:

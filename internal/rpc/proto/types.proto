@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package qingshu.common;
+
+option go_package = "qingbook/internal/rpc/proto;commonpb";
+
+message Empty {}
+
+message UserID { string user_id = 1; }
+
+message IDs { repeated string user_ids = 1; }
+
+message Avatar { bytes data = 1; string content_type = 2; }
+
+message Cursor { int64 after_revision = 1; string cursor = 2; int32 limit = 3; }

@@ -1,0 +1,171 @@
+groups:
+  - name: qingbook
+    rules:
+      - alert: QingbookTargetDown
+        expr: up{job="qingbook"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "青书实例 {{ $labels.instance }} 抓取失败"
+      - alert: QingbookOutboxDelayed
+        expr: max by (service, kind) (qs_current{kind=~"outbox_age_seconds_.*"}) > 60
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }} 待发布事件已等待超过 60 秒"
+      - alert: QingbookSendErrors
+        expr: sum(rate(qs_requests_total{operation="gateway_SendMessage", result=~"UNAVAILABLE|DEADLINE_EXCEEDED"}[5m])) / clamp_min(sum(rate(qs_requests_total{operation="gateway_SendMessage"}[5m])), 0.01) > 0.01
+        for: 3m
+        labels: {severity: critical}
+        annotations:
+          summary: "发送失败或结果未知占比超过 1%"
+      - alert: QingbookDeliveryDegraded
+        expr: sum(increase(qs_events_total{kind=~"hint_degraded|nats_disconnected|kafka_batch_failure|archive_read_failure"}[5m])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "检查在线推送降级、消费重试及归档读取失败"
+      - alert: QingbookWritePressure
+        expr: sum by(service,kind)(increase(qs_events_total{kind=~"append_queue_full|outbox_backpressure|view_backpressure"}[5m])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }} 出现写入限流，检查同会话排队与未发布事件容量"
+      - alert: QingbookRemindersDelayed
+        expr: max(qs_current{kind="reminder_age_seconds"}) > 60
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "检查提醒任务积压、成员身份查询和通知中心消费"
+      - alert: QingbookModelUnavailable
+        expr: sum(increase(qs_requests_total{operation=~"AskAssistant|CompleteGroup",result=~"MODEL_UNAVAILABLE|UNAVAILABLE|DEADLINE_EXCEEDED"}[5m])) >= 5
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "检查外部模型配置、速率限制和推理超时"
+      - alert: QingbookAuthRedisUnavailable
+        expr: |
+          min by (namespace) (qs_current{kind="auth_redis_ready"}) == 0
+          or sum by (namespace) (increase(qs_events_total{kind="auth_redis_failure"}[1m])) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "认证 Redis 不可用或读写失败，检查主节点、持久化和内存余量"
+      - alert: QingbookReadCacheDegraded
+        expr: sum by (namespace,service) (increase(qs_events_total{kind=~"cache_failure|cache_invalid"}[2m])) >= 5
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }} 缓存异常，检查缓存实例、密钥版本和数据库回源负载"
+      - alert: QingbookWritePartitionPressure
+        expr: |
+          max by (namespace,partition) (
+            ((qs_write_partition_oldest_seconds / ignoring(kind,partition) group_left clamp_min(qs_current{kind="write_queue_age_seconds_limit"}, 0.001)) > 0.8
+            or (qs_write_partition_lag / ignoring(kind,partition) group_left clamp_min(qs_current{kind="write_queue_partition_lag_limit"}, 1)) > 0.8)
+            and ignoring(kind,partition) (qs_current{kind="write_queue_lag_valid"} == 1)
+          )
+        for: 15s
+        labels: {severity: warning}
+        annotations:
+          summary: "写入分区 {{ $labels.partition }} 未决年龄或积压超过阈值的 80%"
+      - alert: QingbookWriteQueueProbeUnavailable
+        expr: qs_current{kind="write_queue_lag_valid"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "写入队列积压不可读，异步受理已暂停。检查 Kafka、分区数及消费位点权限"
+      - alert: QingbookWriteQueuePressure
+        expr: |
+          (qs_current{kind="write_queue_lag"} / ignoring(kind) clamp_min(qs_current{kind="write_queue_lag_limit"}, 1) > 0.8)
+          and ignoring(kind) (qs_current{kind="write_queue_lag_valid"} == 1)
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "写入命令积压超过受理阈值的 80%，检查写入副本、数据库等待和消费进度"
+      - alert: QingbookWriteQueueSlow
+        # Use the existing histogram boundary. A single busy partition can
+        # miss the latency budget while total lag stays below the soft cap.
+        expr: |
+          (
+            sum by (namespace) (increase(qs_duration_seconds_bucket{stage="write_queue_final",le="4.096"}[2m]))
+            / sum by (namespace) (increase(qs_duration_seconds_count{stage="write_queue_final"}[2m]))
+            < 0.95
+          )
+          and (sum by (namespace) (increase(qs_duration_seconds_count{stage="write_queue_final"}[2m])) >= 100)
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "近 2 分钟超过 5% 的异步写入耗时超过 4.096 秒才有终态，检查热点分区、授权与数据库等待"
+      - alert: QingbookWriteQueueStalled
+        expr: |
+          max by (namespace,partition) (
+            qs_write_partition_stalled_seconds
+            and ignoring(kind,partition) (qs_current{kind="write_queue_lag_valid"} == 1)
+          ) > 60
+        labels: {severity: critical}
+        annotations:
+          summary: "写入分区 {{ $labels.partition }} 有积压且超过 60 秒未提交新位点"
+      - alert: QingbookWriteQueueIntegrity
+        expr: sum by (namespace,kind) (increase(qs_events_total{kind=~"write_queue_decode_failure|write_queue_offset_failure"}[5m])) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "写入队列密钥、分区或保留位点异常。保护原始记录，核对配置后从原位恢复"
+      - alert: QingbookWriteQueueFailures
+        expr: sum by (namespace,kind) (increase(qs_events_total{kind=~"write_queue_publish_failure|write_queue_backpressure|write_queue_rollback|write_queue_handle_failure|write_queue_commit_failure|write_queue_consumer_restart"}[5m])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "异步受理、落库或位点提交遇到错误或背压，检查 {{ $labels.kind }}"
+      - alert: QingbookMessageWriterMissing
+        expr: |
+          max by (namespace) (qs_current{kind="write_queue_lag_limit"})
+          unless on (namespace) (max by (namespace) (up{job="qingbook",service="message-writer"}) == 1)
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "已开启异步受理，但没有可抓取的 message-writer 实例。检查消费组和服务发现"
+      - alert: QingbookMessageShardAppendErrors
+        expr: sum by (namespace,shard) (increase(qs_store_shard_operations_total{operation="append",result="error"}[5m])) >= 5
+        labels: {severity: warning}
+        annotations:
+          summary: "消息分片 {{ $labels.shard }} 最近 5 分钟至少 5 次写事务失败，检查连接、锁等待和磁盘"
+      - alert: QingbookMessageShardUnavailable
+        expr: qs_mysql_primary_writable == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "消息分片 {{ $labels.shard }} 主库不可达或已只读，防止双写并核实切换状态"
+      - alert: QingbookMessageReplicaUnhealthy
+        expr: qs_mysql_replica_healthy == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "消息分片 {{ $labels.shard }} 复制不可用。检查连接、源库身份、复制线程和只读设置"
+      - alert: QingbookMessageReplicaLag
+        expr: (qs_mysql_replica_lag_seconds > 10) or (qs_mysql_replica_lag_seconds < 0)
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "消息分片 {{ $labels.shard }} 复制延迟超过 10 秒或无法测量"
+      - alert: QingbookEventGroupBehind
+        expr: max by (namespace,group) (qs_kafka_committed_lag and (qs_kafka_committed_lag_valid == 1)) > 20000
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "事件消费组 {{ $labels.group }} 积压超过 20,000 个记录，排查分区热点、消费处理和数据库事务"
+      - alert: QingbookEventGroupLagUnknown
+        expr: max by (namespace,group) (qs_kafka_committed_lag_valid) == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "事件消费组 {{ $labels.group }} 无有效的积压测量，检查 broker 和位点读取权限"
+      - alert: QingbookMessageReplicaTransactionGap
+        expr: max by (namespace,shard) (qs_mysql_replica_gtid_pending) > 1000
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "分片 {{ $labels.shard }} 从库持续缺少超过 1000 笔主库事务，结合未接收事务数判断复制瓶颈"
+      - alert: QingbookMessageRPCFailures
+        expr: |
+          sum by (namespace,service,destination,operation,code) (
+            increase(qs_rpc_client_requests_total{destination=~"message|message-store",code=~"Unavailable|DeadlineExceeded|Unimplemented|Internal|Unknown|DataLoss"}[5m])
+            or increase(qs_rpc_client_requests_total{service="message-writer",code=~"Unavailable|DeadlineExceeded|Unimplemented|Internal|Unknown|DataLoss"}[5m])
+          ) >= 5
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }} 调用 {{ $labels.destination }}.{{ $labels.operation }} 多次返回 {{ $labels.code }}，检查服务发现、实例就绪与下游日志"

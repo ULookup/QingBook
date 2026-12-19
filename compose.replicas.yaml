@@ -1,0 +1,29 @@
+# Verification only. Pin each entrypoint to a distinct write path. Both
+# storage replicas use the same MySQL domain and private object store.
+services:
+  message-store2:
+    extends: {file: compose.yaml, service: message-store}
+  message2:
+    extends: {file: compose.yaml, service: message}
+    depends_on:
+      message-store2: {condition: service_healthy}
+    environment:
+      QS_MESSAGE_STORE_ADDR: message-store2:9000
+  calendar2:
+    extends: {file: compose.yaml, service: calendar}
+    environment:
+      QS_MESSAGE_ADDR: message2:9000
+  assistant2:
+    extends: {file: compose.yaml, service: assistant}
+    environment:
+      QS_MESSAGE_ADDR: message2:9000
+      QS_CALENDAR_ADDR: calendar2:9000
+  gateway2:
+    depends_on:
+      message2: {condition: service_healthy}
+      assistant2: {condition: service_healthy}
+      calendar2: {condition: service_healthy}
+    environment:
+      QS_MESSAGE_ADDR: message2:9000
+      QS_ASSISTANT_ADDR: assistant2:9000
+      QS_CALENDAR_ADDR: calendar2:9000

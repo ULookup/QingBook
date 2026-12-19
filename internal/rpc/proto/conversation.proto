@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package qingshu.common;
+
+option go_package = "qingbook/internal/rpc/proto;commonpb";
+
+message ConversationID { string conversation_id = 1; }
+
+message Scope { string conversation_id = 1; int64 membership_epoch = 2; }
+
+message AccessQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string action = 3;
+  repeated string mention_ids = 4;
+}
+
+message Grant {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  int64 joined_at_seq = 3;
+  string peer_id = 4;
+  string name = 5;
+  bool can_send = 6;
+  int64 member_version = 7;
+  bool pending = 8;
+  string role = 9;
+}
+
+message Grants { repeated Grant grants = 1; }
+
+message Span { int64 start = 1; int64 end = 2; }

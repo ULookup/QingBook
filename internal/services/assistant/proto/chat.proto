@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package qingshu.assistant;
+
+option go_package = "qingbook/internal/services/assistant/proto;assistantpb";
+
+import "services/calendar/proto/schedule.proto";
+
+message AssistantRequest {
+  string thread_id = 1;
+  string operation_id = 2;
+  string text = 3;
+  string time_zone = 4;
+  bool use_memory = 5; // explicit per-call recall
+  bool allow_calendar_read = 6; // busy / free only
+}
+
+message AssistantAction {
+  string action_id = 1;
+  string kind = 2; // create_schedule or save_memory
+  int64 version = 3;
+  int64 expires_at = 4;
+  qingshu.calendar.Appointment appointment = 5;
+  qingshu.calendar.Preferences preferences = 6;
+  string memory = 7;
+  string status = 8;
+  string result_id = 9;
+}
+
+message AssistantTurn {
+  string thread_id = 1;
+  string operation_id = 2;
+  string question = 3;
+  string answer = 4;
+  int64 created_at = 5;
+  int64 expires_at = 6;
+  AssistantAction action = 7;
+  repeated string tools = 8;
+}
+
+message ThreadQuery { string thread_id = 1; string cursor = 2; int32 limit = 3; }
+
+message AssistantHistory { repeated AssistantTurn turns = 1; string next = 2; }
+
+message AssistantThread { string thread_id = 1; int64 updated_at = 2; }
+
+message AssistantThreads { repeated AssistantThread threads = 1; string next = 2; }
+
+message ThreadClear { string thread_id = 1; string operation_id = 2; }
+
+message ActionDecision {
+  string action_id = 1;
+  int64 expected_version = 2;
+  bool allow_conflicts = 3;
+}
+
+message ActionResult { AssistantAction action = 1; qingshu.calendar.ScheduleResult calendar = 2; }

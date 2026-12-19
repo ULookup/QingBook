@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package qingshu.space;
+
+option go_package = "qingbook/internal/services/space/proto;spacepb";
+
+message ContentReport {
+  string operation_id = 1;
+  string post_id = 2;
+  string comment_id = 3;
+  string reason = 4;
+}
+
+message ReportStatus {
+  string report_id = 1;
+  string target_type = 2;
+  string target_id = 3;
+  int64 reported_at = 4;
+  string status = 5;
+  string result_reason = 6;
+  int64 resolved_at = 7;
+}
+
+message ReportList { repeated ReportStatus reports = 1; string next = 2; }

@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package qingshu.assistant;
+
+option go_package = "qingbook/internal/services/assistant/proto;assistantpb";
+
+message Memory {
+  string memory_id = 1;
+  string text = 2;
+  int64 version = 3;
+  int64 updated_at = 4;
+  bool pinned = 5;
+}
+
+message MemoryWrite {
+  string operation_id = 1;
+  string text = 2;
+  string memory_id = 3;
+  int64 expected_version = 4;
+  bool pinned = 5;
+}
+
+message MemoryDelete { string operation_id = 1; string memory_id = 2; int64 expected_version = 3; }
+
+message Memories { repeated Memory memories = 1; }

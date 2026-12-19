@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package qingshu.message;
+
+option go_package = "qingbook/internal/services/message/proto;messagepb";
+
+import "services/message/proto/message.proto";
+
+message Page {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  int64 after_seq = 3;
+  int64 through_seq = 4;
+  int64 before_seq = 5;
+  int32 limit = 6;
+  string query = 7;
+  int64 from_time = 8;
+  int64 to_time = 9;
+}
+
+message Item {
+  string message_id = 1;
+  int64 seq = 2;
+  string sender_id = 3;
+  int64 server_time = 4;
+  string type = 5;
+  string text = 6;
+  string reply_to = 7;
+  repeated string mention_ids = 8;
+  bool recalled = 9;
+  map<string,int32> reactions = 10;
+  string my_reaction = 11;
+  int64 reaction_version = 12;
+  int64 state_seq = 13;
+  string reply_preview = 14;
+  bool reply_unavailable = 15;
+  string client_msg_id = 16;
+  bool mentioned_me = 17;
+  bool reply_retryable = 18;
+  ActivityCard activity = 19;
+}
+
+message EventRef { int64 seq = 1; string kind = 2; string message_id = 3; }
+
+message Timeline {
+  repeated Item messages = 1;
+  repeated EventRef events = 2;
+  int64 through_seq = 3;
+  int64 scanned_through = 4;
+  int64 next_before = 5;
+  bool has_more = 6;
+  int64 membership_epoch = 7;
+}
+
+message Targets {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  repeated string message_ids = 3;
+}
+
+message Visible { repeated Item messages = 1; }
+
+// Receipt-only verification. Group authorization and personal deletion are
+// checked separately for each request. Never return bodies to this caller.
+message Viewer {
+  string user_id = 1;
+  int64 membership_epoch = 2;
+  repeated string message_ids = 3;
+}
+message ViewerBatch {
+  string conversation_id = 1;
+  repeated Viewer viewers = 2;
+}
+message ViewDecision {
+  enum Result {
+    UNKNOWN = 0;
+    VISIBLE = 1;
+    NOT_MEMBER = 2;
+    EPOCH_STALE = 3;
+    NOT_FOUND = 4;
+  }
+  Result result = 1;
+  repeated int64 sequences = 2;
+}
+message ViewDecisions { repeated ViewDecision decisions = 1; }

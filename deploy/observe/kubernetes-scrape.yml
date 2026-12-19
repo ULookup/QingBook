@@ -1,0 +1,19 @@
+# Add to Prometheus scrape_configs. Scope pod discovery to the release namespace.
+- job_name: qingbook
+  scrape_interval: 10s
+  kubernetes_sd_configs:
+    - role: pod
+      namespaces:
+        names: [qingshu]
+  relabel_configs:
+    - source_labels: [__meta_kubernetes_pod_label_part_of, __meta_kubernetes_pod_container_port_name, __meta_kubernetes_pod_phase]
+      regex: 'qingbook;http-admin;Running'
+      action: keep
+    - source_labels: [__meta_kubernetes_namespace]
+      target_label: namespace
+    - source_labels: [__meta_kubernetes_pod_name]
+      target_label: pod
+    - source_labels: [__meta_kubernetes_pod_label_app]
+      target_label: service
+    - source_labels: [__meta_kubernetes_pod_label_version]
+      target_label: version

@@ -1,0 +1,4 @@
+services:
+  prometheus:
+    volumes:
+      - ./deploy/observe/replica-targets.yml:/etc/prometheus/targets/replicas.yml:ro

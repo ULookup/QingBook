@@ -1,0 +1,43 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 15s
+rule_files: [/etc/prometheus/alerts.yml]
+scrape_config_files: [/etc/prometheus/targets/*.yml]
+scrape_configs:
+  - job_name: qingbook
+    static_configs:
+      - targets:
+        - gateway:9090
+        - gateway2:9090
+        - auth:9090
+        - user:9090
+        - friend:9090
+        - group:9090
+        - message:9090
+        - message-store:9090
+        - conversation:9090
+        - receipt:9090
+        - push:9090
+        - relay-user:9090
+        - relay-friend:9090
+        - relay-group:9090
+        - relay-message-store:9090
+        - relay-conversation:9090
+        - relay-receipt:9090
+        - archive-worker:9090
+        - conversation-projector:9090
+        - space:9090
+        - relay-space:9090
+        - calendar:9090
+        - relay-calendar:9090
+        - assistant:9090
+        - relay-assistant:9090
+        - config-center:9090
+        - space-projector:9090
+        - calendar-projector:9090
+        - reminder-worker:9090
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: '(.+):9090'
+        replacement: '$1'
+        target_label: service

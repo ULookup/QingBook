@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package qingshu.assistant;
+
+option go_package = "qingbook/internal/services/assistant/proto;assistantpb";
+
+import "services/assistant/proto/chat.proto";
+import "services/assistant/proto/completion.proto";
+import "services/assistant/proto/memory.proto";
+import "rpc/proto/access.proto";
+import "rpc/proto/types.proto";
+
+service Assistant {
+  rpc AskAssistant(AssistantRequest) returns (AssistantTurn) { option (qingshu.common.access) = SESSION; }
+  rpc GetAssistantHistory(ThreadQuery) returns (AssistantHistory) { option (qingshu.common.access) = SESSION; }
+  rpc ListAssistantThreads(qingshu.common.Cursor) returns (AssistantThreads) { option (qingshu.common.access) = SESSION; }
+  rpc ClearAssistantHistory(ThreadClear) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc ConfirmAssistantAction(ActionDecision) returns (ActionResult) { option (qingshu.common.access) = SESSION; }
+  rpc RejectAssistantAction(ActionDecision) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc SaveMemory(MemoryWrite) returns (Memory) { option (qingshu.common.access) = SESSION; }
+  rpc ListMemories(qingshu.common.Empty) returns (Memories) { option (qingshu.common.access) = SESSION; }
+  rpc DeleteMemory(MemoryDelete) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc CompleteGroup(GroupDraft) returns (Suggestion) { option (qingshu.common.access) = SESSION; }
+  rpc CancelCompletion(DraftVersion) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+}

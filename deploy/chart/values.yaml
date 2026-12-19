@@ -1,0 +1,175 @@
+# Install into a dedicated namespace labeled istio-injection=enabled.
+registry: qingbook
+tag: dev
+imagePullPolicy: IfNotPresent
+env:
+  QS_AUTO_MIGRATE: "true"
+  QS_DB_MAX_OPEN: "16"
+  QS_OUTBOX_MAX_PENDING: "1000000"
+  QS_APPEND_BATCH: "64"
+  QS_RECEIPT_BATCH: "32"
+  QS_RECEIPT_WINDOW: 1ms
+  QS_TIMEOUT: 5s
+  QS_AI_CONCURRENCY: "16"
+  QS_REMINDER_INTERVAL: 1s
+  QS_TRACE_SAMPLE: "0.05"
+  QS_ACCESS_TTL: 2h
+  QS_REFRESH_TTL: 720h
+  QS_HOT_TTL: 720h
+  QS_RECALL_TTL: 2m
+  QS_PRUNE_EVENTS: "false"
+  QS_MAX_MEMBERS: "2000"
+  QS_OTLP_ENDPOINT: ""
+  GOMEMLIMIT: 192MiB
+kafka:
+  brokers: kafka.messaging.svc.cluster.local:9092
+  topic: qs.events.v1
+  lagThreshold: "20000"
+# Provision an append-only topic with the exact partition count before enabling.
+asyncWrites:
+  enabled: false
+  topic: qs.message-writes.v1
+  partitions: 8
+  keysSecret: qingbook-write-queue
+  maxLag: 100000
+  maxPartitionLag: 4096
+  maxConversationLag: 1024
+  maxPendingAge: 4s
+  lagThreshold: "1000"
+  min: 1
+  max: 8
+# Each enabled RPC owner reads only its own cache credentials.
+readCache:
+  enabled: false
+# Strict mode requires two eligible hosts for the second replica and keeps
+# the number of replicas on eligible hosts within one of each other.
+placement:
+  spread: true
+  required: false
+messageStorage:
+  # A sharded install supplies QS_MESSAGE_PRIMARY_DSNS as an ordered JSON array.
+  sharded: false
+  tables: 1
+  primarySecret: qingbook-message-primaries
+  monitorReplicas: false
+  replicaSecret: qingbook-message-replicas
+mesh:
+  enabled: true
+  trustDomain: cluster.local
+  clusterDomain: cluster.local
+  ingressSelector: {istio: ingressgateway}
+  ingressIdentity: istio-system/sa/istio-ingressgateway-service-account
+  monitorIdentity: monitoring/sa/prometheus
+  host: im.example.invalid
+  credentialName: qingbook-tls
+canary:
+  enabled: false
+  tag: v2
+  weight: 5
+scaling:
+  enabled: true
+  customMetrics: false
+  stabilizationSeconds: 300
+  cpu: 65
+  connections: 5000
+  queuedHints: 1000
+  rpc: 50
+  aiInflight: 10
+  outbox: 1000
+  archive: 100
+  reminders: 100
+resources:
+  requests: {cpu: 100m, memory: 64Mi}
+  limits: {cpu: "1", memory: 256Mi}
+# Secret names are qingbook-<secret>. Each relay gets only its own database.
+workloads:
+  gateway: {type: edge, secret: gateway, min: 2, max: 30}
+  auth: {type: rpc, secret: auth, min: 2, max: 12}
+  user: {type: rpc, secret: user, min: 2, max: 10}
+  friend: {type: rpc, secret: friend, min: 2, max: 12}
+  group: {type: rpc, secret: group, min: 2, max: 12}
+  message: {type: rpc, min: 2, max: 16}
+  message-store: {type: rpc, secret: message-store, min: 2, max: 6}
+  conversation: {type: rpc, secret: conversation, min: 2, max: 10}
+  receipt: {type: rpc, secret: receipt, min: 2, max: 12}
+  space: {type: rpc, secret: space, min: 2, max: 10}
+  calendar: {type: rpc, secret: calendar, min: 2, max: 10}
+  assistant: {type: rpc, secret: assistant, min: 2, max: 8}
+  config-center: {type: rpc, secret: config-center, min: 2, max: 4}
+  reminder-worker: {type: reminder, secret: calendar, dbOnly: true, min: 1, max: 6}
+  space-projector: {type: consumer, secret: space, dbOnly: true, group: qs-space-projector, min: 1, max: 8}
+  calendar-projector: {type: consumer, secret: calendar, dbOnly: true, group: qs-calendar-projector, min: 1, max: 8}
+  relay-space: {type: relay, secret: space, min: 1, max: 4}
+  relay-calendar: {type: relay, secret: calendar, min: 1, max: 4}
+  relay-assistant: {type: relay, secret: assistant, min: 1, max: 3}
+  push: {type: consumer, secret: push, group: qs-push, min: 2, max: 8}
+  conversation-projector: {type: consumer, secret: conversation, dbOnly: true, group: qs-conversation-projector, min: 1, max: 8}
+  archive-worker: {type: archive, secret: message-store, min: 1, max: 3}
+  relay-user: {type: relay, secret: user, min: 1, max: 3}
+  relay-friend: {type: relay, secret: friend, min: 1, max: 3}
+  relay-group: {type: relay, secret: group, min: 1, max: 3}
+  relay-message-store: {type: relay, secret: message-store, min: 1, max: 6}
+  relay-conversation: {type: relay, secret: conversation, min: 1, max: 4}
+  relay-receipt: {type: relay, secret: receipt, min: 1, max: 4}
+# RPC path whitelist, in addition to the public protobuf access options.
+callers:
+  auth:
+    gateway: [Auth/Register, Auth/Login, Auth/RefreshSession, Auth/Logout, Auth/ListSessions, Auth/RevokeSession, Auth/ValidateSession, Auth/BatchValidateSessions]
+    user: [Auth/ExistingUsers]
+    friend: [Auth/ExistingUsers]
+    group: [Auth/ExistingUsers]
+    space: [Auth/ExistingUsers]
+    message: [Auth/ExistingUsers]
+    message-writer: [Auth/ExistingUsers]
+    assistant: [Auth/CheckSession]
+    reminder-worker: [Auth/ExistingUsers]
+  user:
+    gateway: [User/GetProfile, User/BatchProfiles, User/UpdateProfile, User/UploadAvatar, User/GetAvatar]
+  friend:
+    gateway: [Friend/GetContact, Friend/ListContacts, Friend/SendGreeting, Friend/DecideGreeting, Friend/ApplyFriend, Friend/DecideFriend, Friend/ChangeContact, Friend/SetGreetingPolicy, Friend/GetGreetingPolicy, Friend/ReportGreeting]
+    user: [Friend/BatchRelations]
+    space: [Friend/BatchRelations, Friend/ListFriendIDs, Friend/GreetingEvidence]
+    group: [Friend/BatchRelations]
+    message: [Friend/CheckDirectAccess, Friend/BatchRelations]
+    message-writer: [Friend/CheckDirectAccess]
+    conversation: [Friend/ListDirects, Friend/CheckDirectAccess]
+    receipt: [Friend/CheckDirectAccess, Friend/CheckDirectReads]
+    push: [Friend/ResolvePair]
+  group:
+    gateway: [Group/CreateGroup, Group/ChangeMember, Group/GetGroup, Group/ListGroups, Group/GroupAudit, Group/GetGroupAI, Group/SetGroupAI, Group/SetMyGroupAI]
+    message: [Group/CheckGroupAccess, Group/GetGroupAI, Group/BatchCheckReaders]
+    message-writer: [Group/CheckGroupAccess, Group/BatchCheckGroupAccess]
+    conversation: [Group/ListMemberships, Group/CheckGroupAccess]
+    receipt: [Group/CheckGroupAccess, Group/ListMembers, Group/BatchCheckGroupRead]
+    push: [Group/ListMemberIDs]
+    assistant: [Group/GetGroupAI]
+    calendar: [Group/CheckGroupAccess, Group/ListMembers, Group/ListMemberships]
+    reminder-worker: [Group/CheckGroupAccess]
+  message:
+    gateway: [Message/SendMessage, Message/EnqueueMessage, Message/GetSendResult, Message/PullTimeline, Message/GetHistory, Message/SearchHistory, Message/Recall, Message/SetReaction]
+    receipt: [Message/CheckVisible, Message/BatchCheckVisible]
+    calendar: [Message/PublishActivityCard]
+    assistant: [Message/GetGroupContext]
+  message-store:
+    message: [MessageStore/Append, MessageStore/InspectSend, MessageStore/InspectReceipt, MessageStore/LookupCommit, MessageStore/ReadRange, MessageStore/ReadTargets, MessageStore/ReadMetadata, MessageStore/ApplyMutation]
+    message-writer: [MessageStore/ReadMetadata]
+    group: [MessageStore/GetHeads]
+    friend: [MessageStore/Append, MessageStore/ReadTargets]
+    conversation: [MessageStore/ReadMetadata, MessageStore/GetHeads, MessageStore/BatchSummarize]
+  conversation:
+    gateway: [Conversation/DeleteForMe, Conversation/ClearBadge, Conversation/SetConversation, Conversation/SyncOverview, Conversation/PullChanges]
+    message: [Conversation/BatchHidden, Conversation/BatchViewerHidden]
+    message-writer: [Conversation/BatchHidden]
+  receipt:
+    gateway: [Receipt/ReportViewed, Receipt/GetReaders, Receipt/GetReadState]
+    conversation: [Receipt/BatchGetReadState]
+  space:
+    gateway: [Space/CreatePost, Space/UpdatePost, Space/DeletePost, Space/GetPost, Space/GetPostImage, Space/ListPosts, Space/SetPostLike, Space/SetFavorite, Space/CreateComment, Space/DeleteComment, Space/ListComments, Space/ListNotifications, Space/MarkNotificationsRead, Space/SetNotificationMute, Space/ListNotificationMutes, Space/ReportContent, Space/ListMyReports]
+  calendar:
+    gateway: [Calendar/CreateSchedule, Calendar/UpdateSchedule, Calendar/DeleteSchedule, Calendar/GetSchedule, Calendar/ListSchedules, Calendar/CheckScheduleConflicts, Calendar/CreateActivity, Calendar/UpdateActivity, Calendar/CancelActivity, Calendar/GetActivity, Calendar/JoinActivity, Calendar/LeaveActivity, Calendar/SetActivityPreferences]
+    assistant: [Calendar/CreateConfirmedSchedule, Calendar/GetSchedule, Calendar/CheckAvailability]
+    space: [Calendar/CheckNotices]
+  assistant:
+    gateway: [Assistant/AskAssistant, Assistant/GetAssistantHistory, Assistant/ListAssistantThreads, Assistant/ClearAssistantHistory, Assistant/ConfirmAssistantAction, Assistant/RejectAssistantAction, Assistant/SaveMemory, Assistant/ListMemories, Assistant/DeleteMemory, Assistant/CompleteGroup, Assistant/CancelCompletion]
+  config-center:
+    assistant: [ConfigCenter/ReadModelConfig]

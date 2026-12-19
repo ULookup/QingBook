@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package qingshu.space;
+
+option go_package = "qingbook/internal/services/space/proto;spacepb";
+
+message Notification {
+  string notification_id = 1;
+  string kind = 2;
+  string actor_id = 3;
+  string post_id = 4;
+  string comment_id = 5;
+  string schedule_id = 6;
+  string report_id = 7;
+  int64 created_at = 8;
+  bool read = 9;
+  bool unavailable = 10;
+  int64 version = 11;
+  string application_id = 12;
+}
+
+message NotificationQuery { string cursor = 1; int32 limit = 2; bool unread_only = 3; }
+
+message Notifications { repeated Notification notifications = 1; string next = 2; }
+
+message ReadNotifications { repeated string notification_ids = 1; }
+
+message NotificationMute { string user_id = 1; bool muted = 2; string operation_id = 3; }

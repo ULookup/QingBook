@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package qingshu.friend;
+
+option go_package = "qingbook/internal/services/friend/proto;friendpb";
+
+message Contact {
+  string user_id = 1;
+  string conversation_id = 2;
+  bool friends = 3;
+  bool direct_allowed = 4;
+  bool blocked_by_me = 5;
+  int64 version = 6;
+  string greeting_id = 7;
+  string greeting_from = 8;
+  string greeting_status = 9;
+  string greeting_message_id = 10;
+  string application_id = 11;
+  string application_from = 12;
+  string application_status = 13;
+  string verification = 14;
+  string source = 15;
+}
+
+message Contacts { repeated Contact contacts = 1; }
+
+message ContactRequest {
+  string user_id = 1;
+  string text = 2;
+  string operation_id = 3;
+  string source = 4;
+}
+
+message Decision {
+  string user_id = 1;
+  string id = 2;
+  string decision = 3;
+  string operation_id = 4;
+}
+
+message ContactAction {
+  string user_id = 1;
+  string action = 2;
+  string operation_id = 3;
+  int64 expected_version = 4;
+}
+
+message GreetingPolicy { bool enabled = 1; }
+
+message Report {
+  string user_id = 1;
+  string greeting_id = 2;
+  string reason = 3;
+}
+
+message Relations {
+  repeated string friends = 1;
+  repeated string restricted = 2;
+}
+
+message Evidence { string reason = 1; string text = 2; string author_id = 3; }
+
+// Read-only authorization for the requesting account's overview.
+message DirectReads { repeated string conversation_ids = 1; }

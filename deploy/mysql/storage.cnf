@@ -1,0 +1,19 @@
+# Shared by fresh development primaries and replicas. Each node sets a unique server-id.
+[mysqld]
+gtid-mode=ON
+enforce-gtid-consistency=ON
+log-bin=binlog
+binlog-format=ROW
+log-replica-updates=ON
+sync-binlog=1
+innodb-flush-log-at-trx-commit=1
+binlog-expire-logs-seconds=604800
+relay-log=relay-bin
+relay-log-recovery=ON
+# Only the development relay log is batched. On restart re-fetch any
+# unapplied transactions by GTID from the retained source binlog.
+sync-relay-log=64
+replica-net-timeout=10
+innodb-buffer-pool-size=64M
+max-connections=200
+performance-schema=OFF

@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package qingshu.calendar;
+
+option go_package = "qingbook/internal/services/calendar/proto;calendarpb";
+
+import "services/space/proto/notification.proto";
+
+message NoticeRefs { repeated qingshu.space.Notification items = 1; }
+
+message NoticeAccess { repeated string visible_ids = 1; }

@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package qingshu.auth;
+
+option go_package = "qingbook/internal/services/auth/proto;authpb";
+
+message Credentials {
+  string account = 1;
+  string password = 2;
+  string device_id = 3;
+  string device_name = 4;
+}
+
+message Tokens {
+  string user_id = 1;
+  string session_id = 2;
+  string access_token = 3;
+  string refresh_token = 4;
+  int64 expires_at = 5;
+  int64 refresh_until = 6;
+}
+
+message Refresh { string refresh_token = 1; }
+
+message Token { string access_token = 1; }
+
+message SessionID { string session_id = 1; }
+
+message Session {
+  string user_id = 1;
+  string session_id = 2;
+  string device_id = 3;
+  string device_name = 4;
+  int64 created_at = 5;
+  int64 refresh_until = 6;
+  bool current = 7;
+}
+
+message Sessions { repeated Session sessions = 1; }
+
+// Input order is preserved. Invalid, expired or revoked tokens have an
+// empty Session in the corresponding result slot. Backend failures abort.
+message SessionTokens { repeated string access_tokens = 1; }
+
+// An accepted write came from a known account. Its missing index indicates
+// an incomplete store, while an explicit disabled marker is authoritative.
+message UserLookup {
+  repeated string user_ids = 1;
+  bool require_known = 2;
+}

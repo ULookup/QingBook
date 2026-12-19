@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package qingshu.message;
+
+option go_package = "qingbook/internal/services/message/proto;messagepb";
+
+import "rpc/proto/access.proto";
+import "services/message/proto/context.proto";
+import "services/message/proto/message.proto";
+import "services/message/proto/timeline.proto";
+
+service Message {
+  rpc SendMessage(Send) returns (Commit) { option (qingshu.common.access) = SESSION; }
+  // ACKs a Kafka command. ACCEPTED has no server sequence or message ID.
+  rpc EnqueueMessage(Send) returns (Commit) { option (qingshu.common.access) = SESSION; }
+  rpc GetSendResult(Lookup) returns (Commit) { option (qingshu.common.access) = SESSION; }
+  rpc PullTimeline(Page) returns (Timeline) { option (qingshu.common.access) = SESSION; }
+  rpc GetHistory(Page) returns (Timeline) { option (qingshu.common.access) = SESSION; }
+  rpc SearchHistory(Page) returns (Timeline) { option (qingshu.common.access) = SESSION; }
+  rpc Recall(Mutation) returns (MutationResult) { option (qingshu.common.access) = SESSION; }
+  rpc SetReaction(Mutation) returns (MutationResult) { option (qingshu.common.access) = SESSION; }
+  rpc GetGroupContext(GroupContextQuery) returns (GroupContext);
+  rpc PublishActivityCard(PublishCard) returns (Commit);
+  rpc CheckVisible(Targets) returns (Visible);
+  rpc BatchCheckVisible(ViewerBatch) returns (ViewDecisions);
+}

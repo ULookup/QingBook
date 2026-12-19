@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package qingshu.group;
+
+option go_package = "qingbook/internal/services/group/proto;grouppb";
+
+import "rpc/proto/access.proto";
+import "rpc/proto/conversation.proto";
+import "rpc/proto/types.proto";
+import "services/group/proto/ai.proto";
+import "services/group/proto/group.proto";
+
+service Group {
+  rpc CreateGroup(Create) returns (GroupInfo) { option (qingshu.common.access) = SESSION; }
+  rpc ChangeMember(MemberChange) returns (GroupInfo) { option (qingshu.common.access) = SESSION; }
+  rpc GetGroup(qingshu.common.ConversationID) returns (GroupInfo) { option (qingshu.common.access) = SESSION; }
+  rpc ListGroups(qingshu.common.Empty) returns (Groups) { option (qingshu.common.access) = SESSION; }
+  rpc GroupAudit(qingshu.common.Scope) returns (Audit) { option (qingshu.common.access) = SESSION; }
+  rpc GetGroupAI(qingshu.common.Scope) returns (GroupAI) { option (qingshu.common.access) = SESSION; }
+  rpc SetGroupAI(AISetting) returns (GroupAI) { option (qingshu.common.access) = SESSION; }
+  rpc SetMyGroupAI(AISetting) returns (GroupAI) { option (qingshu.common.access) = SESSION; }
+  rpc CheckGroupAccess(qingshu.common.AccessQuery) returns (qingshu.common.Grant);
+  rpc BatchCheckGroupAccess(SendAccessBatch) returns (SendDecisions);
+  rpc BatchCheckReaders(SendAccessBatch) returns (SendDecisions);
+  rpc BatchCheckGroupRead(ReadScopes) returns (qingshu.common.Grants);
+  rpc ListMembers(qingshu.common.Scope) returns (Membership);
+  rpc ListMemberIDs(qingshu.common.ConversationID) returns (qingshu.common.IDs);
+  rpc ListMemberships(qingshu.common.Empty) returns (qingshu.common.Grants);
+}

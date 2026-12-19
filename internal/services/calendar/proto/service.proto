@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package qingshu.calendar;
+
+option go_package = "qingbook/internal/services/calendar/proto;calendarpb";
+
+import "services/calendar/proto/activity.proto";
+import "services/calendar/proto/notice.proto";
+import "services/calendar/proto/schedule.proto";
+import "rpc/proto/access.proto";
+import "rpc/proto/types.proto";
+
+service Calendar {
+  rpc CreateSchedule(ScheduleWrite) returns (ScheduleResult) { option (qingshu.common.access) = SESSION; }
+  rpc UpdateSchedule(ScheduleWrite) returns (ScheduleResult) { option (qingshu.common.access) = SESSION; }
+  rpc DeleteSchedule(ScheduleDelete) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc GetSchedule(ScheduleID) returns (Schedule) { option (qingshu.common.access) = SESSION; }
+  rpc ListSchedules(CalendarQuery) returns (Schedules) { option (qingshu.common.access) = SESSION; }
+  rpc CheckScheduleConflicts(CalendarQuery) returns (Schedules) { option (qingshu.common.access) = SESSION; }
+  rpc CreateActivity(ActivityWrite) returns (Schedule) { option (qingshu.common.access) = SESSION; }
+  rpc UpdateActivity(ActivityWrite) returns (Schedule) { option (qingshu.common.access) = SESSION; }
+  rpc CancelActivity(ActivityWrite) returns (Schedule) { option (qingshu.common.access) = SESSION; }
+  rpc GetActivity(ActivityQuery) returns (Schedule) { option (qingshu.common.access) = SESSION; }
+  rpc JoinActivity(Participation) returns (ScheduleResult) { option (qingshu.common.access) = SESSION; }
+  rpc LeaveActivity(Participation) returns (Schedule) { option (qingshu.common.access) = SESSION; }
+  rpc SetActivityPreferences(Participation) returns (Schedule) { option (qingshu.common.access) = SESSION; }
+  rpc CheckAvailability(CalendarQuery) returns (Availability);
+  rpc CheckNotices(NoticeRefs) returns (NoticeAccess);
+  rpc CreateConfirmedSchedule(ScheduleWrite) returns (ScheduleResult);
+}

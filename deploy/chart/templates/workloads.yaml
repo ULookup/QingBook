@@ -1,0 +1,260 @@
+{{- $list := deepCopy .Values.workloads -}}
+{{- $writes := .Values.asyncWrites -}}
+{{- $storage := .Values.messageStorage -}}
+{{- if not (has (int $storage.tables) (list 1 2 4 8 16 32 64)) -}}
+{{- fail "messageStorage.tables must be a power of two in [1, 64]" -}}
+{{- end -}}
+{{- if $writes.enabled -}}
+{{- if or (eq $writes.topic .Values.kafka.topic) (lt (int $writes.min) 1) (gt (int $writes.min) (int $writes.max)) (gt (int $writes.max) (int $writes.partitions)) (lt (int $writes.lagThreshold) 1) (lt (int $writes.maxLag) 1) (lt (int $writes.maxPartitionLag) 1) (lt (int $writes.maxConversationLag) 1) (empty $writes.maxPendingAge) -}}
+{{- fail "asyncWrites requires a separate topic, positive lag settings and 1 <= min <= max <= partitions" -}}
+{{- end -}}
+{{- $_ := set $list "message-writer" (dict "type" "consumer" "secret" "message-store" "dbOnly" true "group" "qs-message-writer" "min" $writes.min "max" $writes.max) -}}
+{{- end -}}
+{{- if .Values.canary.enabled -}}
+{{- if not .Values.mesh.enabled -}}
+{{- fail "Friend canary traffic weights require mesh.enabled=true" -}}
+{{- end -}}
+{{- $_ := set $list "friend-v2" (merge (dict "min" 1) (deepCopy .Values.workloads.friend)) -}}
+{{- end -}}
+# Scrapers dial pod IPs. Use TCP routing to retain the exact destination
+# through Istio auto mTLS regardless of the request's HTTP Host header.
+apiVersion: v1
+kind: Service
+metadata:
+  name: qingbook-admin
+spec:
+  clusterIP: None
+  selector: {part-of: qingbook}
+  ports:
+    - {name: tcp-admin, appProtocol: tcp, port: 9090, targetPort: http-admin}
+{{- range $name, $w := $list }}
+{{- $canary := eq $name "friend-v2" }}
+{{- $app := ternary "friend" $name $canary }}
+{{- $storeClient := eq (default "" $w.secret) "message-store" }}
+{{- $writer := eq $app "message-writer" }}
+{{- $commandClient := and $writes.enabled (or $writer (eq $app "message")) }}
+{{- $image := ternary "outbox-relay" $app (eq $w.type "relay") }}
+{{- $version := ternary "v2" "v1" $canary }}
+{{- $tag := ternary $.Values.canary.tag (default $.Values.tag $w.tag) $canary }}
+{{- if not $canary }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $app }}
+automountServiceAccountToken: false
+{{- if or (eq $w.type "rpc") (eq $w.type "edge") }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $app }}
+  labels: {app: {{ $app }}}
+spec:
+  type: ClusterIP
+  selector: {app: {{ $app }}}
+  ports:
+    {{- if eq $w.type "rpc" }}
+    - {name: grpc, appProtocol: grpc, port: 9000, targetPort: grpc}
+    {{- else }}
+    - {name: http, appProtocol: http, port: 8080, targetPort: http}
+    {{- end }}
+{{- end }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {app: {{ $app }}, version: {{ $version }}}
+spec:
+  {{- if not $.Values.scaling.enabled }}
+  replicas: {{ $w.min }}
+  {{- end }}
+  strategy:
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: {{ $app }}, version: {{ $version }}}
+  template:
+    metadata:
+      labels: {app: {{ $app }}, version: {{ $version }}, part-of: qingbook}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: /metrics
+        {{- if $.Values.mesh.enabled }}
+        prometheus.istio.io/merge-metrics: "false"
+        proxy.istio.io/config: '{"holdApplicationUntilProxyStarts":true,"terminationDrainDuration":"45s"}'
+        {{- end }}
+    spec:
+      {{- if $.Values.placement.spread }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: {{ ternary "DoNotSchedule" "ScheduleAnyway" $.Values.placement.required }}
+          {{- if $.Values.placement.required }}
+          minDomains: 2
+          nodeTaintsPolicy: Honor
+          {{- end }}
+          labelSelector:
+            matchLabels: {app: {{ $app }}}
+      {{- end }}
+      serviceAccountName: {{ $app }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: {{ $app }}
+          image: "{{ $.Values.registry }}/{{ $image }}:{{ $tag }}"
+          imagePullPolicy: {{ $.Values.imagePullPolicy }}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            runAsNonRoot: true
+            runAsUser: 65532
+          ports:
+            - {name: http-admin, containerPort: 9090}
+            {{- if eq $w.type "rpc" }}
+            - {name: grpc, containerPort: 9000}
+            {{- else if eq $w.type "edge" }}
+            - {name: http, containerPort: 8080}
+            {{- end }}
+          resources:
+            {{- toYaml (default $.Values.resources $w.resources) | nindent 12 }}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http-admin}
+            periodSeconds: 3
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet: {path: /livez, port: http-admin}
+            periodSeconds: 10
+          startupProbe:
+            httpGet: {path: /livez, port: http-admin}
+            periodSeconds: 3
+            failureThreshold: 30
+          {{- if and $w.secret (ne $w.type "relay") (ne $app "auth") (not $w.dbOnly) }}
+          envFrom:
+            - secretRef:
+                name: qingbook-{{ $w.secret }}
+          {{- end }}
+          env:
+            {{- if eq $app "auth" }}
+            {{- range $var := list "QS_AUTH_REDIS_URL" "QS_NATS_URL" }}
+            - name: {{ $var }}
+              valueFrom:
+                secretKeyRef: {name: qingbook-auth, key: {{ $var }}}
+            {{- end }}
+            {{- end }}
+            {{- if and $.Values.readCache.enabled (has $app (list "group" "conversation" "message-store" "receipt")) }}
+            {{- range $var := list "QS_REDIS_URL" "QS_CACHE_KEY" }}
+            - name: {{ $var }}
+              valueFrom:
+                secretKeyRef: {name: qingbook-cache-{{ $app }}, key: {{ $var }}}
+            {{- end }}
+            {{- end }}
+            {{- range $key,$val := $.Values.env }}
+            - name: {{ $key }}
+              value: {{ $val | quote }}
+            {{- end }}
+            {{- if eq $w.type "relay" }}
+            - {name: QS_DOMAIN, value: {{ $w.secret | quote }}}
+            {{- end }}
+            {{- if $storeClient }}
+            - {name: QS_MESSAGE_TABLES, value: {{ $storage.tables | quote }}}
+            {{- if $storage.sharded }}
+            - name: QS_MESSAGE_PRIMARY_DSNS
+              valueFrom:
+                secretKeyRef: {name: {{ $storage.primarySecret | quote }}, key: QS_MESSAGE_PRIMARY_DSNS}
+            {{- end }}
+            {{- if and (eq $app "message-store") $storage.monitorReplicas }}
+            - name: QS_MESSAGE_REPLICA_DSNS
+              valueFrom:
+                secretKeyRef: {name: {{ $storage.replicaSecret | quote }}, key: QS_MESSAGE_REPLICA_DSNS}
+            {{- end }}
+            {{- end }}
+            {{- if and (or (eq $w.type "relay") $w.dbOnly) (not (and $storeClient $storage.sharded)) }}
+            - name: QS_MYSQL_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: qingbook-{{ $w.secret }}
+                  key: QS_MYSQL_DSN
+            {{- end }}
+            {{- if $commandClient }}
+            - {name: QS_ASYNC_WRITES, value: "true"}
+            - {name: QS_WRITE_TOPIC, value: {{ $writes.topic | quote }}}
+            - {name: QS_WRITE_PARTITIONS, value: {{ $writes.partitions | quote }}}
+            - {name: QS_WRITE_MAX_LAG, value: {{ $writes.maxLag | quote }}}
+            - {name: QS_WRITE_MAX_PARTITION_LAG, value: {{ $writes.maxPartitionLag | quote }}}
+            - {name: QS_WRITE_MAX_CONVERSATION_LAG, value: {{ $writes.maxConversationLag | quote }}}
+            - {name: QS_WRITE_MAX_PENDING_AGE, value: {{ $writes.maxPendingAge | quote }}}
+            - name: QS_WRITE_KEYS
+              valueFrom:
+                secretKeyRef: {name: {{ $writes.keysSecret | quote }}, key: QS_WRITE_KEYS}
+            {{- end }}
+            {{- if or $commandClient (eq $w.type "consumer") (eq $w.type "relay") }}
+            - {name: QS_KAFKA_BROKERS, value: {{ $.Values.kafka.brokers | quote }}}
+            - {name: QS_KAFKA_TOPIC, value: {{ $.Values.kafka.topic | quote }}}
+            {{- end }}
+{{- if $.Values.scaling.enabled }}
+{{- if eq $w.type "consumer" }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ $name }}
+spec:
+  scaleTargetRef: {name: {{ $name }}}
+  pollingInterval: 15
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: {{ $.Values.scaling.stabilizationSeconds }}
+  minReplicaCount: {{ $w.min }}
+  maxReplicaCount: {{ $w.max }}
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: {{ $.Values.kafka.brokers | quote }}
+        consumerGroup: {{ $w.group | quote }}
+        topic: {{ ternary $writes.topic $.Values.kafka.topic $writer | quote }}
+        lagThreshold: {{ ternary $writes.lagThreshold $.Values.kafka.lagThreshold $writer | quote }}
+        offsetResetPolicy: earliest
+{{- else }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $name }}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: {{ $name }}}
+  minReplicas: {{ $w.min }}
+  maxReplicas: {{ $w.max }}
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: {{ $.Values.scaling.stabilizationSeconds }}
+      policies:
+        - {type: Percent, value: 20, periodSeconds: 60}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: {{ $.Values.scaling.cpu }}}
+    {{- if $.Values.scaling.customMetrics }}
+    {{- $metrics := dict "rpc" (list "rpc") "edge" (list "connections" "queuedHints") "relay" (list "outbox") "archive" (list "archive") "reminder" (list "reminders") }}
+    {{- $targets := get $metrics $w.type }}
+    {{- if eq $app "assistant" }}
+    {{- $targets = append $targets "aiInflight" }}
+    {{- end }}
+    {{- range $metric := $targets }}
+    - type: Pods
+      pods:
+        metric: {name: qs_{{ $metric | snakecase }}}
+        target: {type: AverageValue, averageValue: {{ index $.Values.scaling $metric | quote }}}
+    {{- end }}
+    {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

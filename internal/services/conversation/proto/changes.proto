@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package qingshu.conversation;
+
+option go_package = "qingbook/internal/services/conversation/proto;conversationpb";
+
+import "rpc/proto/conversation.proto";
+
+message PersonalCommand {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string operation_id = 3;
+  string message_id = 4;
+  int64 through_seq = 5;
+  bool pinned = 6;
+  bool muted = 7;
+  bool hidden = 8;
+}
+
+message Change {
+  int64 revision = 1;
+  string kind = 2;
+  string conversation_id = 3;
+  string message_id = 4;
+  int64 through_seq = 5;
+  int64 membership_epoch = 6;
+  bool pinned = 7;
+  bool muted = 8;
+  bool hidden = 9;
+  repeated qingshu.common.Span viewed = 10;
+}
+
+message Changes { int64 revision = 1; repeated Change changes = 2; bool has_more = 3; }
+
+message Hidden { repeated string message_ids = 1; }
+
+// Internal, authorized receipt batches. Each output corresponds to one input
+// viewer, not necessarily a distinct user. No hidden IDs leave the service.
+message ViewerTarget { string user_id = 1; repeated string message_ids = 2; }
+message ViewerTargets { string conversation_id = 1; repeated ViewerTarget viewers = 2; }
+message ViewerMask { repeated bool hidden = 1; }

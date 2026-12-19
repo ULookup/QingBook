@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package qingshu.space;
+
+option go_package = "qingbook/internal/services/space/proto;spacepb";
+
+message CommentWrite {
+  string operation_id = 1;
+  string post_id = 2;
+  string text = 3;
+  string parent_comment_id = 4;
+  repeated string mention_ids = 5;
+}
+
+message CommentDelete { string post_id = 1; string comment_id = 2; string operation_id = 3; }
+
+message Comment {
+  string comment_id = 1;
+  string post_id = 2;
+  string author_id = 3;
+  string text = 4;
+  int64 created_at = 5;
+  string root_comment_id = 6;
+  string parent_comment_id = 7;
+  string reply_to_user_id = 8;
+  bool deleted = 9;
+  repeated string mention_ids = 10;
+}
+
+message CommentQuery {
+  string post_id = 1;
+  string root_comment_id = 2; // empty for top-level, otherwise all descendants
+  string cursor = 3;
+  int32 limit = 4;
+}
+
+message Comments { repeated Comment comments = 1; string next = 2; }

@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package qingshu.receipt;
+
+option go_package = "qingbook/internal/services/receipt/proto;receiptpb";
+
+import "rpc/proto/conversation.proto";
+import "services/user/proto/profile.proto";
+
+message ReadQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  // Resume with both values from the previous page. A version change
+  // invalidates the cursor and the caller must restart at the first page.
+  int64 after_start_seq = 3;
+  int64 version = 4;
+}
+
+message Viewed {
+  int64 version = 1;
+  repeated qingshu.common.Span ranges = 2;
+  int64 next_start_seq = 3; // last returned start, zero when complete
+}
+
+message ReaderQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string message_id = 3;
+  string cursor = 4;
+  int32 limit = 5;
+  bool include_profiles = 6; // Gateway resolves just the visible page.
+}
+
+message Readers {
+  int64 seq = 1;
+  int64 member_version = 2;
+  int32 count = 3;
+  repeated string readers = 4;
+  string next = 5;
+  repeated qingshu.user.Profile profiles = 6;
+  bool profiles_retryable = 7;
+}
+
+// Internal overview query. The caller identity is always taken from metadata.
+message ReadScopes {
+  repeated qingshu.common.Scope scopes = 1;
+  bool versions_only = 2;
+  int64 after_start_seq = 3; // single-scope continuations only
+  int64 version = 4;
+}
+message ReadStates {
+  repeated Viewed states = 1; // aligned with scopes
+  // First incomplete conversation by ID. Its next_start_seq, if nonzero,
+  // resumes a partial page. Higher IDs have not been read yet.
+  string more_from = 2;
+}

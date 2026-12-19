@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package qingshu.friend;
+
+option go_package = "qingbook/internal/services/friend/proto;friendpb";
+
+import "rpc/proto/access.proto";
+import "rpc/proto/conversation.proto";
+import "rpc/proto/types.proto";
+import "services/friend/proto/contact.proto";
+
+service Friend {
+  rpc GetContact(qingshu.common.UserID) returns (Contact) { option (qingshu.common.access) = SESSION; }
+  rpc ListContacts(qingshu.common.Empty) returns (Contacts) { option (qingshu.common.access) = SESSION; }
+  rpc SendGreeting(ContactRequest) returns (Contact) { option (qingshu.common.access) = SESSION; }
+  rpc DecideGreeting(Decision) returns (Contact) { option (qingshu.common.access) = SESSION; }
+  rpc ApplyFriend(ContactRequest) returns (Contact) { option (qingshu.common.access) = SESSION; }
+  rpc DecideFriend(Decision) returns (Contact) { option (qingshu.common.access) = SESSION; }
+  rpc ChangeContact(ContactAction) returns (Contact) { option (qingshu.common.access) = SESSION; }
+  rpc SetGreetingPolicy(GreetingPolicy) returns (GreetingPolicy) { option (qingshu.common.access) = SESSION; }
+  rpc GetGreetingPolicy(qingshu.common.Empty) returns (GreetingPolicy) { option (qingshu.common.access) = SESSION; }
+  rpc ReportGreeting(Report) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc CheckDirectAccess(qingshu.common.AccessQuery) returns (qingshu.common.Grant);
+  rpc CheckDirectReads(DirectReads) returns (qingshu.common.Empty);
+  rpc ResolvePair(qingshu.common.ConversationID) returns (qingshu.common.IDs);
+  rpc BatchRelations(qingshu.common.IDs) returns (Relations);
+  rpc ListFriendIDs(qingshu.common.Empty) returns (qingshu.common.IDs);
+  rpc ListDirects(qingshu.common.Empty) returns (qingshu.common.Grants);
+  rpc GreetingEvidence(Report) returns (Evidence);
+}

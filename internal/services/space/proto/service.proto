@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package qingshu.space;
+
+option go_package = "qingbook/internal/services/space/proto;spacepb";
+
+import "rpc/proto/access.proto";
+import "rpc/proto/types.proto";
+import "services/space/proto/comment.proto";
+import "services/space/proto/notification.proto";
+import "services/space/proto/post.proto";
+import "services/space/proto/report.proto";
+
+service Space {
+  rpc CreatePost(PostWrite) returns (Post) { option (qingshu.common.access) = SESSION; }
+  rpc UpdatePost(PostWrite) returns (Post) { option (qingshu.common.access) = SESSION; }
+  rpc DeletePost(PostDelete) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc GetPost(PostID) returns (Post) { option (qingshu.common.access) = SESSION; }
+  rpc GetPostImage(PostID) returns (qingshu.common.Avatar) { option (qingshu.common.access) = SESSION; }
+  rpc ListPosts(FeedQuery) returns (Posts) { option (qingshu.common.access) = SESSION; }
+  rpc SetPostLike(PostState) returns (Post) { option (qingshu.common.access) = SESSION; }
+  rpc SetFavorite(PostState) returns (Post) { option (qingshu.common.access) = SESSION; }
+  rpc CreateComment(CommentWrite) returns (Comment) { option (qingshu.common.access) = SESSION; }
+  rpc DeleteComment(CommentDelete) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc ListComments(CommentQuery) returns (Comments) { option (qingshu.common.access) = SESSION; }
+  rpc ListNotifications(NotificationQuery) returns (Notifications) { option (qingshu.common.access) = SESSION; }
+  rpc MarkNotificationsRead(ReadNotifications) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc SetNotificationMute(NotificationMute) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc ListNotificationMutes(qingshu.common.Empty) returns (qingshu.common.IDs) { option (qingshu.common.access) = SESSION; }
+  rpc ReportContent(ContentReport) returns (ReportStatus) { option (qingshu.common.access) = SESSION; }
+  rpc ListMyReports(qingshu.common.Cursor) returns (ReportList) { option (qingshu.common.access) = SESSION; }
+}

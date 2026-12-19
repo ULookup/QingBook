@@ -1,0 +1,1315 @@
+{
+  "uid": "qingbook-im",
+  "title": "青书 · IM 服务监控",
+  "tags": [
+    "qingbook"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 5,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "在线连接与待发队列",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "qs_current{kind=~\"connections|queued_hints\"}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "登录、重连与鉴权拒绝",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(kind)(rate(qs_events_total{kind=~\"ws_.*\"}[5m]))"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by(operation,result)(rate(qs_requests_total{operation=~\"Login|ValidateSession\"}[5m]))"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "发送结果",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(result)(rate(qs_requests_total{operation=\"gateway_SendMessage\"}[5m]))"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "发送确认、同会话排队与头锁等待 · P95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le,stage) (rate(qs_duration_seconds_bucket{stage=~\"gateway_SendMessage|rpc_Append|append_queue|head_lock\"}[5m])))"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "各服务最早待发布事件等待时间",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(service,kind)(qs_current{kind=~\"outbox_age_seconds_.*\"})"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Kafka 消费批次末尾至分区上界差值",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(group,partition)(qs_kafka_fetch_lag)"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "入队至消费、提交至网关提示 · P95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le,stage) (rate(qs_duration_seconds_bucket{stage=~\"qs-.*_queue|commit_to_hint\"}[5m])))"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "推送与降级",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(kind)(rate(qs_events_total{kind=~\"nats_.*|gateway_receive|device_hint|hint_degraded|kafka_.*\"}[5m]))"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "补拉、概览与历史 · P95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le,stage) (rate(qs_duration_seconds_bucket{stage=~\"gateway_PullTimeline|gateway_SyncOverview|gateway_GetHistory\"}[5m])))"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "阅读、重试、缓存和归档",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(kind)(rate(qs_events_total{kind=~\"view_.*|readers_changed|idempotent_replay|archive.*|cache_.*\"}[5m]))"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "服务在途 RPC 和数据库连接",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(service,kind)(qs_current{kind=~\"inflight_rpc|db_in_use_.*\"})"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "就绪与期望副本 · K8s 需 kube-state-metrics",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"qingbook\"}"
+        },
+        {
+          "refId": "B",
+          "expr": "kube_deployment_status_replicas_ready{namespace=\"qingshu\"}"
+        },
+        {
+          "refId": "C",
+          "expr": "kube_deployment_spec_replicas{namespace=\"qingshu\"}"
+        },
+        {
+          "refId": "D",
+          "expr": "kube_horizontalpodautoscaler_status_desired_replicas{namespace=\"qingshu\"}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "消息存储 · 排队请求和每事务平均请求数",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "qs_current{kind=\"queued_appends\"}",
+          "legendFormat": "排队 {{instance}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (instance) (rate(qs_events_total{kind=\"append_commands\"}[5m])) / sum by (instance) (rate(qs_events_total{kind=\"append_transactions\"}[5m]))",
+          "legendFormat": "请求/事务 {{instance}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 48
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "过载拒绝与异常缓存 · 近 5 分钟",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (service,kind) (increase(qs_events_total{kind=~\"append_queue_full|outbox_backpressure|cache_invalid|cache_failure\"}[5m]))",
+          "legendFormat": "{{service}} {{kind}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 48
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "异步写入 · 受理、落库与终态",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(kind) (rate(qs_events_total{kind=~\"write_queue_(accepted|committed|consumed|rejected|replay|conflict)\"}[5m]))",
+          "legendFormat": "{{kind}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 56
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "异步写入 · 各阶段和最终确认 P95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by(le,stage) (rate(qs_duration_seconds_bucket{stage=~\"write_queue_(publish|wait|authorize|transaction|handle|commit|final)\"}[5m])))",
+          "legendFormat": "{{stage}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 56
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "写入命令 · 已提交位点积压与限额",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(qs_current{kind=\"write_queue_lag\"} and ignoring(kind) (qs_current{kind=\"write_queue_lag_valid\"} == 1))",
+          "legendFormat": "积压"
+        },
+        {
+          "refId": "B",
+          "expr": "min(qs_current{kind=\"write_queue_lag_limit\"})",
+          "legendFormat": "受理上限"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(qs_current{kind=\"write_queue_inflight\"})",
+          "legendFormat": "待确认"
+        },
+        {
+          "refId": "D",
+          "expr": "max by(partition) (qs_write_partition_lag and ignoring(kind,partition) (qs_current{kind=\"write_queue_lag_valid\"} == 1))",
+          "legendFormat": "分区 {{partition}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 64
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "写入命令 · 分区最长停滞时间",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(qs_current{kind=\"write_queue_stalled_seconds\"} and ignoring(kind) (qs_current{kind=\"write_queue_lag_valid\"} == 1))",
+          "legendFormat": "已观察到的位点停滞"
+        },
+        {
+          "refId": "B",
+          "expr": "max by(partition) (qs_write_partition_stalled_seconds and ignoring(kind,partition) (qs_current{kind=\"write_queue_lag_valid\"} == 1))",
+          "legendFormat": "分区 {{partition}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 64
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "title": "异步写入 · 故障、重启和限流",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(kind) (increase(qs_events_total{kind=~\"write_queue_.*(failure|backpressure|restart|rollback)\"}[5m]))",
+          "legendFormat": "{{kind}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 72
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "title": "业务事件 · 各组已提交位点积压",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(group) (qs_kafka_committed_lag and (qs_kafka_committed_lag_valid == 1))",
+          "legendFormat": "{{group}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 72
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "title": "分片 · 每秒数据库操作",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(shard,operation,result) (rate(qs_store_shard_operations_total[5m]))",
+          "legendFormat": "分片 {{shard}} {{operation}} {{result}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 80
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "title": "分片 · 未发布事件和连接占用",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(shard) (qs_store_shard_pending)",
+          "legendFormat": "分片 {{shard}} 待发"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by(kind) (qs_current{kind=~\"db_in_use_message-store.*\"})",
+          "legendFormat": "{{kind}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 80
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "title": "主从 · 主库可写与复制健康",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "min by(shard) (qs_mysql_primary_writable)",
+          "legendFormat": "分片 {{shard}} 主库可写"
+        },
+        {
+          "refId": "B",
+          "expr": "min by(shard) (qs_mysql_replica_healthy)",
+          "legendFormat": "分片 {{shard}} 复制健康"
+        },
+        {
+          "refId": "C",
+          "expr": "min by(shard) (qs_mysql_replica_gtid_caught_up)",
+          "legendFormat": "分片 {{shard}} GTID 已追平"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 88
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "title": "主从 · 复制延迟和探测耗时",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(shard) (qs_mysql_replica_lag_seconds >= 0)",
+          "legendFormat": "分片 {{shard}} 复制延迟"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(qs_duration_seconds_bucket{stage=\"replication_probe\"}[5m])))",
+          "legendFormat": "探测 P95"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 88
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "title": "主从 · 副本身份、只读与复制线程",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "min by(shard,__name__) ({__name__=~\"qs_mysql_replica_(up|io_running|sql_running|read_only|source_match)\"})",
+          "legendFormat": "分片 {{shard}} {{__name__}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 96
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "title": "会话投影 · 每秒更新与合并",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(kind) (rate(qs_events_total{kind=~\"conversation_(projected_heads|merged_events)\"}[5m]))",
+          "legendFormat": "{{kind}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 96
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "title": "主从 · 未执行与尚未接收的 GTID 事务",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(shard) (qs_mysql_replica_gtid_pending >= 0)",
+          "legendFormat": "分片 {{shard}} 未执行"
+        },
+        {
+          "refId": "B",
+          "expr": "max by(shard) (qs_mysql_replica_gtid_unreceived >= 0)",
+          "legendFormat": "分片 {{shard}} 未接收"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 104
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "title": "写入进程 · 各实例处理量与权限复核",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(instance) (rate(qs_events_total{kind=\"write_queue_consumed\"}[5m]))",
+          "legendFormat": "{{instance}} 位点确认"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by(instance) (rate(qs_events_total{kind=\"write_queue_authorization_checks\"}[5m]))",
+          "legendFormat": "{{instance}} 授权检查"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 104
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "title": "写入进程 · 每秒下游 RPC 调用",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(destination,operation) (rate(qs_rpc_client_requests_total{service=\"message-writer\"}[5m]))",
+          "legendFormat": "{{destination}} · {{operation}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 112
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "title": "跨服务 RPC · 每秒不可用、超时与协议错误",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(service,destination,operation,code) (rate(qs_rpc_client_requests_total{code=~\"Unavailable|DeadlineExceeded|Unimplemented|Internal|Unknown|DataLoss\"}[5m]))",
+          "legendFormat": "{{service}} → {{destination}} · {{operation}} · {{code}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 112
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "title": "分区最老未决年龄与受理阈值",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(partition) (qs_write_partition_oldest_seconds)",
+          "legendFormat": "分区 {{partition}}"
+        },
+        {
+          "refId": "B",
+          "expr": "min(qs_current{kind=\"write_queue_age_seconds_limit\"})",
+          "legendFormat": "阈值"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 120
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "title": "写入背压与已读限流",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(service,kind) (rate(qs_events_total{kind=~\"write_queue_(partition|conversation|age)_backpressure|view_backpressure\"}[2m]))",
+          "legendFormat": "{{service}} · {{kind}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 120
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "title": "可丢弃缓存 · 命中与回源",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(service,kind) (rate(qs_events_total{kind=~\"cache_hit|cache_miss|cache_failure|cache_invalid|cache_oversized\"}[2m]))",
+          "legendFormat": "{{service}} · {{kind}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 128
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "title": "认证 Redis · 可用性与失败",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "min(qs_current{kind=\"auth_redis_ready\"})",
+          "legendFormat": "最近就绪探针（1 可用）"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase(qs_events_total{kind=\"auth_redis_failure\"}[1m]))",
+          "legendFormat": "近 1 分钟失败次数"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 128
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 35,
+      "title": "在线推送 · 分桶与合并",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(service,kind) (rate(qs_events_total{kind=~\"nats_batch_publish|nats_batch_recipients|gateway_batch_matches|ws_hint_merged\"}[2m]))",
+          "legendFormat": "{{service}} · {{kind}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 136
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 36,
+      "title": "批量校验与已读 · 每批请求数",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(qs_events_total{kind=\"gateway_validation_tokens\"}[2m])) / sum(rate(qs_events_total{kind=\"gateway_validation_batch\"}[2m]))",
+          "legendFormat": "会话校验"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(qs_events_total{kind=\"view_batch_requests\"}[2m])) / sum(rate(qs_events_total{kind=\"view_batches\"}[2m]))",
+          "legendFormat": "已读请求"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 136
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    }
+  ]
+}

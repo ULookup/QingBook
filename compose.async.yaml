@@ -1,0 +1,54 @@
+# Opt in to EnqueueMessage. Keep the same key ring across restarts.
+x-write: &write
+  QS_ASYNC_WRITES: "true"
+  QS_WRITE_KEYS: ${QS_WRITE_KEYS:?Set the dev write key ring or use make async-stack}
+  QS_KAFKA_BROKERS: kafka:9092
+  QS_WRITE_TOPIC: qs.message-writes.v1
+  QS_WRITE_PARTITIONS: "8"
+  QS_WRITE_MAX_LAG: ${QS_WRITE_MAX_LAG:-100000}
+  QS_WRITE_MAX_PARTITION_LAG: ${QS_WRITE_MAX_PARTITION_LAG:-4096}
+  QS_WRITE_MAX_CONVERSATION_LAG: ${QS_WRITE_MAX_CONVERSATION_LAG:-1024}
+  QS_WRITE_MAX_PENDING_AGE: ${QS_WRITE_MAX_PENDING_AGE:-4s}
+services:
+  kafka-write-init:
+    image: apache/kafka:3.9.1
+    depends_on:
+      kafka: {condition: service_healthy}
+    environment:
+      KAFKA_HEAP_OPTS: -Xms64m -Xmx160m
+    entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
+    command: [--bootstrap-server, "kafka:9092", --create, --if-not-exists,
+              --topic, qs.message-writes.v1, --partitions, "8", --replication-factor, "1",
+              --config, cleanup.policy=delete, --config, retention.ms=604800000]
+  message:
+    environment: *write
+    depends_on:
+      kafka-write-init: {condition: service_completed_successfully}
+  message2:
+    profiles: [replicas]
+    environment: *write
+    depends_on:
+      kafka-write-init: {condition: service_completed_successfully}
+  message-writer:
+    image: qingbook/message-writer:dev
+    restart: on-failure
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    stop_grace_period: 50s
+    environment:
+      <<: *write
+      QS_MYSQL_DSN: qs_message_store:local-message_store-only@tcp(mysql:3306)/qs_message_store
+      QS_OTLP_ENDPOINT: ${QS_OTLP_ENDPOINT:-}
+      QS_TRACE_SAMPLE: ${QS_TRACE_SAMPLE:-0.05}
+      QS_APPEND_BATCH: ${QS_APPEND_BATCH:-64}
+      GOMEMLIMIT: 96MiB
+      GOMAXPROCS: "2"
+    depends_on:
+      mysql: {condition: service_healthy}
+      kafka-write-init: {condition: service_completed_successfully}
+      message-store: {condition: service_healthy}
+      group: {condition: service_healthy}
+      friend: {condition: service_healthy}
+      conversation: {condition: service_healthy}
+      auth: {condition: service_healthy}

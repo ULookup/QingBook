@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package qingshu.config_center;
+
+option go_package = "qingbook/internal/services/config-center/proto;configcenterpb";
+
+// Private configuration center. No client method accepts an API key or URL.
+message ModelSettings {
+  int64 version = 1;
+  bool enabled = 2;
+  string endpoint = 3;
+  string model = 4;
+  int32 timeout_ms = 5;
+  int32 max_output_tokens = 6;
+  int32 context_bytes = 7;
+  int32 recent_turns = 8;
+  int32 history_hours = 9;
+  int32 memory_limit = 10;
+  int32 group_minutes = 11;
+  int32 group_messages = 12;
+  int32 tool_rounds = 13;
+  int32 requests_per_minute = 14;
+  int32 completion_timeout_ms = 15;
+  string provider = 16;
+}
+
+message ModelAccess { string token = 1; bool version_only = 2; }
+
+message ModelConfig { ModelSettings settings = 1; string api_key = 2; }

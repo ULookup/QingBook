@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package qingshu.user;
+
+option go_package = "qingbook/internal/services/user/proto;userpb";
+
+import "rpc/proto/access.proto";
+import "rpc/proto/types.proto";
+import "services/user/proto/profile.proto";
+
+service User {
+  rpc GetProfile(ProfileQuery) returns (Profile) { option (qingshu.common.access) = SESSION; }
+  rpc BatchProfiles(qingshu.common.IDs) returns (Profiles) { option (qingshu.common.access) = SESSION; }
+  rpc UpdateProfile(Profile) returns (Profile) { option (qingshu.common.access) = SESSION; }
+  rpc UploadAvatar(qingshu.common.Avatar) returns (AvatarID) { option (qingshu.common.access) = SESSION; }
+  rpc GetAvatar(qingshu.common.UserID) returns (qingshu.common.Avatar) { option (qingshu.common.access) = SESSION; }
+}

@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package qingshu.user;
+
+option go_package = "qingbook/internal/services/user/proto;userpb";
+
+message Profile {
+  string user_id = 1;
+  string nickname = 2;
+  string avatar_id = 3;
+  map<string,string> fields = 4;
+  map<string,string> visibility = 5;
+  int64 version = 6;
+}
+
+message ProfileQuery {
+  string user_id = 1;
+  string preview_as = 2; // public or friends, for own profile only
+}
+
+message Profiles { repeated Profile profiles = 1; }
+
+message AvatarID { string avatar_id = 1; }

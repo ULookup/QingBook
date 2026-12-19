@@ -1,0 +1,30 @@
+services:
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    volumes:
+      - ./deploy/observe/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/observe/alerts.yml:/etc/prometheus/alerts.yml:ro
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=24h"]
+    ports: ["127.0.0.1:19090:9090"]
+  tempo:
+    image: grafana/tempo:2.7.0
+    command: ["-config.file=/etc/tempo.yml"]
+    volumes: [./deploy/observe/tempo.yml:/etc/tempo.yml:ro]
+  otel:
+    image: otel/opentelemetry-collector-contrib:0.117.0
+    command: ["--config=/etc/otel.yml"]
+    volumes: [./deploy/observe/otel.yml:/etc/otel.yml:ro]
+    depends_on: [tempo]
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${QS_GRAFANA_PASSWORD:-local-observe-only}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    volumes:
+      - ./deploy/observe/datasources.yml:/etc/grafana/provisioning/datasources/qingbook.yml:ro
+      - ./deploy/observe/dashboards.yml:/etc/grafana/provisioning/dashboards/qingbook.yml:ro
+      - ./deploy/observe/dashboard.json:/var/lib/grafana/dashboards/qingbook.json:ro
+    ports: ["127.0.0.1:13000:3000"]
+    depends_on: [prometheus, tempo]

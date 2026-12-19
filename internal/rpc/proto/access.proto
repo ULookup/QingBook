@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package qingshu.common;
+
+option go_package = "qingbook/internal/rpc/proto;commonpb";
+
+import "google/protobuf/descriptor.proto";
+
+// Only explicitly marked methods can be dispatched by Gateway. New RPCs are private.
+enum Access {
+  INTERNAL = 0;
+  ANONYMOUS = 1;
+  SESSION = 2;
+}
+
+extend google.protobuf.MethodOptions { Access access = 51001; }

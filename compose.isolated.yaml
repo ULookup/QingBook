@@ -1,0 +1,61 @@
+# Fresh project only. The core database, Group and Receipt get independent
+# pools, redo logs and volumes. Never switch existing data by overlay alone.
+x-domain-db: &domain-db
+  image: mysql:8.0.44
+  command: [--max-connections=150, "--innodb-buffer-pool-size=${QS_DOMAIN_BUFFER_POOL:-128M}", --performance-schema=OFF]
+  stop_grace_period: 40s
+  healthcheck:
+    test: ["CMD-SHELL", 'MYSQL_PWD=local-$$QS_MYSQL_DOMAIN-only mysql -h127.0.0.1 -uqs_$$QS_MYSQL_DOMAIN qs_$$QS_MYSQL_DOMAIN </dev/null']
+    interval: 4s
+    timeout: 3s
+    retries: 40
+x-domain-env: &domain-env
+  MYSQL_ROOT_PASSWORD: local-init-only
+  MYSQL_ROOT_HOST: localhost
+  MYSQL_INITDB_SKIP_TZINFO: "1"
+x-group: &group
+  QS_MYSQL_DSN: qs_group:local-group-only@tcp(mysql-group:3306)/qs_group
+x-receipt: &receipt
+  QS_MYSQL_DSN: qs_receipt:local-receipt-only@tcp(mysql-receipt:3306)/qs_receipt
+services:
+  mysql:
+    environment: {QS_MYSQL_DOMAIN: core}
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=local-user-only mysql -h127.0.0.1 -uqs_user qs_user </dev/null"]
+  mysql-group:
+    <<: *domain-db
+    environment: {<<: *domain-env, QS_MYSQL_DOMAIN: group}
+    volumes:
+      - qs-group:/var/lib/mysql
+      - ./deploy/mysql/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+  mysql-receipt:
+    <<: *domain-db
+    environment: {<<: *domain-env, QS_MYSQL_DOMAIN: receipt}
+    volumes:
+      - qs-receipt:/var/lib/mysql
+      - ./deploy/mysql/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+  group:
+    depends_on: !override
+      mysql-group: {condition: service_healthy}
+    environment:
+      <<: *group
+      QS_DB_MAX_OPEN: ${QS_GROUP_MAX_OPEN:-20}
+  relay-group:
+    depends_on: !override
+      mysql-group: {condition: service_healthy}
+      kafka-init: {condition: service_completed_successfully}
+    environment: *group
+  receipt:
+    depends_on: !override
+      mysql-receipt: {condition: service_healthy}
+    environment:
+      <<: *receipt
+      QS_DB_MAX_OPEN: ${QS_RECEIPT_MAX_OPEN:-20}
+  relay-receipt:
+    depends_on: !override
+      mysql-receipt: {condition: service_healthy}
+      kafka-init: {condition: service_completed_successfully}
+    environment: *receipt
+volumes:
+  qs-group:
+  qs-receipt:
