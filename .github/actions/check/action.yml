@@ -38,7 +38,8 @@ runs:
       if: ${{ !cancelled() }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: qingbook-${{ inputs.suite }}-${{ github.run_attempt }}
+        name: qingbook-${{ inputs.suite }}
+        overwrite: true
         path: ${{ runner.temp }}/reports/
         if-no-files-found: ignore
-        retention-days: 14
+        retention-days: ${{ (inputs.suite == 'performance' || inputs.suite == 'full-group') && 45 || 14 }}

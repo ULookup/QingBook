@@ -5,6 +5,7 @@ import unittest
 
 from coverage_report import percent, profile
 from dependencies import advisories, high_risk
+from performance import compare, samples
 from plan import FULL, suites
 from results import check
 
@@ -64,6 +65,24 @@ class DependencyReview(unittest.TestCase):
         base = report("existing", "8.5")
         pr = base | report("new", "7.0") | report("low", "3.2") | report("unknown", "")
         self.assertEqual(high_risk(pr) - high_risk(base), {("Go", "new", "GO-example")})
+
+
+class Performance(unittest.TestCase):
+    def test_compare_only_successful_runs_at_same_load(self):
+        attrs = {}
+        stream = [json.dumps({"Test": "TestLoad", "Action": "attr", "Key": key, "Value": value})
+                  for key, value in (("p95_ns", "18000000"), ("workload", "10 readers"))]
+        check("perf-example", stream, attrs)
+        self.assertFalse(samples([{"issues": ["timeout"], "measurements": attrs}]))
+        current = samples([{"issues": [], "measurements": attrs}])
+        key = ("TestLoad", "10 readers")
+        self.assertEqual(current[key], 18)
+        history = [{key: 10}, {key: 11}, {("TestLoad", "5 readers"): 10}]
+        self.assertFalse(next(compare(current, history))[1])
+        # A slow outlier has little influence on the reference median.
+        history.append({key: 200})
+        self.assertTrue(next(compare(current, history))[1])
+        self.assertFalse(next(compare({key: 12}, history))[1])
 
 
 class Coverage(unittest.TestCase):

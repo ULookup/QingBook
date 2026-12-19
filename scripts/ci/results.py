@@ -26,7 +26,7 @@ REQUIRED = {
 DELEGATED["cluster"] = DELEGATED["async"]
 
 
-def check(suite, stream):
+def check(suite, stream, measurements=None):
     reasons, passed, issues = {}, set(), []
     counts = collections.Counter()
     recent = collections.deque(maxlen=25)
@@ -42,6 +42,8 @@ def check(suite, stream):
         action = event.get("Action")
         name = event.get("Test", "")
         key = (event.get("Package", ""), name)
+        if action == "attr" and measurements is not None and event["Key"] in {"p95_ns", "workload"}:
+            measurements.setdefault(name, {})[event["Key"]] = event["Value"]
         if action in ("output", "build-output"):
             output = event.get("Output", "")
             recent.append(output)
@@ -70,7 +72,8 @@ def check(suite, stream):
 
 
 def main(suite):
-    counts, issues = check(suite, sys.stdin)
+    measurements = {}
+    counts, issues = check(suite, sys.stdin, measurements)
     report = (f"**{suite}** — {counts['pass']} passed, {counts['skip']} skipped, "
               f"{counts['fail']} failed")
     print(report)
@@ -79,7 +82,8 @@ def main(suite):
             print(report, file=summary)
     if "CI_REPORTS" in os.environ:
         target = Path(os.environ["CI_REPORTS"]) / (suite + ".json")
-        target.write_text(json.dumps({"counts": counts, "issues": issues}, indent=2))
+        target.write_text(json.dumps({"counts": counts, "issues": issues,
+                                      "measurements": measurements}, indent=2))
     if issues:
         raise SystemExit("\n".join(issues))
 
