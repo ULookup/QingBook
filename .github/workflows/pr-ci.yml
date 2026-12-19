@@ -1,0 +1,81 @@
+name: PR regression
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+  BASE_BRANCH: ${{ github.base_ref || github.event.merge_group.base_ref }}
+
+jobs:
+  plan:
+    name: Select checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      suites: ${{ steps.plan.outputs.suites }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s scripts/ci
+      - id: plan
+        run: python3 scripts/ci/plan.py
+
+  security:
+    name: Secrets and dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/ci/install.sh gitleaks osv-scanner
+      - name: Scan all incoming commits, including secrets removed in a later commit
+        run: gitleaks git --redact=100 --log-opts="$BASE_SHA..HEAD --diff-merges=first-parent"
+      - name: Compare direct and indirect Go dependencies with the target commit
+        run: python3 scripts/ci/dependencies.py
+
+  checks:
+    name: ${{ matrix.suite }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.suites) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/check
+        with:
+          suite: ${{ matrix.suite }}
+
+  gate:
+    name: CI Gate
+    if: always()
+    needs: [plan, security, checks]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require every selected check
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "- \(.key) — \(.value.result)"' <<< "$RESULTS" >> "$GITHUB_STEP_SUMMARY"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$RESULTS"

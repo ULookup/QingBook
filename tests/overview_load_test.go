@@ -207,6 +207,8 @@ func TestPerformanceOverview(t *testing.T) {
 	}
 	slices.Sort(elapsed)
 	pct := func(p int) time.Duration { return elapsed[(requests*p-1)/100] }
+	t.Attr("workload", fmt.Sprintf("chats=%d limit=%d messages=%d points=%d requests=%d parallel=%d", chats, limit, messages, points, requests, parallel))
+	t.Attr("p95_ns", strconv.FormatInt(pct(95).Nanoseconds(), 10))
 	t.Logf("SyncOverview %s to %s, %d requests, %d workers, %.2f pages/s, mean %v, p50 %v, p95 %v, p99 %v, max %v",
 		begin.UTC().Format(time.RFC3339Nano), end.UTC().Format(time.RFC3339Nano), requests, parallel, float64(requests)/end.Sub(begin).Seconds(),
 		sum/time.Duration(requests), pct(50), pct(95), pct(99), elapsed[requests-1])

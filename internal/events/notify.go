@@ -81,9 +81,15 @@ func NewNATS(url string, onReconnect func()) (*NATS, error) {
 		nats.Timeout(2*time.Second), nats.DrainTimeout(4*time.Second), nats.ReconnectBufSize(-1),
 		nats.DisconnectErrHandler(func(_ *nats.Conn, _ error) { p.Count("nats_disconnected") }),
 		nats.ErrorHandler(func(_ *nats.Conn, _ *nats.Subscription, _ error) { p.Count("nats_error") }),
-		nats.ReconnectHandler(func(_ *nats.Conn) {
+		nats.ReconnectHandler(func(conn *nats.Conn) {
 			p.Count("nats_reconnected")
 			if onReconnect != nil {
+				// nats.go schedules this callback before its reconnect flush
+				// completes. Wait for SUB commands to reach the server before
+				// asking clients to catch up, just as on initial subscription.
+				if conn.FlushTimeout(2*time.Second) != nil {
+					p.Count("subscribe_degraded")
+				}
 				onReconnect()
 			}
 		}),

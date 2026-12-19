@@ -128,6 +128,9 @@ func TestPerformanceRate(t *testing.T) {
 	slices.Sort(late)
 	accepted := len(receipts)
 	elapsed := finish.Sub(start)
+	t.Attr("workload", fmt.Sprintf("rate=%d/s duration=%s %s hot=%d%% groups=%d senders=%d workers=%d writers=%d overview=%t",
+		cfg.rate, cfg.duration, cfg.mode, cfg.hot, cfg.groups, cfg.senders, cfg.workers, len(writers), pages != nil))
+	t.Attr("p95_ns", strconv.FormatInt(latency[total*95/100].Nanoseconds(), 10))
 	t.Logf("target=%d/s duration=%v planned=%d workers=%d peak=%d accepted=%d rate_limited=%d failed=%d %v ACK/s=%.1f HTTP p50=%v p95=%v p99=%v schedule_late_p95=%v",
 		cfg.rate, cfg.duration, total, cfg.workers, peak, accepted, limited, total-accepted-limited, failures,
 		float64(accepted)/elapsed.Seconds(), latency[total/2], latency[total*95/100], latency[total*99/100], late[total*95/100])

@@ -31,7 +31,7 @@ func TestAsyncDisabledAndLocalShards(t *testing.T) {
 func asyncStack(t *testing.T) *fixture {
 	t.Helper()
 	if os.Getenv("QS_TEST_ASYNC") != "1" || os.Getenv("QS_TEST_HTTP") == "" {
-		t.Skip("requires an isolated asynchronous stack")
+		t.Skip("[requires:async] requires an isolated asynchronous stack")
 	}
 	return start(t, true)
 }

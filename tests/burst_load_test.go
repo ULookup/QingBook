@@ -447,6 +447,10 @@ func runBurst(t *testing.T, group team, scope obj, members []burstReader, after,
 	}
 	slices.Sort(arrivals)
 	slices.Sort(final)
+	if after == 0 {
+		t.Attr("workload", fmt.Sprintf("readers=%d rounds=%d interval=%s", n, rounds, interval))
+		t.Attr("p95_ns", strconv.FormatInt(burstPercentile(final, 95).Nanoseconds(), 10))
+	}
 	t.Logf("send-to-socket p95=%v p99=%v max=%v, final seq p95=%v max=%v", burstPercentile(arrivals, 95), burstPercentile(arrivals, 99), arrivals[len(arrivals)-1], burstPercentile(final, 95), final[n-1])
 
 	verifyBurst(t, group.owner, scope, readers, mids, after)
