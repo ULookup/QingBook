@@ -53,7 +53,13 @@ services:
       timeout: 3s
       retries: 40
   minio:
-    image: quay.io/minio/minio:RELEASE.2024-10-13T13-34-11Z
+    # Same upstream MinIO/mc revisions as the original local stack. Keep
+    # its UID and mount point so existing named volumes remain readable.
+    image: &minio-image bitnamilegacy/minio:2024.10.13@sha256:faf554135d50ff8b382f79df7795e080726cb2d6f4ce7f056d733a6437546f6a
+    entrypoint: ["minio"]
+    user: "0:0"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     command: server /data
     environment: &minio
       MINIO_ROOT_USER: local-minio
@@ -65,8 +71,10 @@ services:
       timeout: 3s
       retries: 30
   minio-init:
-    image: quay.io/minio/minio:RELEASE.2024-10-13T13-34-11Z
-    environment: *minio
+    image: *minio-image
+    environment:
+      <<: *minio
+      MC_CONFIG_DIR: /tmp/mc
     depends_on:
       minio: {condition: service_healthy}
     entrypoint: ["/bin/sh", "-ec"]

@@ -115,6 +115,8 @@ func TestLoadFanout(t *testing.T) {
 		elapsed[round] = time.Since(started)
 	}
 	slices.Sort(elapsed)
+	t.Attr("workload", fmt.Sprintf("readers=%d rounds=%d", n, rounds))
+	t.Attr("p95_ns", strconv.FormatInt(elapsed[rounds*95/100].Nanoseconds(), 10))
 	t.Logf("%d device hints and pulls, round p95 including downloads %v", n*rounds, elapsed[rounds*95/100])
 	requestAll("ReportViewed", obj{"message_ids": []any{commit["message_id"]}}, func(v obj) {
 		check(t, one(t, v, "ranges")["start"], commit["seq"])

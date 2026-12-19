@@ -45,7 +45,7 @@ func start(t *testing.T, auto bool, configure ...func(*app.Config)) *fixture {
 	t.Helper()
 	if url := os.Getenv("QS_TEST_HTTP"); url != "" {
 		if len(configure) != 0 {
-			t.Skip("requires local worker controls")
+			t.Skip("[requires:local] requires local worker controls")
 		}
 		return &fixture{t: t, url: url}
 	}

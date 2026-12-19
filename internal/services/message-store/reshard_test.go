@@ -257,7 +257,7 @@ func TestReshardLeavesFailedCopyIsolated(t *testing.T) {
 func TestMySQLReshard(t *testing.T) {
 	path := os.Getenv("QS_TEST_RESHARD_DSN_FILE")
 	if path == "" {
-		t.Skip("no disposable MySQL schemas configured")
+		t.Skip("[requires:replication] no disposable MySQL schemas configured")
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {

@@ -54,7 +54,7 @@ admin_sql mysql-ms0-replica 'STOP REPLICA SQL_THREAD'
 app_sql 0 'INSERT INTO replication_probe VALUES (2)'
 # Wait for the receiver only. The applier must still be behind.
 mark=$(app_sql 0 'SELECT @@global.gtid_executed')
-for attempt in {1..20}; do
+for _ in {1..20}; do
     retrieved=$(stack exec -T mysql-ms0-replica sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -se "SHOW REPLICA STATUS\G"' | awk '/Retrieved_Gtid_Set:/ {print $2}')
     [[ "$(admin_sql mysql-ms0-replica "SELECT GTID_SUBSET('$mark', '$retrieved')")" == 1 ]] && break
     sleep 0.5

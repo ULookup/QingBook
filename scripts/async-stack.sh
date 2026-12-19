@@ -70,10 +70,12 @@ fi
 export QS_TEST_HTTP=http://127.0.0.1:18080 QS_TEST_HTTP2=http://127.0.0.1:18081 QS_TEST_ASYNC=1
 metrics_for() {
   local ids
+  local -a containers
   ids=$(docker compose ps -q "$1")
   [[ -n $ids ]] || { echo "No running $1" >&2; return 1; }
   # These isolated development containers have one private bridge address.
-  docker inspect -f '{{range .NetworkSettings.Networks}}http://{{.IPAddress}}:9090/metrics{{end}}' $ids | paste -sd, -
+  mapfile -t containers <<<"$ids"
+  docker inspect -f '{{range .NetworkSettings.Networks}}http://{{.IPAddress}}:9090/metrics{{end}}' "${containers[@]}" | paste -sd, -
 }
 performance_test() {
   go test -tags=load -timeout=45m -count=1 -run "^TestPerformance${1}$" -v ./tests
