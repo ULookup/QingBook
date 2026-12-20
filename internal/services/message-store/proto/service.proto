@@ -7,6 +7,7 @@ option go_package = "qingbook/internal/services/message-store/proto;messagestore
 import "services/message-store/proto/store.proto";
 import "services/message/proto/message.proto";
 import "services/message/proto/timeline.proto";
+import "services/search/proto/index.proto";
 
 service MessageStore {
   rpc Append(qingshu.message.Send) returns (qingshu.message.Commit);
@@ -20,4 +21,6 @@ service MessageStore {
   rpc ApplyMutation(MutationRequest) returns (qingshu.message.MutationResult);
   // Up to 100 distinct conversations in request order, all for the caller.
   rpc BatchSummarize(SummaryQueries) returns (Summaries);
+  // Restricted to the search indexer. This crosses user visibility boundaries.
+  rpc ReadMessageIndex(qingshu.search.IndexRead) returns (qingshu.search.IndexBatch);
 }

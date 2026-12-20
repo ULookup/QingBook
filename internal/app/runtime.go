@@ -33,6 +33,8 @@ import (
 	"qingbook/internal/services/friend"
 	"qingbook/internal/services/message"
 	messagestore "qingbook/internal/services/message-store"
+	"qingbook/internal/services/recommendation"
+	"qingbook/internal/services/search"
 	"qingbook/internal/services/space"
 	"qingbook/internal/writequeue"
 )
@@ -46,6 +48,9 @@ type Runtime struct {
 	Auth                *auth.Service
 	Friend              *friend.Service
 	Conversation        *conversation.Service
+	Recommendation      *recommendation.Service
+	Search              *search.Service
+	Indexer             *search.Indexer
 	Space               *space.Service
 	Calendar            *calendar.Service
 	Assistant           *assistant.Service
@@ -58,6 +63,8 @@ type Runtime struct {
 	authRedis     *redis.Client
 	views         *cache.Store
 	producer      *events.Producer
+	localIndex    chan []p.Event
+	repairIndex   chan struct{}
 	writes        *writequeue.Producer
 	message       *message.Service
 	shards        *messagestore.Shards
@@ -173,6 +180,13 @@ func (a *Runtime) start(ctx, work context.Context) error {
 			}
 			a.Bus = bus
 		}
+	}
+	if c.Role == "search" || c.Role == "search-indexer" || c.Role == "local" && c.SearchEnabled {
+		s, err := search.New(search.Config{URL: c.ESURL, Username: c.ESUsername, Password: c.ESPassword, Prefix: c.ESPrefix})
+		if err != nil {
+			return errors.New("invalid Elasticsearch configuration")
+		}
+		a.Search = s
 	}
 	if err := a.startRPC(); err != nil {
 		return err
@@ -325,6 +339,9 @@ func (a *Runtime) Close() {
 	}
 	if a.Assistant != nil {
 		a.Assistant.Close()
+	}
+	if a.Search != nil {
+		a.Search.Close()
 	}
 	if a.producer != nil {
 		a.producer.Close()

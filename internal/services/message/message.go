@@ -20,6 +20,7 @@ import (
 	grouppb "qingbook/internal/services/group/proto"
 	messagestorepb "qingbook/internal/services/message-store/proto"
 	messagepb "qingbook/internal/services/message/proto"
+	searchpb "qingbook/internal/services/search/proto"
 	"qingbook/internal/writequeue"
 )
 
@@ -34,6 +35,7 @@ type Service struct {
 	Friend       friendpb.FriendClient
 	Group        grouppb.GroupClient
 	Store        messagestorepb.MessageStoreClient
+	Search       searchpb.SearchClient
 	Conversation conversationpb.ConversationClient
 	Queue        WriteQueue
 }
@@ -241,7 +243,12 @@ func (s *Service) page(ctx context.Context, r *messagepb.Page, backwards bool) (
 	if e != nil {
 		return nil, e
 	}
-	page, e := s.Store.ReadRange(ctx, &messagestorepb.RangeRequest{Page: r, Backwards: backwards})
+	var page *messagepb.Timeline
+	if r.Query != "" && s.Search != nil {
+		page, e = s.searchHistory(ctx, r)
+	} else {
+		page, e = s.Store.ReadRange(ctx, &messagestorepb.RangeRequest{Page: r, Backwards: backwards})
+	}
 	if e != nil {
 		return nil, e
 	}

@@ -53,6 +53,7 @@ case "$suite" in
     tests redis make test-auth-redis
     tests mysql make test-summary-mysql
     tests kafka make test-write-queue
+    tests elasticsearch make test-elasticsearch
     ;;
   deploy)
     make compose-check chart observe-check

@@ -27,6 +27,7 @@ scrape_configs:
         - archive-worker:9090
         - conversation-projector:9090
         - space:9090
+        - recommendation:9090
         - relay-space:9090
         - calendar:9090
         - relay-calendar:9090

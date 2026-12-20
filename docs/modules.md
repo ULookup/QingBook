@@ -19,11 +19,17 @@
 | `UpdatePost` | `post_id, expected_version, operation_id, text, visibility, mention_ids`。完整替换正文、范围和提及。图片省略则保留，传新图覆盖，`remove_image=true` 删除。转发的目标不可修改。 |
 | `DeletePost` | `post_id, expected_version, operation_id`。作者删除，后续读取整条转发链重新判权。 |
 | `GetPost`、`GetPostImage` | `post_id`。详情包含版本、互动状态和计数。图片通过单独的授权读取取得。原帖图片使用 `original.post_id`。 |
-| `ListPosts` | `feed, cursor, limit`。`public` 是公开广场，`friends` 含当前好友和本人，`author` 需同时传 `author_id`，`favorites` 只列本人收藏。按发布时间和 ID 倒序，收藏按收藏时间和 ID 倒序。 |
+| `ListPosts` | `feed, cursor, limit`。`public` 是公开广场，`friends` 含当前好友和本人，`author` 需同时传 `author_id`，`favorites` 只列本人收藏。普通流按发布时间和 ID 倒序，收藏按收藏时间和 ID 倒序。传 `recommended` 进入推荐流，只返回他人公开原创帖。 |
+| `SearchPosts` | `query, cursor, limit`，可选 `from_time, to_time`。按时间倒序查找公开原创帖的当前正文。查询为 1～128 字符的区分大小写子串。 |
+| `RecordRecommendationFeedback` | `post_id, action, operation_id`。曝光、打开、不感兴趣和撤销分别为 `impression`、`open`、`not_interested`、`undo_not_interested`。 |
 | `SetPostLike`、`SetFavorite` | `post_id, enabled, operation_id`。显式指定目标状态。不可读的收藏只保留 `post_id` 和失效状态，仍可取消。 |
 | `CreateComment` | `post_id, operation_id, text`，可带 `parent_comment_id, mention_ids`。正文最长 2000 字符，可直接回复任意层。 |
 | `ListComments` | `post_id, cursor, limit`。省略 `root_comment_id` 读取顶层，填入顶层 ID 读取该讨论串的全部回复，按时间正序。回复带父评论和回复对象。 |
 | `DeleteComment` | `post_id, comment_id, operation_id`。评论作者或帖主可删除，讨论串保留去除正文和作者的占位。 |
+
+推荐页的 `mode="recommended"` 表示按当前账号的排序快照翻页，15 分钟内把 `next` 原样传给 `cursor`。快照过期后刷新首页。冷启动或服务超时时，首页可能返回 `mode="latest"` 的单页最新流。只在帖子实际进入视口后上报曝光，重试同一次反馈应复用 `operation_id`。点选不感兴趣后立即从推荐流排除该帖。
+
+帖子搜索的时间范围使用 Unix 毫秒，包含两端。授权过滤或数据库扫描可能返回空页，只有 `next` 为空才表示结束。
 
 图片通过 HTTP 提交，`image` 内含 `content_type` 和 Base64 字段 `data`。支持 JPEG 和 PNG，每边不超过 2048 像素，上传与重新编码后的文件均不超过 1 MiB。对象保存在私有存储，返回 JPEG。转发最多 8 层，`repost_id` 是直接目标，`original` 为最初原文。每次读取逐层检查可见性、好友关系、拉黑和账号状态。开放陌生人单聊不会授予好友动态权限。要向公开帖作者打招呼，可在 `SendGreeting` 使用 `source="space"`。
 
@@ -34,6 +40,8 @@ ref=$(jq -nc --arg id "$post_id" '{post_id:$id}')
 command_api SetFavorite "$(jq -c '. + {operation_id:"save-1",enabled:true}' <<<"$ref")" | jq .payload
 command_api CreateComment "$(jq -c '. + {operation_id:"comment-1",text:"上午十点集合"}' <<<"$ref")" | jq .payload
 command_api ListComments "$ref" | jq .payload
+command_api SearchPosts '{"query":"公园","limit":10}' | jq .payload
+command_api ListPosts '{"feed":"recommended","limit":10}' | jq .payload
 ```
 
 ### 通知和举报

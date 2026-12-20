@@ -1,11 +1,11 @@
 # 青书客户端网关接口参考
 
-适用协议 **v1**。网关提供 **2 个接入点、116 个公开命令**。客户端通过 `operation` 指定命令，业务字段放在 `payload` 中。
+适用协议 **v1**。网关提供 **2 个接入点、118 个公开命令**。客户端通过 `operation` 指定命令，业务字段放在 `payload` 中。
 
 | 接入点 | 本地默认地址 | 可调用范围 |
 | --- | --- | --- |
-| HTTP POST | `http://127.0.0.1:8080/api/command` | 全部 116 个命令。`Register`、`Login`、`RefreshSession` 仅走 HTTP，其余 113 个需要访问令牌 |
-| WebSocket GET 升级 | `ws://127.0.0.1:8080/ws` | 认证后的 113 个命令，以及服务端主动发送的变更提示 |
+| HTTP POST | `http://127.0.0.1:8080/api/command` | 全部 118 个命令。`Register`、`Login`、`RefreshSession` 仅走 HTTP，其余 115 个需要访问令牌 |
+| WebSocket GET 升级 | `ws://127.0.0.1:8080/ws` | 认证后的 115 个命令，以及服务端主动发送的变更提示 |
 
 `make run` 使用上表地址，Compose 默认双网关端口为 `18080` 和 `18081`。部署时替换主机和端口，公网使用 HTTPS / WSS。管理端口上的探针、指标、审核和模型配置，以及内部 gRPC 方法均不属于客户端接口。
 
@@ -20,7 +20,7 @@
 | [消息与时间线](#消息与时间线) | 8 | [发送与查证](#发送与查证)、[补拉、历史与搜索](#补拉与历史)、[撤回与回应](#撤回与回应) |
 | [会话与个人变更](#会话与个人变更) | 5 | 会话列表、跨端增量、置顶、清角标、个人删除 |
 | [阅读回执](#阅读回执) | 3 | 上报实际查看、读取已读区间、读者名单 |
-| [生活空间与通知](#生活空间与通知) | 19 | [动态与收藏](#动态与互动)、[评论与回复](#评论与回复)、[站内通知与举报](#站内通知与举报) |
+| [生活空间与通知](#生活空间与通知) | 21 | [动态、推荐与搜索](#动态与互动)、[评论与回复](#评论与回复)、[站内通知与举报](#站内通知与举报) |
 | [日程与群活动](#日程与群活动) | 25 | [个人安排与冲突检查](#个人安排)、[发布活动与报名](#群活动)、[活动草稿与约时间](#活动草稿与约时间)、站内提醒 |
 | [助手与群补全](#助手与群补全) | 27 | [对话与记忆](#对话与记忆)、[操作确认](#操作预览与确认)、[群输入补全](#群输入补全)、[群聊分析与历史](#群聊分析与历史)、[表达与生活空间](#表达与生活空间) |
 
@@ -385,7 +385,7 @@ Commit {
 | --- | --- | --- | --- |
 | `PullTimeline` | `conversation_id, membership_epoch?:int64, after_seq?:int64, through_seq?:int64, limit?:int32` | `Timeline` | 按事件序号升序扫描 `(after_seq, through_seq]`。起点默认 `"0"`，不支持 `before_seq`、搜索或时间过滤 |
 | `GetHistory` | `conversation_id, membership_epoch?:int64, before_seq?:int64, through_seq?:int64, limit?:int32, from_time?:int64, to_time?:int64` | `Timeline` | 按原消息序号向前翻历史，每页按序号升序展示。`before_seq` 为不包含的上界。不传 `after_seq` 或 `query` |
-| `SearchHistory` | `conversation_id, membership_epoch?:int64, query, before_seq?:int64, through_seq?:int64, limit?:int32, from_time?:int64, to_time?:int64` | `Timeline` | 历史页内按正文区分大小写匹配子串，`query` 为 1～128 字符，不返回已撤回内容 |
+| `SearchHistory` | `conversation_id, membership_epoch?:int64, query, before_seq?:int64, through_seq?:int64, limit?:int32, from_time?:int64, to_time?:int64` | `Timeline` | 在会话范围内按正文区分大小写匹配子串，空页仍需检查 `has_more`，`query` 为 1～128 字符，不返回已撤回内容 |
 
 ```text
 Timeline {
@@ -565,7 +565,9 @@ Readers {
 | `DeletePost` | `post_id, expected_version:int64, operation_id` | `Empty` | 仅作者可删除，`expected_version` 取 `Post.version` |
 | `GetPost` | `post_id` | `Post` | 获取当前可见详情及本人点赞、收藏状态，不可见或已删除通常返回 `NOT_FOUND` |
 | `GetPostImage` | `post_id` | `Avatar` | 按帖子 ID 读取当前图片，返回 [Avatar](#资料与头像)。取原帖图片用 `original.post_id` |
-| `ListPosts` | `feed?, author_id?, cursor?, limit?:int32` | `Posts` | `public` 公开广场（默认）、`friends` 好友和本人、`author` 指定作者、`favorites` 本人收藏。仅 `author` 模式须传 `author_id`，其他模式省略 |
+| `ListPosts` | `feed?, author_id?, cursor?, limit?:int32` | `Posts` | `public` 公开广场（默认）、`friends` 好友和本人、`author` 指定作者、`favorites` 本人收藏、`recommended` 推荐。仅 `author` 模式须传 `author_id`，其他模式省略 |
+| `SearchPosts` | `query, cursor?, limit?:int32, from_time?:int64, to_time?:int64` | `Posts` | 公开原创帖的当前正文，按发布时间和 ID 倒序。1～128 字符，区分大小写。起止毫秒均包含 |
+| `RecordRecommendationFeedback` | `post_id, action, operation_id` | `Empty` | `impression` 实际曝光、`open` 打开、`not_interested` 不感兴趣、`undo_not_interested` 撤销。仅可对其他人的可见公开原创帖提交 |
 | `SetPostLike` | `post_id, enabled:bool, operation_id` | `Post` | `true` 点赞，`false` 取消，返回更新后的视图 |
 | `SetFavorite` | `post_id, enabled:bool, operation_id` | `Post` | `true` 收藏，`false` 取消。失去可见性后仍可取消 |
 
@@ -575,12 +577,13 @@ Post {
   repost_id, original:Post, liked:bool, favorited:bool, like_count:int64,
   comment_count:int64, unavailable:bool, mention_ids:string[], has_image:bool
 }
-Posts { posts:Post[], next }
+Posts { posts:Post[], next, mode }
 ```
 
 - `visibility` 必填，取 `public`（公开）、`friends`（好友和本人）或 `private`（仅本人）。仅获单聊授权的用户无法查看好友限定的动态。正文最多 4096 字符，`image` 依照[图片规则](#资料与头像)传 `{data, content_type}`。编辑后仍需保留文字、图片或已有转发目标之一。
 - `repost_id` 指向直接转发目标，`original` 指向最初原帖。最多转发 8 层，每次读取都要满足沿途所有帖子的可见性。不可见收藏只显示 `post_id` 和 `favorited=true, unavailable=true` 等占位信息。
-- 动态按发布时间、ID 倒序，收藏按收藏时间、ID 倒序。权限过滤可能产生空页。帖子及评论的 `mention_ids` 最多 20 个，账号须可用且联系未受限。提及本身不会授予阅读权限。
+- 推荐流从其他人的公开原创帖中选取。`mode="recommended"` 的游标与账号绑定，15 分钟后失效，收到 `INVALID_ARGUMENT` 时刷新首屏。`mode="latest"` 为单页时间流，首次加载降级时显示。其他列表的 `mode` 为空。详情见[生活空间接口](modules.md#生活空间)。
+- 普通动态按发布时间、ID 倒序，收藏按收藏时间、ID 倒序。权限过滤可能产生空页。帖子及评论的 `mention_ids` 最多 20 个，账号须可用且联系未受限。提及本身不会授予阅读权限。
 
 ### 评论与回复
 

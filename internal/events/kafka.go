@@ -71,16 +71,31 @@ func NewProducer(seeds []string, topic string) (*Producer, error) {
 	return &Producer{cl, topic}, nil
 }
 
-func (k *Producer) Publish(ctx context.Context, batch []p.Event) (err error) {
+func (k *Producer) Publish(ctx context.Context, batch []p.Event) error {
+	return k.PublishTopics(ctx, batch, RecommendationTopic)
+}
+
+// Acknowledge the outbox only after both topics have broker confirmation.
+// If just one succeeds, replay is safe in both projections.
+func (k *Producer) PublishTopics(ctx context.Context, batch []p.Event, rankingTopic string) (err error) {
 	finish := traceBatch(ctx, batch, "outbox.publish")
 	defer func() { finish(err) }()
-	records := make([]*kgo.Record, 0, len(batch))
-	for _, e := range batch {
-		data, err := json.Marshal(e)
-		if err != nil {
-			return err
+	shared, ranking := SplitTopics(batch)
+	if len(ranking) > 0 && (rankingTopic == "" || rankingTopic == k.topic) {
+		return p.Invalid
+	}
+	records := make([]*kgo.Record, 0, len(shared)+len(ranking))
+	for _, route := range []struct {
+		topic  string
+		events []p.Event
+	}{{k.topic, shared}, {rankingTopic, ranking}} {
+		for _, e := range route.events {
+			data, err := json.Marshal(e)
+			if err != nil {
+				return err
+			}
+			records = append(records, &kgo.Record{Topic: route.topic, Key: []byte(e.Key), Value: data})
 		}
-		records = append(records, &kgo.Record{Topic: k.topic, Key: []byte(e.Key), Value: data})
 	}
 	return k.ProduceSync(ctx, records...).FirstErr()
 }

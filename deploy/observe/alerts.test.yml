@@ -134,3 +134,25 @@ tests:
             exp_annotations:
               summary: "写入分区 5 未决年龄或积压超过阈值的 80%"
       - {eval_time: 1m, alertname: QingbookWritePartitionPressure, exp_alerts: []}
+  - interval: 15s
+    input_series:
+      - series: 'qs_current{namespace="test",service="search-indexer",kind="search_reconcile_ok"}'
+        values: '0x42 1x2'
+      - series: 'qs_rpc_client_requests_total{namespace="test",service="space",destination="recommendation",code="Unavailable"}'
+        values: '0+1x8'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: QingbookSearchReconciliation
+        exp_alerts:
+          - exp_labels: {namespace: test, service: search-indexer, severity: warning}
+            exp_annotations:
+              summary: "检索索引尚未完成首次回填或最近一次对账失败，检查源服务授权、归档和索引映射"
+      - eval_time: 11m
+        alertname: QingbookSearchReconciliation
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: QingbookDiscoveryRPCFailures
+        exp_alerts:
+          - exp_labels: {namespace: test, service: space, destination: recommendation, severity: warning}
+            exp_annotations:
+              summary: "space 调用 recommendation 多次失败，检查服务连通性和降级计数"

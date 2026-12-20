@@ -210,6 +210,11 @@ func (s *Service) ReadRange(ctx context.Context, r *messagestorepb.RangeRequest)
 	window := &messagepb.Page{ConversationId: cid, ThroughSeq: through, Limit: int32(p.Limit(page.Limit))}
 	if r.Backwards {
 		window.BeforeSeq = page.BeforeSeq
+		// Search may restrict the SQL scan to the unindexed tail. Public
+		// backward requests cannot supply this internal lower bound.
+		if page.Query != "" {
+			window.AfterSeq = page.AfterSeq
+		}
 		window.FromTime, window.ToTime = page.FromTime, page.ToTime
 		if window.BeforeSeq == 0 || window.BeforeSeq > through+1 {
 			window.BeforeSeq = through + 1
@@ -241,6 +246,9 @@ func (s *Service) readWindow(ctx context.Context, r *messagestorepb.RangeRequest
 	sh := s.Route(cid)
 	if r.Backwards {
 		q := sh.On(sh.DB.WithContext(ctx), Message{}).Where(p.Fields{"cid": cid}).Where(p.Lt("seq", page.BeforeSeq))
+		if page.AfterSeq > 0 {
+			q = q.Where(p.Gt("seq", page.AfterSeq))
+		}
 		if page.FromTime > 0 {
 			q = q.Where(p.Gte("created_at", page.FromTime))
 		}

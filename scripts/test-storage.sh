@@ -16,7 +16,14 @@ case "${1:-}" in
       -e MYSQL_RANDOM_ROOT_PASSWORD=1 -e MYSQL_INITDB_SKIP_TZINFO=1
       mysql:8.0.44 --innodb-buffer-pool-size=64M --performance-schema=OFF)
     ;;
-  *) echo 'Usage: test-storage.sh redis|mysql' >&2; exit 2 ;;
+  elasticsearch)
+    port=9200
+    image=(-e discovery.type=single-node -e xpack.security.enabled=false
+      -e xpack.ml.enabled=false -e ingest.geoip.downloader.enabled=false
+      -e node.store.allow_mmap=false -e "ES_JAVA_OPTS=-Xms512m -Xmx512m -XX:ActiveProcessorCount=2"
+      --memory=1536m docker.elastic.co/elasticsearch/elasticsearch:9.6.0)
+    ;;
+  *) echo 'Usage: test-storage.sh redis|mysql|elasticsearch' >&2; exit 2 ;;
 esac
 id=$(docker run --rm -d --publish "127.0.0.1::$port" "${image[@]}")
 [[ $id =~ ^[0-9a-f]{64}$ ]]
@@ -28,6 +35,8 @@ address=$(docker port "$id" "$port/tcp")
 ready() {
   if [[ $port == 6379 ]]; then
     docker exec -e "REDISCLI_AUTH=$password" "$id" redis-cli ping | grep -qx PONG
+  elif [[ $port == 9200 ]]; then
+    curl --noproxy '*' --fail --silent --max-time 2 "http://$address/_cluster/health?wait_for_status=yellow&timeout=1s"
   else
     docker exec -e "MYSQL_PWD=$password" "$id" mysql -ubench -h127.0.0.1 -Nse 'SELECT 1' bench
   fi
@@ -40,6 +49,8 @@ done
 if [[ $port == 6379 ]]; then
   QS_TEST_AUTH_REDIS_ADDR="$address" QS_TEST_AUTH_REDIS_PASSWORD="$password" \
     go test -race -count=1 -timeout=2m -v ./internal/services/auth
+elif [[ $port == 9200 ]]; then
+  QS_TEST_ELASTICSEARCH="http://$address" go test -p 1 -count=1 -timeout=3m -v -run '^TestElasticsearch' ./internal/services/search ./tests
 else
   GOMAXPROCS=2 QS_TEST_SUMMARY_MYSQL_DSN="bench:$password@tcp($address)/bench" \
     go test -count=1 -timeout=5m -v -run '^TestMySQL(BatchSummary|ConcurrentFirstAppend)$' ./internal/services/message-store

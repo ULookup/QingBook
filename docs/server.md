@@ -43,7 +43,7 @@
 }
 ```
 
-以上 ID 为示例，实际值取自注册、查群、入群和消息返回值。完整请求示例见[发送第一条消息](../README.md#发送第一条消息)。只允许调用协议中标有 `ANONYMOUS` 或 `SESSION` 的 86 个方法。内部服务地址和用户身份由网关确定。
+以上 ID 为示例，实际值取自注册、查群、入群和消息返回值。完整请求示例见[发送第一条消息](../README.md#发送第一条消息)。只允许调用协议中标有 `ANONYMOUS` 或 `SESSION` 的公开方法。内部服务地址和用户身份由网关确定。
 
 - 每次调用使用新的 `request_id`，服务端产生 `trace_id`。客户端提供的编号由 1～80 个 ASCII 字母、数字或 `_.:-` 组成。发送去重使用 `client_msg_id`，其他带 `operation_id` 的写操作建议使用账号内唯一的编号。撤回和表情回应共享去重范围。重试时保留完整业务参数，同一编号改内容会冲突。
 - `payload` 使用 Protobuf JSON。以下表格以 `snake_case` 列字段。64 位数的响应为十进制字符串，时间为 Unix 毫秒。省略空请求的 `payload` 等同于 `{}`。请求中未知的方法、字段或不支持的协议版本会被拒绝。
@@ -132,7 +132,7 @@
 | `EnqueueMessage` | 与 `SendMessage` 相同的输入。启用异步写入时，Kafka 确认后返回 `ACCEPTED`、`receipt_token`、`accepted_at` 和原编号。默认关闭。 |
 | `GetSendResult` | `conversation_id, client_msg_id` 和可选 `receipt_token`。按登录账号查本人发送结果，返回 `COMMITTED`、`FAILED` 或带有效凭证的 `ACCEPTED`。不返回正文。 |
 | `PullTimeline` | 会话、`after_seq, through_seq, limit`。按会话事件序号向前追赶，区间为 `(after_seq, through_seq]`。见下文。 |
-| `GetHistory`、`SearchHistory` | 会话、`before_seq, through_seq, limit`，可选 `from_time, to_time`，两端均包含。搜索另传 `query`，最多 128 个字符，按正文区分大小写进行子串匹配。 |
+| `GetHistory`、`SearchHistory` | 会话、`before_seq, through_seq, limit`，可选 `from_time, to_time`，两端均包含。搜索另传 `query`，最多 128 个字符，按正文区分大小写进行子串匹配。可选[检索加速](operations.md#推荐与搜索)不改变续页字段。 |
 | `Recall` | 会话、`message_id, operation_id`。默认仅发送者可在 2 分钟内撤回，原位置保留占位，同时移除正文预览和回应。 |
 | `SetReaction` | 会话、`message_id, emoji, expected_version, operation_id`。`expected_version` 取该消息的 `reaction_version`，初次为 `"0"`。新值替换旧值，显式传 `""` 取消。返回本次操作的 `version`、`seq` 和汇总，迟到的重试回执不能覆盖新状态。 |
 | `DeleteForMe` | 会话、`message_id, operation_id`。本人全设备隐藏，跨退群重入继续生效。其他用户的记录和已有阅读事实不变。 |

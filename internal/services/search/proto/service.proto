@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package qingshu.search;
+
+option go_package = "qingbook/internal/services/search/proto;searchpb";
+
+// Internal only. The caller enforces visibility and fetches current bodies.
+service Search {
+  rpc FindMessages(Query) returns (Hits);
+  rpc FindPosts(Query) returns (Hits);
+}
+
+message Query {
+  string query = 1;
+  string conversation_id = 2;
+  int64 before_seq = 3;
+  int64 through_seq = 4;
+  int64 from_time = 5;
+  int64 to_time = 6;
+  int32 limit = 7;
+  int64 before_time = 8;
+  string before_id = 9;
+}
+
+message Hit {
+  string id = 1;
+  int64 version = 2;
+  int64 seq = 3;
+  int64 created_at = 4;
+}
+
+message Hits {
+  repeated Hit hits = 1;
+  int64 indexed_through = 2;
+  bool has_more = 3;
+}

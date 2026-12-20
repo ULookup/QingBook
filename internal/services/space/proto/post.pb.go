@@ -462,7 +462,7 @@ func (x *Post) GetHasImage() bool {
 
 type FeedQuery struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Feed          string                 `protobuf:"bytes,1,opt,name=feed,proto3" json:"feed,omitempty"` // public, friends, author, favorites
+	Feed          string                 `protobuf:"bytes,1,opt,name=feed,proto3" json:"feed,omitempty"` // public, friends, author, favorites, recommended
 	AuthorId      string                 `protobuf:"bytes,2,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
 	Cursor        string                 `protobuf:"bytes,3,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	Limit         int32                  `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
@@ -532,6 +532,7 @@ type Posts struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Posts         []*Post                `protobuf:"bytes,1,rep,name=posts,proto3" json:"posts,omitempty"`
 	Next          string                 `protobuf:"bytes,2,opt,name=next,proto3" json:"next,omitempty"`
+	Mode          string                 `protobuf:"bytes,3,opt,name=mode,proto3" json:"mode,omitempty"` // recommended or latest on the recommended feed
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -576,6 +577,149 @@ func (x *Posts) GetPosts() []*Post {
 func (x *Posts) GetNext() string {
 	if x != nil {
 		return x.Next
+	}
+	return ""
+}
+
+func (x *Posts) GetMode() string {
+	if x != nil {
+		return x.Mode
+	}
+	return ""
+}
+
+type PostSearch struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	Cursor        string                 `protobuf:"bytes,2,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	FromTime      int64                  `protobuf:"varint,4,opt,name=from_time,json=fromTime,proto3" json:"from_time,omitempty"`
+	ToTime        int64                  `protobuf:"varint,5,opt,name=to_time,json=toTime,proto3" json:"to_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostSearch) Reset() {
+	*x = PostSearch{}
+	mi := &file_services_space_proto_post_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostSearch) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostSearch) ProtoMessage() {}
+
+func (x *PostSearch) ProtoReflect() protoreflect.Message {
+	mi := &file_services_space_proto_post_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostSearch.ProtoReflect.Descriptor instead.
+func (*PostSearch) Descriptor() ([]byte, []int) {
+	return file_services_space_proto_post_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *PostSearch) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *PostSearch) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+func (x *PostSearch) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *PostSearch) GetFromTime() int64 {
+	if x != nil {
+		return x.FromTime
+	}
+	return 0
+}
+
+func (x *PostSearch) GetToTime() int64 {
+	if x != nil {
+		return x.ToTime
+	}
+	return 0
+}
+
+type RecommendationFeedback struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PostId        string                 `protobuf:"bytes,1,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
+	Action        string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`
+	OperationId   string                 `protobuf:"bytes,3,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecommendationFeedback) Reset() {
+	*x = RecommendationFeedback{}
+	mi := &file_services_space_proto_post_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecommendationFeedback) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecommendationFeedback) ProtoMessage() {}
+
+func (x *RecommendationFeedback) ProtoReflect() protoreflect.Message {
+	mi := &file_services_space_proto_post_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecommendationFeedback.ProtoReflect.Descriptor instead.
+func (*RecommendationFeedback) Descriptor() ([]byte, []int) {
+	return file_services_space_proto_post_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *RecommendationFeedback) GetPostId() string {
+	if x != nil {
+		return x.PostId
+	}
+	return ""
+}
+
+func (x *RecommendationFeedback) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *RecommendationFeedback) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
 	}
 	return ""
 }
@@ -637,10 +781,22 @@ const file_services_space_proto_post_proto_rawDesc = "" +
 	"\x04feed\x18\x01 \x01(\tR\x04feed\x12\x1b\n" +
 	"\tauthor_id\x18\x02 \x01(\tR\bauthorId\x12\x16\n" +
 	"\x06cursor\x18\x03 \x01(\tR\x06cursor\x12\x14\n" +
-	"\x05limit\x18\x04 \x01(\x05R\x05limit\"F\n" +
+	"\x05limit\x18\x04 \x01(\x05R\x05limit\"Z\n" +
 	"\x05Posts\x12)\n" +
 	"\x05posts\x18\x01 \x03(\v2\x13.qingshu.space.PostR\x05posts\x12\x12\n" +
-	"\x04next\x18\x02 \x01(\tR\x04nextB0Z.qingbook/internal/services/space/proto;spacepbb\x06proto3"
+	"\x04next\x18\x02 \x01(\tR\x04next\x12\x12\n" +
+	"\x04mode\x18\x03 \x01(\tR\x04mode\"\x86\x01\n" +
+	"\n" +
+	"PostSearch\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12\x16\n" +
+	"\x06cursor\x18\x02 \x01(\tR\x06cursor\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x1b\n" +
+	"\tfrom_time\x18\x04 \x01(\x03R\bfromTime\x12\x17\n" +
+	"\ato_time\x18\x05 \x01(\x03R\x06toTime\"l\n" +
+	"\x16RecommendationFeedback\x12\x17\n" +
+	"\apost_id\x18\x01 \x01(\tR\x06postId\x12\x16\n" +
+	"\x06action\x18\x02 \x01(\tR\x06action\x12!\n" +
+	"\foperation_id\x18\x03 \x01(\tR\voperationIdB0Z.qingbook/internal/services/space/proto;spacepbb\x06proto3"
 
 var (
 	file_services_space_proto_post_proto_rawDescOnce sync.Once
@@ -654,19 +810,21 @@ func file_services_space_proto_post_proto_rawDescGZIP() []byte {
 	return file_services_space_proto_post_proto_rawDescData
 }
 
-var file_services_space_proto_post_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_services_space_proto_post_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_services_space_proto_post_proto_goTypes = []any{
-	(*PostID)(nil),       // 0: qingshu.space.PostID
-	(*PostWrite)(nil),    // 1: qingshu.space.PostWrite
-	(*PostDelete)(nil),   // 2: qingshu.space.PostDelete
-	(*PostState)(nil),    // 3: qingshu.space.PostState
-	(*Post)(nil),         // 4: qingshu.space.Post
-	(*FeedQuery)(nil),    // 5: qingshu.space.FeedQuery
-	(*Posts)(nil),        // 6: qingshu.space.Posts
-	(*proto.Avatar)(nil), // 7: qingshu.common.Avatar
+	(*PostID)(nil),                 // 0: qingshu.space.PostID
+	(*PostWrite)(nil),              // 1: qingshu.space.PostWrite
+	(*PostDelete)(nil),             // 2: qingshu.space.PostDelete
+	(*PostState)(nil),              // 3: qingshu.space.PostState
+	(*Post)(nil),                   // 4: qingshu.space.Post
+	(*FeedQuery)(nil),              // 5: qingshu.space.FeedQuery
+	(*Posts)(nil),                  // 6: qingshu.space.Posts
+	(*PostSearch)(nil),             // 7: qingshu.space.PostSearch
+	(*RecommendationFeedback)(nil), // 8: qingshu.space.RecommendationFeedback
+	(*proto.Avatar)(nil),           // 9: qingshu.common.Avatar
 }
 var file_services_space_proto_post_proto_depIdxs = []int32{
-	7, // 0: qingshu.space.PostWrite.image:type_name -> qingshu.common.Avatar
+	9, // 0: qingshu.space.PostWrite.image:type_name -> qingshu.common.Avatar
 	4, // 1: qingshu.space.Post.original:type_name -> qingshu.space.Post
 	4, // 2: qingshu.space.Posts.posts:type_name -> qingshu.space.Post
 	3, // [3:3] is the sub-list for method output_type
@@ -687,7 +845,7 @@ func file_services_space_proto_post_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_services_space_proto_post_proto_rawDesc), len(file_services_space_proto_post_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
