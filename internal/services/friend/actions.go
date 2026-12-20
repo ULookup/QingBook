@@ -28,21 +28,11 @@ func (s *Service) request(ctx context.Context, r *friendpb.ContactRequest, greet
 			return p.Restricted
 		}
 		if greeting {
-			if x.canSend() || x.Greeting.Status == rejected || x.Greeting.Status == expired {
-				return p.Restricted
+			if err := x.canGreet(tx, uid, r.UserId); err != nil {
+				return err
 			}
 			if x.Greeting.ID != "" {
 				return nil
-			}
-			if x.Application.Status == pending && x.Application.From != uid {
-				return greetingPending
-			}
-			enabled, e := policy(tx, r.UserId)
-			if e != nil {
-				return e
-			}
-			if !enabled {
-				return p.Restricted
 			}
 		} else {
 			if x.Friends || x.Application.Status == pending {

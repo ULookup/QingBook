@@ -26,8 +26,10 @@ import (
 	calendarpb "qingbook/internal/services/calendar/proto"
 	"qingbook/internal/services/config-center/modelconfig"
 	configcenterpb "qingbook/internal/services/config-center/proto"
+	friendpb "qingbook/internal/services/friend/proto"
 	grouppb "qingbook/internal/services/group/proto"
 	messagepb "qingbook/internal/services/message/proto"
+	spacepb "qingbook/internal/services/space/proto"
 )
 
 // Clients limits the assistant to its own downstream services.
@@ -35,6 +37,8 @@ type Clients struct {
 	Auth         authpb.AuthClient
 	Calendar     calendarpb.CalendarClient
 	ConfigCenter configcenterpb.ConfigCenterClient
+	Friend       friendpb.FriendClient
+	Space        spacepb.SpaceClient
 	Group        grouppb.GroupClient
 	Message      messagepb.MessageClient
 }
@@ -132,11 +136,23 @@ type message struct {
 	CallID  string     `json:"tool_call_id,omitempty"`
 }
 type request struct {
-	Model     string    `json:"model"`
-	Messages  []message `json:"messages"`
-	MaxTokens int32     `json:"max_tokens"`
-	Tools     []tool    `json:"tools,omitempty"`
+	Model     string            `json:"model"`
+	Messages  []message         `json:"messages"`
+	MaxTokens int32             `json:"max_tokens"`
+	Tools     []tool            `json:"tools,omitempty"`
+	Thinking  map[string]string `json:"thinking,omitempty"`
 }
+
+// Budget the actual provider fields along with the messages and tools.
+// Flash needs no reasoning transcript between tool rounds.
+func modelRequest(c *configcenterpb.ModelSettings) request {
+	r := request{Model: c.Model, MaxTokens: c.MaxOutputTokens}
+	if c.Model == "deepseek-flash" {
+		r.Thinking = map[string]string{"type": "disabled"}
+	}
+	return r
+}
+
 type response struct {
 	Choices []struct {
 		Message message `json:"message"`

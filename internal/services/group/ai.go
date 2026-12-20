@@ -11,118 +11,101 @@ import (
 	grouppb "qingbook/internal/services/group/proto"
 )
 
-// The group policy and the viewer's consent live under the same group row
-// lock as membership changes. Both counters survive off/on transitions.
+const aiNotice = "开启“AI授权”后，全体成员均可使用群内 AI。仅将本人可见且本次需要的文字交给模型供应商处理。摘要、问答和译文由服务端长期保存，仅生成者本人可查看和删除。关闭授权会停止新请求，保留有权查看的历史，已发送给供应商的内容无法收回。"
+
+// The empty UID is the original group-wide row. Legacy per-user rows never
+// authorize or prevent access. A policy change invalidates all in-flight work.
 func readAI(q *gorm.DB, cid string, me *grouppb.Member) (*grouppb.GroupAI, error) {
-	out := &grouppb.GroupAI{MembershipEpoch: me.MembershipEpoch}
-	var epoch, bound int64
-	var rows []AIPolicy
-	err := q.Where(p.Fields{"cid": cid, "uid": []string{"", me.UserId}}).Find(&rows).Error
+	var policy AIPolicy
+	if err := q.Where(p.Fields{"cid": cid, "uid": ""}).Limit(1).Find(&policy).Error; err != nil {
+		return nil, err
+	}
+	return &grouppb.GroupAI{
+		MembershipEpoch: me.MembershipEpoch, CanManage: me.Role == "owner" || me.Role == "admin", UsageNotice: aiNotice,
+		GroupEnabled: policy.Enabled, GroupVersion: policy.Version,
+		PersonalEnabled: policy.Enabled, PersonalVersion: policy.Version,
+	}, nil
+}
+
+func groupPolicy(q *gorm.DB, cid, uid string, epoch int64) (*grouppb.GroupAI, error) {
+	me, err := member(q, cid, uid)
 	if err != nil {
 		return nil, err
 	}
-	for _, row := range rows {
-		if row.UID == "" {
-			out.GroupEnabled, out.GroupVersion = row.Enabled, row.Version
-		} else {
-			out.PersonalEnabled, out.PersonalVersion = row.Enabled, row.Version
-			epoch, bound = row.Epoch, row.PolicyVersion
-		}
+	if me == nil {
+		return nil, p.NotMember
 	}
-	if epoch != me.MembershipEpoch {
-		out.PersonalVersion = 0
+	if me.MembershipEpoch != epoch {
+		return nil, p.Stale
 	}
-	out.PersonalEnabled = out.PersonalEnabled && epoch == me.MembershipEpoch && out.GroupEnabled && bound == out.GroupVersion
-	return out, nil
+	return readAI(q, cid, me)
 }
 
 func (s *Service) GetGroupAI(ctx context.Context, r *commonpb.Scope) (*grouppb.GroupAI, error) {
-	if !p.ValidID(r.ConversationId) || r.MembershipEpoch < 1 {
+	if !validGroupID(r.GetConversationId()) || r.MembershipEpoch < 1 {
 		return nil, p.Invalid
 	}
 	var out *grouppb.GroupAI
 	err := s.DB.Snapshot(ctx, func(tx *gorm.DB) error {
-		me, err := member(tx, r.ConversationId, p.UID(ctx))
-		if err != nil {
-			return err
-		}
-		if me == nil {
-			return p.NotMember
-		}
-		if me.MembershipEpoch != r.MembershipEpoch {
-			return p.Stale
-		}
-		out, err = readAI(tx, r.ConversationId, me)
+		var err error
+		out, err = groupPolicy(tx, r.ConversationId, p.UID(ctx), r.MembershipEpoch)
 		return err
 	})
 	return out, err
 }
 
-func (s *Service) SetGroupAI(ctx context.Context, r *grouppb.AISetting) (*grouppb.GroupAI, error) {
-	return s.setAI(ctx, r, true)
-}
-
+// SetMyGroupAI is read-only for old clients. Never acknowledge a personal
+// opt-out when the group policy remains enabled, or vice versa.
 func (s *Service) SetMyGroupAI(ctx context.Context, r *grouppb.AISetting) (*grouppb.GroupAI, error) {
-	return s.setAI(ctx, r, false)
-}
-
-func (s *Service) setAI(ctx context.Context, r *grouppb.AISetting, group bool) (*grouppb.GroupAI, error) {
-	cid, uid := r.ConversationId, p.UID(ctx)
-	if !p.ValidID(cid) || r.MembershipEpoch < 1 || r.ExpectedVersion < 0 {
+	if !p.ValidID(r.GetOperationId()) || r.ExpectedVersion < 0 {
 		return nil, p.Invalid
 	}
-	kind := "my_ai"
-	if group {
-		kind = "group_ai"
+	ai, err := s.GetGroupAI(ctx, &commonpb.Scope{ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch})
+	if err != nil {
+		return nil, err
 	}
+	if ai.GroupEnabled != r.Enabled {
+		return nil, p.Forbidden
+	}
+	if r.Enabled && r.GroupVersion != ai.GroupVersion {
+		return nil, p.Conflict
+	}
+	return ai, nil
+}
+
+func (s *Service) SetGroupAI(ctx context.Context, r *grouppb.AISetting) (*grouppb.GroupAI, error) {
+	if !validGroupID(r.GetConversationId()) || r.MembershipEpoch < 1 || r.ExpectedVersion < 0 {
+		return nil, p.Invalid
+	}
+	cid, uid := r.ConversationId, p.UID(ctx)
 	err := s.DB.Write(ctx, func(tx *gorm.DB) error {
-		return s.DB.Command(ctx, tx, kind, r.OperationId, r, &commonpb.Empty{}, func() error {
+		return s.DB.Command(ctx, tx, "group_ai", r.OperationId, r, &commonpb.Empty{}, func() error {
+			// Membership changes acquire this same lock before changing roles.
 			if _, err := activeGroup(p.Lock(tx), cid); err != nil {
 				return err
 			}
-			me, err := member(tx, cid, uid)
+			ai, err := groupPolicy(tx, cid, uid, r.MembershipEpoch)
 			if err != nil {
 				return err
 			}
-			if me == nil {
-				return p.NotMember
+			if !ai.CanManage {
+				return p.Forbidden
 			}
-			if me.MembershipEpoch != r.MembershipEpoch {
-				return p.Stale
-			}
-			ai, err := readAI(tx, cid, me)
-			if err != nil {
-				return err
-			}
-			key, epoch, have, enabled := uid, me.MembershipEpoch, ai.PersonalVersion, ai.PersonalEnabled
-			if group {
-				if me.Role != "owner" {
-					return p.Forbidden
-				}
-				key, epoch, have, enabled = "", 0, ai.GroupVersion, ai.GroupEnabled
-			} else if r.Enabled {
-				if !ai.GroupEnabled {
-					return p.Forbidden
-				}
-				if r.GroupVersion != ai.GroupVersion {
-					return p.Conflict
-				}
-			}
-			if r.ExpectedVersion != have {
+			if r.ExpectedVersion != ai.GroupVersion {
 				return p.Conflict
 			}
-			if r.Enabled == enabled {
+			if r.Enabled == ai.GroupEnabled {
 				return nil
 			}
-			policy := AIPolicy{CID: cid, UID: key, Epoch: epoch, Enabled: r.Enabled, Version: have + 1, PolicyVersion: ai.GroupVersion}
+			policy := AIPolicy{CID: cid, Enabled: r.Enabled, Version: ai.GroupVersion + 1}
 			err = tx.Clauses(clause.OnConflict{
 				Columns:   []clause.Column{{Name: "cid"}, {Name: "uid"}},
-				DoUpdates: clause.AssignmentColumns([]string{"epoch", "enabled", "version", "policy_version"}),
+				DoUpdates: clause.AssignmentColumns([]string{"enabled", "version"}),
 			}).Create(&policy).Error
 			if err != nil {
 				return err
 			}
-			return p.Emit(ctx, tx, p.Event{Kind: kind + ".changed", CID: cid, Version: have + 1, Users: []string{uid}})
+			return p.Emit(ctx, tx, p.Event{Kind: "group_ai.changed", CID: cid, Version: policy.Version, Users: []string{uid}})
 		})
 	})
 	if err != nil {

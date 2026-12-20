@@ -234,7 +234,7 @@ func (g *Gateway) websocket(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 		cmd := parseCommand(data)
-		if cmd.err == nil && (cmd.Operation == "AskAssistant" || cmd.Operation == "CompleteGroup") && p.ValidID(cmd.ID) {
+		if cmd.err == nil && modelOperation(cmd.Operation) && p.ValidID(cmd.ID) {
 			select {
 			case modelSlots <- struct{}{}:
 				pending.Add(1)

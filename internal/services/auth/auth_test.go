@@ -246,3 +246,33 @@ func TestSessionOrderAndIncompleteDevice(t *testing.T) {
 		t.Fatal("incomplete device data", err)
 	}
 }
+
+func TestDraftOriginBoundToLiveSession(t *testing.T) {
+	s, _ := fixture(t)
+	phone, name := register(t, s)
+	pc, err := s.Login(t.Context(), credentials(name, "desktop"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	viewer := p.WithIdentity(t.Context(), p.Identity{UID: pc.UserId, Session: pc.SessionId})
+	req := &authpb.DraftOrigin{Scope: "assistant-draft", Digest: p.CommandKey(phone.UserId, "assistant-draft", phone.SessionId)}
+	if _, err = s.CheckDraftOrigin(viewer, req); err != nil {
+		t.Fatal(err)
+	}
+	req.Scope = "calendar_plan"
+	if _, err = s.CheckDraftOrigin(viewer, req); p.Code(err) != "AI_CONTEXT_STALE" {
+		t.Fatal("another purpose accepted the preview", err)
+	}
+	req.Scope = "assistant-draft"
+	other, _ := register(t, s)
+	outsider := p.WithIdentity(t.Context(), p.Identity{UID: other.UserId, Session: other.SessionId})
+	if _, err = s.CheckDraftOrigin(outsider, req); p.Code(err) != "AI_CONTEXT_STALE" {
+		t.Fatal("another user accepted the preview", err)
+	}
+	if _, err = s.RevokeSession(viewer, &authpb.SessionID{SessionId: phone.SessionId}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.CheckDraftOrigin(viewer, req); p.Code(err) != "AI_CONTEXT_STALE" {
+		t.Fatal("revoked source accepted", err)
+	}
+}

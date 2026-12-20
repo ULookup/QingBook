@@ -1,6 +1,7 @@
 package space
 
 var Models = []any{
+	&AIPolicy{},
 	&Post{},
 	&PostProjection{},
 	&PublicInteraction{},
@@ -11,6 +12,14 @@ var Models = []any{
 	&NotificationMute{},
 	&ContentReport{},
 }
+
+type AIPolicy struct {
+	UID     string `gorm:"column:uid;type:varchar(80);primaryKey"`
+	Enabled bool   `gorm:"column:enabled;type:boolean;not null;default:false"`
+	Version int64  `gorm:"column:version;type:bigint;not null;default:0"`
+}
+
+func (AIPolicy) TableName() string { return "space_ai_policies" }
 
 type Post struct {
 	Viewer       *Interaction `gorm:"foreignKey:PostID;references:PostID;-:migration"`

@@ -7,6 +7,10 @@ option go_package = "qingbook/internal/services/assistant/proto;assistantpb";
 import "services/assistant/proto/chat.proto";
 import "services/assistant/proto/completion.proto";
 import "services/assistant/proto/memory.proto";
+import "services/assistant/proto/insights.proto";
+import "services/assistant/proto/expression.proto";
+import "services/assistant/proto/planning.proto";
+import "services/calendar/proto/planning.proto";
 import "rpc/proto/access.proto";
 import "rpc/proto/types.proto";
 
@@ -22,4 +26,20 @@ service Assistant {
   rpc DeleteMemory(MemoryDelete) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
   rpc CompleteGroup(GroupDraft) returns (Suggestion) { option (qingshu.common.access) = SESSION; }
   rpc CancelCompletion(DraftVersion) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc StartAssistantThread(qingshu.common.Empty) returns (AssistantThread) { option (qingshu.common.access) = SESSION; }
+  rpc GetTurnMemories(TurnQuery) returns (TurnMemories) { option (qingshu.common.access) = SESSION; }
+  rpc SummarizeGroup(GroupSummaryRequest) returns (AIRecord) { option (qingshu.common.access) = SESSION; }
+  rpc AskGroup(GroupQuestion) returns (AIRecord) { option (qingshu.common.access) = SESSION; }
+  rpc TranslateMessage(TranslationRequest) returns (AIRecord) { option (qingshu.common.access) = SESSION; }
+  rpc ListAIHistory(AIHistoryQuery) returns (AIHistory) { option (qingshu.common.access) = SESSION; }
+  rpc DeleteAIRecord(AIRecordID) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc ListGroupRequests(GroupRequestQuery) returns (GroupRequests) { option (qingshu.common.access) = SESSION; }
+  rpc SetGroupRequestState(GroupRequestChange) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc PreviewEvent(EventSelection) returns (qingshu.calendar.PlanPreview) { option (qingshu.common.access) = SESSION; }
+  rpc ParseTimeConstraints(TimePreference) returns (qingshu.calendar.TimeConstraints) { option (qingshu.common.access) = SESSION; }
+  rpc RewriteDraft(RewriteRequest) returns (RewritePreview) { option (qingshu.common.access) = SESSION; }
+  rpc CheckPostPrivacy(PrivacyRequest) returns (PrivacyReview) { option (qingshu.common.access) = SESSION; }
+  rpc SummarizeComments(CommentSummaryRequest) returns (AIRecord) { option (qingshu.common.access) = SESSION; }
+  rpc DraftSpaceGreeting(SpaceGreetingRequest) returns (SpaceGreetingPreview) { option (qingshu.common.access) = SESSION; }
+  rpc SendSpaceGreeting(SpaceGreetingConfirmation) returns (SpaceGreetingStatus) { option (qingshu.common.access) = SESSION; }
 }

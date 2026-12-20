@@ -19,5 +19,5 @@ message Suggestion {
   int64 draft_version = 3;
   string text = 4;
   int64 group_version = 5;
-  int64 personal_version = 6;
+  int64 personal_version = 6 [deprecated = true]; // mirrors group_version for older clients
 }

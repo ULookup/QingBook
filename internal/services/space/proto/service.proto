@@ -6,6 +6,7 @@ option go_package = "qingbook/internal/services/space/proto;spacepb";
 
 import "rpc/proto/access.proto";
 import "rpc/proto/types.proto";
+import "services/space/proto/ai.proto";
 import "services/space/proto/comment.proto";
 import "services/space/proto/notification.proto";
 import "services/space/proto/post.proto";
@@ -13,6 +14,9 @@ import "services/search/proto/index.proto";
 import "services/space/proto/report.proto";
 
 service Space {
+  rpc GetSpaceAI(qingshu.common.Empty) returns (SpaceAI) { option (qingshu.common.access) = SESSION; }
+  rpc SetSpaceAI(SpaceAISetting) returns (SpaceAI) { option (qingshu.common.access) = SESSION; }
+  rpc GetSpaceAISources(SpaceAIQuery) returns (SpaceAISources);
   rpc CreatePost(PostWrite) returns (Post) { option (qingshu.common.access) = SESSION; }
   rpc UpdatePost(PostWrite) returns (Post) { option (qingshu.common.access) = SESSION; }
   rpc DeletePost(PostDelete) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }

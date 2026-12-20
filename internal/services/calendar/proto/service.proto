@@ -6,6 +6,7 @@ option go_package = "qingbook/internal/services/calendar/proto;calendarpb";
 
 import "services/calendar/proto/activity.proto";
 import "services/calendar/proto/notice.proto";
+import "services/calendar/proto/planning.proto";
 import "services/calendar/proto/schedule.proto";
 import "rpc/proto/access.proto";
 import "rpc/proto/types.proto";
@@ -24,6 +25,20 @@ service Calendar {
   rpc JoinActivity(Participation) returns (ScheduleResult) { option (qingshu.common.access) = SESSION; }
   rpc LeaveActivity(Participation) returns (Schedule) { option (qingshu.common.access) = SESSION; }
   rpc SetActivityPreferences(Participation) returns (Schedule) { option (qingshu.common.access) = SESSION; }
+  rpc GetPlan(PlanID) returns (PlanPreview) { option (qingshu.common.access) = SESSION; }
+  rpc EditPlan(PlanEdit) returns (PlanPreview) { option (qingshu.common.access) = SESSION; }
+  rpc ConfirmPlan(PlanDecision) returns (PlanPreview) { option (qingshu.common.access) = SESSION; }
+  rpc CancelPlan(PlanDecision) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc RecommendSchedule(ScheduleSuggestion) returns (PlanPreview) { option (qingshu.common.access) = SESSION; }
+  rpc PreviewTimePoll(PollDraft) returns (PlanPreview) { option (qingshu.common.access) = SESSION; }
+  rpc ListTimePolls(PollList) returns (TimePolls) { option (qingshu.common.access) = SESSION; }
+  rpc GetTimePoll(PollQuery) returns (TimePoll) { option (qingshu.common.access) = SESSION; }
+  rpc VoteTimePoll(PollVote) returns (TimePoll) { option (qingshu.common.access) = SESSION; }
+  rpc ReinvitePollMember(PollReinvite) returns (TimePoll) { option (qingshu.common.access) = SESSION; }
+  rpc CloseTimePoll(PollQuery) returns (TimePoll) { option (qingshu.common.access) = SESSION; }
+  rpc PlanPollActivity(PollActivity) returns (PlanPreview) { option (qingshu.common.access) = SESSION; }
+  rpc StageEvent(EventDraft) returns (PlanPreview);
+  rpc CheckActivityEdit(ActivityQuery) returns (Schedule);
   rpc CheckAvailability(CalendarQuery) returns (Availability);
   rpc CheckNotices(NoticeRefs) returns (NoticeAccess);
   rpc CreateConfirmedSchedule(ScheduleWrite) returns (ScheduleResult);

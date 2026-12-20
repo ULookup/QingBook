@@ -12,6 +12,7 @@ import (
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "qingbook/internal/rpc/proto"
+	proto1 "qingbook/internal/services/calendar/proto"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -31,6 +32,22 @@ const (
 	Assistant_DeleteMemory_FullMethodName           = "/qingshu.assistant.Assistant/DeleteMemory"
 	Assistant_CompleteGroup_FullMethodName          = "/qingshu.assistant.Assistant/CompleteGroup"
 	Assistant_CancelCompletion_FullMethodName       = "/qingshu.assistant.Assistant/CancelCompletion"
+	Assistant_StartAssistantThread_FullMethodName   = "/qingshu.assistant.Assistant/StartAssistantThread"
+	Assistant_GetTurnMemories_FullMethodName        = "/qingshu.assistant.Assistant/GetTurnMemories"
+	Assistant_SummarizeGroup_FullMethodName         = "/qingshu.assistant.Assistant/SummarizeGroup"
+	Assistant_AskGroup_FullMethodName               = "/qingshu.assistant.Assistant/AskGroup"
+	Assistant_TranslateMessage_FullMethodName       = "/qingshu.assistant.Assistant/TranslateMessage"
+	Assistant_ListAIHistory_FullMethodName          = "/qingshu.assistant.Assistant/ListAIHistory"
+	Assistant_DeleteAIRecord_FullMethodName         = "/qingshu.assistant.Assistant/DeleteAIRecord"
+	Assistant_ListGroupRequests_FullMethodName      = "/qingshu.assistant.Assistant/ListGroupRequests"
+	Assistant_SetGroupRequestState_FullMethodName   = "/qingshu.assistant.Assistant/SetGroupRequestState"
+	Assistant_PreviewEvent_FullMethodName           = "/qingshu.assistant.Assistant/PreviewEvent"
+	Assistant_ParseTimeConstraints_FullMethodName   = "/qingshu.assistant.Assistant/ParseTimeConstraints"
+	Assistant_RewriteDraft_FullMethodName           = "/qingshu.assistant.Assistant/RewriteDraft"
+	Assistant_CheckPostPrivacy_FullMethodName       = "/qingshu.assistant.Assistant/CheckPostPrivacy"
+	Assistant_SummarizeComments_FullMethodName      = "/qingshu.assistant.Assistant/SummarizeComments"
+	Assistant_DraftSpaceGreeting_FullMethodName     = "/qingshu.assistant.Assistant/DraftSpaceGreeting"
+	Assistant_SendSpaceGreeting_FullMethodName      = "/qingshu.assistant.Assistant/SendSpaceGreeting"
 )
 
 // AssistantClient is the client API for Assistant service.
@@ -48,6 +65,22 @@ type AssistantClient interface {
 	DeleteMemory(ctx context.Context, in *MemoryDelete, opts ...grpc.CallOption) (*proto.Empty, error)
 	CompleteGroup(ctx context.Context, in *GroupDraft, opts ...grpc.CallOption) (*Suggestion, error)
 	CancelCompletion(ctx context.Context, in *DraftVersion, opts ...grpc.CallOption) (*proto.Empty, error)
+	StartAssistantThread(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*AssistantThread, error)
+	GetTurnMemories(ctx context.Context, in *TurnQuery, opts ...grpc.CallOption) (*TurnMemories, error)
+	SummarizeGroup(ctx context.Context, in *GroupSummaryRequest, opts ...grpc.CallOption) (*AIRecord, error)
+	AskGroup(ctx context.Context, in *GroupQuestion, opts ...grpc.CallOption) (*AIRecord, error)
+	TranslateMessage(ctx context.Context, in *TranslationRequest, opts ...grpc.CallOption) (*AIRecord, error)
+	ListAIHistory(ctx context.Context, in *AIHistoryQuery, opts ...grpc.CallOption) (*AIHistory, error)
+	DeleteAIRecord(ctx context.Context, in *AIRecordID, opts ...grpc.CallOption) (*proto.Empty, error)
+	ListGroupRequests(ctx context.Context, in *GroupRequestQuery, opts ...grpc.CallOption) (*GroupRequests, error)
+	SetGroupRequestState(ctx context.Context, in *GroupRequestChange, opts ...grpc.CallOption) (*proto.Empty, error)
+	PreviewEvent(ctx context.Context, in *EventSelection, opts ...grpc.CallOption) (*proto1.PlanPreview, error)
+	ParseTimeConstraints(ctx context.Context, in *TimePreference, opts ...grpc.CallOption) (*proto1.TimeConstraints, error)
+	RewriteDraft(ctx context.Context, in *RewriteRequest, opts ...grpc.CallOption) (*RewritePreview, error)
+	CheckPostPrivacy(ctx context.Context, in *PrivacyRequest, opts ...grpc.CallOption) (*PrivacyReview, error)
+	SummarizeComments(ctx context.Context, in *CommentSummaryRequest, opts ...grpc.CallOption) (*AIRecord, error)
+	DraftSpaceGreeting(ctx context.Context, in *SpaceGreetingRequest, opts ...grpc.CallOption) (*SpaceGreetingPreview, error)
+	SendSpaceGreeting(ctx context.Context, in *SpaceGreetingConfirmation, opts ...grpc.CallOption) (*SpaceGreetingStatus, error)
 }
 
 type assistantClient struct {
@@ -168,6 +201,166 @@ func (c *assistantClient) CancelCompletion(ctx context.Context, in *DraftVersion
 	return out, nil
 }
 
+func (c *assistantClient) StartAssistantThread(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*AssistantThread, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AssistantThread)
+	err := c.cc.Invoke(ctx, Assistant_StartAssistantThread_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) GetTurnMemories(ctx context.Context, in *TurnQuery, opts ...grpc.CallOption) (*TurnMemories, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TurnMemories)
+	err := c.cc.Invoke(ctx, Assistant_GetTurnMemories_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) SummarizeGroup(ctx context.Context, in *GroupSummaryRequest, opts ...grpc.CallOption) (*AIRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AIRecord)
+	err := c.cc.Invoke(ctx, Assistant_SummarizeGroup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) AskGroup(ctx context.Context, in *GroupQuestion, opts ...grpc.CallOption) (*AIRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AIRecord)
+	err := c.cc.Invoke(ctx, Assistant_AskGroup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) TranslateMessage(ctx context.Context, in *TranslationRequest, opts ...grpc.CallOption) (*AIRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AIRecord)
+	err := c.cc.Invoke(ctx, Assistant_TranslateMessage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) ListAIHistory(ctx context.Context, in *AIHistoryQuery, opts ...grpc.CallOption) (*AIHistory, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AIHistory)
+	err := c.cc.Invoke(ctx, Assistant_ListAIHistory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) DeleteAIRecord(ctx context.Context, in *AIRecordID, opts ...grpc.CallOption) (*proto.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.Empty)
+	err := c.cc.Invoke(ctx, Assistant_DeleteAIRecord_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) ListGroupRequests(ctx context.Context, in *GroupRequestQuery, opts ...grpc.CallOption) (*GroupRequests, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GroupRequests)
+	err := c.cc.Invoke(ctx, Assistant_ListGroupRequests_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) SetGroupRequestState(ctx context.Context, in *GroupRequestChange, opts ...grpc.CallOption) (*proto.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.Empty)
+	err := c.cc.Invoke(ctx, Assistant_SetGroupRequestState_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) PreviewEvent(ctx context.Context, in *EventSelection, opts ...grpc.CallOption) (*proto1.PlanPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto1.PlanPreview)
+	err := c.cc.Invoke(ctx, Assistant_PreviewEvent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) ParseTimeConstraints(ctx context.Context, in *TimePreference, opts ...grpc.CallOption) (*proto1.TimeConstraints, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto1.TimeConstraints)
+	err := c.cc.Invoke(ctx, Assistant_ParseTimeConstraints_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) RewriteDraft(ctx context.Context, in *RewriteRequest, opts ...grpc.CallOption) (*RewritePreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RewritePreview)
+	err := c.cc.Invoke(ctx, Assistant_RewriteDraft_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) CheckPostPrivacy(ctx context.Context, in *PrivacyRequest, opts ...grpc.CallOption) (*PrivacyReview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PrivacyReview)
+	err := c.cc.Invoke(ctx, Assistant_CheckPostPrivacy_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) SummarizeComments(ctx context.Context, in *CommentSummaryRequest, opts ...grpc.CallOption) (*AIRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AIRecord)
+	err := c.cc.Invoke(ctx, Assistant_SummarizeComments_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) DraftSpaceGreeting(ctx context.Context, in *SpaceGreetingRequest, opts ...grpc.CallOption) (*SpaceGreetingPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SpaceGreetingPreview)
+	err := c.cc.Invoke(ctx, Assistant_DraftSpaceGreeting_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) SendSpaceGreeting(ctx context.Context, in *SpaceGreetingConfirmation, opts ...grpc.CallOption) (*SpaceGreetingStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SpaceGreetingStatus)
+	err := c.cc.Invoke(ctx, Assistant_SendSpaceGreeting_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AssistantServer is the server API for Assistant service.
 // All implementations must embed UnimplementedAssistantServer
 // for forward compatibility.
@@ -183,6 +376,22 @@ type AssistantServer interface {
 	DeleteMemory(context.Context, *MemoryDelete) (*proto.Empty, error)
 	CompleteGroup(context.Context, *GroupDraft) (*Suggestion, error)
 	CancelCompletion(context.Context, *DraftVersion) (*proto.Empty, error)
+	StartAssistantThread(context.Context, *proto.Empty) (*AssistantThread, error)
+	GetTurnMemories(context.Context, *TurnQuery) (*TurnMemories, error)
+	SummarizeGroup(context.Context, *GroupSummaryRequest) (*AIRecord, error)
+	AskGroup(context.Context, *GroupQuestion) (*AIRecord, error)
+	TranslateMessage(context.Context, *TranslationRequest) (*AIRecord, error)
+	ListAIHistory(context.Context, *AIHistoryQuery) (*AIHistory, error)
+	DeleteAIRecord(context.Context, *AIRecordID) (*proto.Empty, error)
+	ListGroupRequests(context.Context, *GroupRequestQuery) (*GroupRequests, error)
+	SetGroupRequestState(context.Context, *GroupRequestChange) (*proto.Empty, error)
+	PreviewEvent(context.Context, *EventSelection) (*proto1.PlanPreview, error)
+	ParseTimeConstraints(context.Context, *TimePreference) (*proto1.TimeConstraints, error)
+	RewriteDraft(context.Context, *RewriteRequest) (*RewritePreview, error)
+	CheckPostPrivacy(context.Context, *PrivacyRequest) (*PrivacyReview, error)
+	SummarizeComments(context.Context, *CommentSummaryRequest) (*AIRecord, error)
+	DraftSpaceGreeting(context.Context, *SpaceGreetingRequest) (*SpaceGreetingPreview, error)
+	SendSpaceGreeting(context.Context, *SpaceGreetingConfirmation) (*SpaceGreetingStatus, error)
 	mustEmbedUnimplementedAssistantServer()
 }
 
@@ -225,6 +434,54 @@ func (UnimplementedAssistantServer) CompleteGroup(context.Context, *GroupDraft) 
 }
 func (UnimplementedAssistantServer) CancelCompletion(context.Context, *DraftVersion) (*proto.Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CancelCompletion not implemented")
+}
+func (UnimplementedAssistantServer) StartAssistantThread(context.Context, *proto.Empty) (*AssistantThread, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StartAssistantThread not implemented")
+}
+func (UnimplementedAssistantServer) GetTurnMemories(context.Context, *TurnQuery) (*TurnMemories, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetTurnMemories not implemented")
+}
+func (UnimplementedAssistantServer) SummarizeGroup(context.Context, *GroupSummaryRequest) (*AIRecord, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SummarizeGroup not implemented")
+}
+func (UnimplementedAssistantServer) AskGroup(context.Context, *GroupQuestion) (*AIRecord, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AskGroup not implemented")
+}
+func (UnimplementedAssistantServer) TranslateMessage(context.Context, *TranslationRequest) (*AIRecord, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method TranslateMessage not implemented")
+}
+func (UnimplementedAssistantServer) ListAIHistory(context.Context, *AIHistoryQuery) (*AIHistory, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListAIHistory not implemented")
+}
+func (UnimplementedAssistantServer) DeleteAIRecord(context.Context, *AIRecordID) (*proto.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteAIRecord not implemented")
+}
+func (UnimplementedAssistantServer) ListGroupRequests(context.Context, *GroupRequestQuery) (*GroupRequests, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListGroupRequests not implemented")
+}
+func (UnimplementedAssistantServer) SetGroupRequestState(context.Context, *GroupRequestChange) (*proto.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetGroupRequestState not implemented")
+}
+func (UnimplementedAssistantServer) PreviewEvent(context.Context, *EventSelection) (*proto1.PlanPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PreviewEvent not implemented")
+}
+func (UnimplementedAssistantServer) ParseTimeConstraints(context.Context, *TimePreference) (*proto1.TimeConstraints, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ParseTimeConstraints not implemented")
+}
+func (UnimplementedAssistantServer) RewriteDraft(context.Context, *RewriteRequest) (*RewritePreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RewriteDraft not implemented")
+}
+func (UnimplementedAssistantServer) CheckPostPrivacy(context.Context, *PrivacyRequest) (*PrivacyReview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CheckPostPrivacy not implemented")
+}
+func (UnimplementedAssistantServer) SummarizeComments(context.Context, *CommentSummaryRequest) (*AIRecord, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SummarizeComments not implemented")
+}
+func (UnimplementedAssistantServer) DraftSpaceGreeting(context.Context, *SpaceGreetingRequest) (*SpaceGreetingPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DraftSpaceGreeting not implemented")
+}
+func (UnimplementedAssistantServer) SendSpaceGreeting(context.Context, *SpaceGreetingConfirmation) (*SpaceGreetingStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SendSpaceGreeting not implemented")
 }
 func (UnimplementedAssistantServer) mustEmbedUnimplementedAssistantServer() {}
 func (UnimplementedAssistantServer) testEmbeddedByValue()                   {}
@@ -445,6 +702,294 @@ func _Assistant_CancelCompletion_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Assistant_StartAssistantThread_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).StartAssistantThread(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_StartAssistantThread_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).StartAssistantThread(ctx, req.(*proto.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_GetTurnMemories_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TurnQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).GetTurnMemories(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_GetTurnMemories_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).GetTurnMemories(ctx, req.(*TurnQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_SummarizeGroup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GroupSummaryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).SummarizeGroup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_SummarizeGroup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).SummarizeGroup(ctx, req.(*GroupSummaryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_AskGroup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GroupQuestion)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).AskGroup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_AskGroup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).AskGroup(ctx, req.(*GroupQuestion))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_TranslateMessage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TranslationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).TranslateMessage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_TranslateMessage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).TranslateMessage(ctx, req.(*TranslationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_ListAIHistory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AIHistoryQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).ListAIHistory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_ListAIHistory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).ListAIHistory(ctx, req.(*AIHistoryQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_DeleteAIRecord_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AIRecordID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).DeleteAIRecord(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_DeleteAIRecord_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).DeleteAIRecord(ctx, req.(*AIRecordID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_ListGroupRequests_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GroupRequestQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).ListGroupRequests(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_ListGroupRequests_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).ListGroupRequests(ctx, req.(*GroupRequestQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_SetGroupRequestState_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GroupRequestChange)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).SetGroupRequestState(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_SetGroupRequestState_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).SetGroupRequestState(ctx, req.(*GroupRequestChange))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_PreviewEvent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EventSelection)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).PreviewEvent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_PreviewEvent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).PreviewEvent(ctx, req.(*EventSelection))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_ParseTimeConstraints_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TimePreference)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).ParseTimeConstraints(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_ParseTimeConstraints_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).ParseTimeConstraints(ctx, req.(*TimePreference))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_RewriteDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RewriteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).RewriteDraft(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_RewriteDraft_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).RewriteDraft(ctx, req.(*RewriteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_CheckPostPrivacy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PrivacyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).CheckPostPrivacy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_CheckPostPrivacy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).CheckPostPrivacy(ctx, req.(*PrivacyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_SummarizeComments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CommentSummaryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).SummarizeComments(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_SummarizeComments_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).SummarizeComments(ctx, req.(*CommentSummaryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_DraftSpaceGreeting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SpaceGreetingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).DraftSpaceGreeting(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_DraftSpaceGreeting_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).DraftSpaceGreeting(ctx, req.(*SpaceGreetingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_SendSpaceGreeting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SpaceGreetingConfirmation)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).SendSpaceGreeting(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_SendSpaceGreeting_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).SendSpaceGreeting(ctx, req.(*SpaceGreetingConfirmation))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Assistant_ServiceDesc is the grpc.ServiceDesc for Assistant service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -495,6 +1040,70 @@ var Assistant_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelCompletion",
 			Handler:    _Assistant_CancelCompletion_Handler,
+		},
+		{
+			MethodName: "StartAssistantThread",
+			Handler:    _Assistant_StartAssistantThread_Handler,
+		},
+		{
+			MethodName: "GetTurnMemories",
+			Handler:    _Assistant_GetTurnMemories_Handler,
+		},
+		{
+			MethodName: "SummarizeGroup",
+			Handler:    _Assistant_SummarizeGroup_Handler,
+		},
+		{
+			MethodName: "AskGroup",
+			Handler:    _Assistant_AskGroup_Handler,
+		},
+		{
+			MethodName: "TranslateMessage",
+			Handler:    _Assistant_TranslateMessage_Handler,
+		},
+		{
+			MethodName: "ListAIHistory",
+			Handler:    _Assistant_ListAIHistory_Handler,
+		},
+		{
+			MethodName: "DeleteAIRecord",
+			Handler:    _Assistant_DeleteAIRecord_Handler,
+		},
+		{
+			MethodName: "ListGroupRequests",
+			Handler:    _Assistant_ListGroupRequests_Handler,
+		},
+		{
+			MethodName: "SetGroupRequestState",
+			Handler:    _Assistant_SetGroupRequestState_Handler,
+		},
+		{
+			MethodName: "PreviewEvent",
+			Handler:    _Assistant_PreviewEvent_Handler,
+		},
+		{
+			MethodName: "ParseTimeConstraints",
+			Handler:    _Assistant_ParseTimeConstraints_Handler,
+		},
+		{
+			MethodName: "RewriteDraft",
+			Handler:    _Assistant_RewriteDraft_Handler,
+		},
+		{
+			MethodName: "CheckPostPrivacy",
+			Handler:    _Assistant_CheckPostPrivacy_Handler,
+		},
+		{
+			MethodName: "SummarizeComments",
+			Handler:    _Assistant_SummarizeComments_Handler,
+		},
+		{
+			MethodName: "DraftSpaceGreeting",
+			Handler:    _Assistant_DraftSpaceGreeting_Handler,
+		},
+		{
+			MethodName: "SendSpaceGreeting",
+			Handler:    _Assistant_SendSpaceGreeting_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -23,6 +23,7 @@ const (
 	Friend_GetContact_FullMethodName        = "/qingshu.friend.Friend/GetContact"
 	Friend_ListContacts_FullMethodName      = "/qingshu.friend.Friend/ListContacts"
 	Friend_SendGreeting_FullMethodName      = "/qingshu.friend.Friend/SendGreeting"
+	Friend_CheckGreeting_FullMethodName     = "/qingshu.friend.Friend/CheckGreeting"
 	Friend_DecideGreeting_FullMethodName    = "/qingshu.friend.Friend/DecideGreeting"
 	Friend_ApplyFriend_FullMethodName       = "/qingshu.friend.Friend/ApplyFriend"
 	Friend_DecideFriend_FullMethodName      = "/qingshu.friend.Friend/DecideFriend"
@@ -46,6 +47,7 @@ type FriendClient interface {
 	GetContact(ctx context.Context, in *proto.UserID, opts ...grpc.CallOption) (*Contact, error)
 	ListContacts(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*Contacts, error)
 	SendGreeting(ctx context.Context, in *ContactRequest, opts ...grpc.CallOption) (*Contact, error)
+	CheckGreeting(ctx context.Context, in *proto.UserID, opts ...grpc.CallOption) (*GreetingCheck, error)
 	DecideGreeting(ctx context.Context, in *Decision, opts ...grpc.CallOption) (*Contact, error)
 	ApplyFriend(ctx context.Context, in *ContactRequest, opts ...grpc.CallOption) (*Contact, error)
 	DecideFriend(ctx context.Context, in *Decision, opts ...grpc.CallOption) (*Contact, error)
@@ -94,6 +96,16 @@ func (c *friendClient) SendGreeting(ctx context.Context, in *ContactRequest, opt
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Contact)
 	err := c.cc.Invoke(ctx, Friend_SendGreeting_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *friendClient) CheckGreeting(ctx context.Context, in *proto.UserID, opts ...grpc.CallOption) (*GreetingCheck, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GreetingCheck)
+	err := c.cc.Invoke(ctx, Friend_CheckGreeting_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -247,6 +259,7 @@ type FriendServer interface {
 	GetContact(context.Context, *proto.UserID) (*Contact, error)
 	ListContacts(context.Context, *proto.Empty) (*Contacts, error)
 	SendGreeting(context.Context, *ContactRequest) (*Contact, error)
+	CheckGreeting(context.Context, *proto.UserID) (*GreetingCheck, error)
 	DecideGreeting(context.Context, *Decision) (*Contact, error)
 	ApplyFriend(context.Context, *ContactRequest) (*Contact, error)
 	DecideFriend(context.Context, *Decision) (*Contact, error)
@@ -279,6 +292,9 @@ func (UnimplementedFriendServer) ListContacts(context.Context, *proto.Empty) (*C
 }
 func (UnimplementedFriendServer) SendGreeting(context.Context, *ContactRequest) (*Contact, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SendGreeting not implemented")
+}
+func (UnimplementedFriendServer) CheckGreeting(context.Context, *proto.UserID) (*GreetingCheck, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CheckGreeting not implemented")
 }
 func (UnimplementedFriendServer) DecideGreeting(context.Context, *Decision) (*Contact, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DecideGreeting not implemented")
@@ -393,6 +409,24 @@ func _Friend_SendGreeting_Handler(srv interface{}, ctx context.Context, dec func
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(FriendServer).SendGreeting(ctx, req.(*ContactRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Friend_CheckGreeting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.UserID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FriendServer).CheckGreeting(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Friend_CheckGreeting_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FriendServer).CheckGreeting(ctx, req.(*proto.UserID))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -667,6 +701,10 @@ var Friend_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SendGreeting",
 			Handler:    _Friend_SendGreeting_Handler,
+		},
+		{
+			MethodName: "CheckGreeting",
+			Handler:    _Friend_CheckGreeting_Handler,
 		},
 		{
 			MethodName: "DecideGreeting",

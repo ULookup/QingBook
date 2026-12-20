@@ -1,6 +1,6 @@
 # 生活空间、活动日程和 AI 服务端接口
 
-[网关契约](server.md) · [按服务查看 Protobuf](protobuf.md) · [部署和旧库升级](operations.md)
+[客户端网关接口参考](gateway-api.md) · [账号、消息与同步](server.md) · [按服务查看 Protobuf](protobuf.md) · [部署和旧库升级](operations.md)
 
 本页的业务命令都需要登录，沿用 `POST /api/command` 和 `GET /ws`。示例中的 `command_api`、`token`、`scope` 来自 [README 的 Bash 示例](../README.md#发送第一条消息)。管理操作走独立端口。只使用生活空间、日程或记忆管理时可以不配置模型。
 
@@ -8,7 +8,7 @@
 
 - 业务参数放在 `payload`。`operation_id` 由调用方生成，重试复用原编号和完整参数，新的业务意图换新编号。每次传输用新的 `request_id`。编辑和删除以最近读取的版本为准，`VERSION_CONFLICT` 时重新读取后再决定操作。
 - 时间为 Unix 毫秒，时区使用 IANA 名称，示例选用 `Asia/Shanghai`。网关按 Protobuf JSON 输出 64 位整数的十进制字符串，管理接口使用普通 JSON 数值。
-- 分页第一次省略 `cursor`，后续原样回传 `next` 并保留过滤条件。`limit` 默认 50，最多 100。因权限过滤返回空页时，仍以 `next` 为空作为结束条件。在线提示仅用于触发刷新，离线时可从各自的查询接口恢复。
+- 分页第一次省略 `cursor`，后续原样回传 `next` 并保留过滤条件。`limit` 默认 50，最多 100。`ListAIHistory` 默认和上限均为 20 条。因权限过滤返回空页时，仍以 `next` 为空作为结束条件。在线提示仅用于触发刷新，离线时可从各自的查询接口恢复。
 - 日程、评论、帖子、长期记忆和工具预览都由服务端决定访问范围。禁止从客户端指定调用者、模型密钥、推理地址、工具结果或内部 RPC。
 
 ## 生活空间
@@ -99,10 +99,11 @@ fi
 - 撤回消息仅撤回卡片，取消活动须显式操作。已结束或取消的活动无法加入。退群或被移除后，读取与提醒立即按新身份过滤，投影任务清理旧身份的未来参与。重新入群须再次加入。群解散会取消未结束活动。
 - 提醒只进入站内通知中心，离线后仍可查。已发出的旧通知保留，打开时查询最新状态。提醒时间已过而日程尚未结束时会在下次轮询处理。权限服务异常时延后处理，过期安排跳过。
 
-
 ## 启用外部模型
 
-本阶段实现一种 `openai-compatible` 适配器，向**完整 HTTPS 地址**发送非流式 Chat Completions 请求。供应商需接受 Bearer 密钥、`model`、`messages`、`max_tokens`，返回单个 `choices[].message`。使用工具时还需兼容 `tools`、`tool_calls` 和 `role=tool`。不支持工具的模型可设 `tool_rounds=0`。不会自动改用其他供应商。
+使用 DeepSeek Flash 时，在配置中心填写 `model=deepseek-flash` 和 `endpoint=https://api.deepseek.com/chat/completions`。助手为该模型关闭深度思考，避免多轮工具调用依赖推理过程。密钥仅从管理端提交。
+
+助手使用 `openai-compatible` 适配器，向**完整 HTTPS 地址**发送非流式 Chat Completions 请求。供应商需接受 Bearer 密钥、`model`、`messages`、`max_tokens`，返回单个 `choices[].message`。使用工具时还需兼容 `tools`、`tool_calls` 和 `role=tool`。不支持工具的模型可设 `tool_rounds=0`。不会自动改用其他供应商。
 
 配置中心负责模型名、API 地址、供应商凭据和上下文参数。管理接口只在提供完整的启动凭据后注册。Assistant 每次请求读一个配置版本，不把供应商凭据下发到网关。模型默认关闭，配置变更无需重启。单次配置读取最多等待 1.5 秒，失败时不复用过期配置。发布只校验配置和版本，连通性需用合成问题验证。
 
@@ -128,8 +129,8 @@ ai_admin() {
 }
 snapshot=$(ai_admin)
 jq . <<<"$snapshot"
-read -rp '完整 HTTPS 地址（含 /v1/chat/completions 等路径） ' endpoint
-read -rp '模型名 ' model
+endpoint=https://api.deepseek.com/chat/completions
+model=deepseek-flash
 read -rsp '供应商 API 密钥 ' model_key
 printf '\n'
 printf '%s\n' "$model_key" |
@@ -163,32 +164,38 @@ ai_admin | jq -c '{expected_version:.version,settings:{enabled:false}}' |
 | `max_output_tokens` | 1024 | 16～8192，群补全还会限制在 128 以内 |
 | `context_bytes` | 24576 | 4096～131072，每轮模型请求 JSON 实际字节上限，包含转义、工具定义和工具结果 |
 | `recent_turns` | 12 | 0～50，最近完整问答轮数，0 关闭历史拼接 |
-| `history_hours` | 24 | 1～720，写入时确定每轮到期时间。调小后即时收窄取用窗口，不追溯延长原有记录的有效期 |
+| `history_hours` | 24 | 1～720，仅限制个人助手拼接最近问答的时间窗。历史长期保存，可由本人清空 |
 | `memory_limit` | 6 | 0～20，单次最多取用的长期记忆条数，0 关闭召回 |
 | `group_minutes`、`group_messages` | 30、20 | 1～1440 分钟、1～100 条。仅在两者和字节预算允许的范围内选取 |
 | `tool_rounds` | 3 | 0～5，工具调用轮数，另有每轮 4 次、合计 8 次的上限 |
-| `requests_per_minute` | 30 | 1～600，每账号、每分钟，个人助手和群补全分开计数，副本共享 |
+| `requests_per_minute` | 30 | 1～600，每账号、每分钟，个人助手与新增推理共用，群补全单独计数，副本共享 |
 
 启用前确认供应商对数据处理和留存的约定，并向用户说明哪些内容会外发。青书只向指定地址发送所选上下文。关闭推理、删除记忆或撤回消息会限制后续使用和在途结果，不能删除供应商已经接收的副本。
 
-
 ## 助手上下文和记忆
+
+[群聊分析与历史](gateway-api.md#群聊分析与历史) · [活动草稿与约时间](gateway-api.md#活动草稿与约时间) · [表达与生活空间](gateway-api.md#表达与生活空间)
 
 | 操作 | 参数和行为 |
 | --- | --- |
-| `AskAssistant` | `thread_id, operation_id, text`，可加 `time_zone, use_memory, allow_calendar_read`。问题最长 4096 字符。默认时区 `Asia/Shanghai`，两项授权默认均为假。返回问答、到期时间、用过的工具名及可选的待确认 `action`。 |
-| `ListAssistantThreads`、`GetAssistantHistory` | 使用 `cursor, limit`，后者还需 `thread_id`。按最近更新时间或轮次时间倒序，仅读取本人未过期的数据。 |
+| `StartAssistantThread` | 传 `{}`，返回新的 `thread_id`。首问成功才出现在历史中。新对话默认不读取旧会话、记忆和日历。 |
+| `GetTurnMemories` | 传 `thread_id, operation_id`，只显示本轮实际提供且仍有效的记忆和版本。重答参数见[对话与记忆](gateway-api.md#对话与记忆)。 |
+| `AskAssistant` | `thread_id, operation_id, text`，可加 `time_zone, use_memory, allow_calendar_read`。重答可用 `reanswer_of` 复用原问题或修改 `text`。问题最长 4096 字符。默认时区 `Asia/Shanghai`，两项授权默认均为假。返回问答、生成时间、用过的工具名及可选的待确认 `action`。 |
+| `ListAssistantThreads`、`GetAssistantHistory` | 使用 `cursor, limit`，后者还需 `thread_id`。按最近更新时间或轮次时间倒序，仅返回本人已完成的长期历史。 |
 | `ClearAssistantHistory` | `thread_id, operation_id`。清除本线程历史和未完成的草稿，使在途生成失效。正在提交确认时返回 `AI_BUSY`。已创建日程、已保存记忆和已确认操作的结果编号保留。 |
 | `SaveMemory` | `operation_id, text, pinned`，更新再传 `memory_id, expected_version`。每人最多 200 条，每条最多 512 字符，相同文本去重。 |
 | `ListMemories`、`DeleteMemory` | 查询传空对象。删除传 `operation_id, memory_id, expected_version`。记忆管理、历史查询和已确认操作核对不依赖外部模型。 |
 
 ```bash
 command_api SaveMemory '{"operation_id":"mem-1","text":"我喜欢步行出游","pinned":true}' | jq .payload
-command_api AskAssistant '{"thread_id":"outing","operation_id":"ask-1","text":"推荐一个周末出行计划","use_memory":true}' | jq .payload
-command_api GetAssistantHistory '{"thread_id":"outing","limit":10}' | jq .payload
+thread=$(command_api StartAssistantThread '{}' | jq -er .payload.thread_id)
+question=$(jq -nc --arg id "$thread" --arg op "$(openssl rand -hex 16)" \
+  '{thread_id:$id,operation_id:$op,text:"推荐一个周末出行计划",use_memory:true}')
+command_api AskAssistant "$question" | jq .payload
+command_api GetAssistantHistory "$(jq -c '{thread_id,limit:10}' <<<"$question")" | jq .payload
 ```
 
-**短期上下文**按用户与 `thread_id` 绑定。不同端可以延续同一对话。同一线程同一时刻只允许一个新问题，操作编号在账号内唯一。保留期内原样重试可读取原轮次，过期或清空后请使用新编号。构造模型请求时优先保留系统指令、当次问题、完整工具交换及紧邻的上一轮，再填充匹配记忆和更早的完整轮次。当前输入本身超限则返回 `CONTEXT_TOO_LARGE`。
+**短期上下文**按用户与 `thread_id` 绑定。不同端可以延续同一对话。同一线程同一时刻只允许一个新问题，操作编号在账号内唯一。原样重试可读取原轮次，清空后发新问题请使用新编号。构造模型请求时优先保留系统指令、当次问题、完整工具交换及紧邻的上一轮，再填充匹配记忆和更早的完整轮次。当前输入本身超限则返回 `CONTEXT_TOO_LARGE`。
 
 **长期记忆**仅来自本人显式写入和本人确认过的记忆提议。传 `use_memory=true` 才会召回。服务端按置顶、中文相邻双字和其他语言的词项匹配在本地排序，无需外部向量服务。记忆修改或删除后，旧版本关联的轮次不再作为推理背景。未授权读取日历时也会过滤曾获日历读取授权的轮次。删除一条记忆不改写历史问答，必要时可另行清空对应线程。
 
@@ -210,16 +217,40 @@ command_api GetAssistantHistory '{"thread_id":"outing","limit":10}' | jq .payloa
 
 ## 群输入补全
 
-群补全独立于个人助手。群设置和个人授权默认关闭，所有操作均需当前群身份。
+群设置只有“AI授权”一个开关，默认关闭。群主或管理员开启后，全体成员和之后入群的成员都可直接使用群内 AI 功能。关闭后丢弃在途建议，原消息、已提交的业务结果和本人仍有权查看的历史保留。
 
 | 操作 | 参数和行为 |
 | --- | --- |
-| `GetGroupAI` | `conversation_id, membership_epoch`。返回 `group_enabled, group_version, personal_enabled, personal_version`。`GetGroup` 的 `ai` 也包含本人视图。 |
-| `SetGroupAI` | 群主在当前群身份上提交 `operation_id, enabled, expected_version`，版本填 `group_version`。群关闭再开启需成员重新同意。 |
-| `SetMyGroupAI` | 当前群身份加 `operation_id, enabled, expected_version`，版本填 `personal_version`。启用时另带当前 `group_version`。离群后重新加入不会继承授权。 |
-| `CompleteGroup` | 当前群身份加 `text, draft_version`。草稿最长 1024 字符。响应为建议文字及原群、成员、草稿和两项开关版本。 |
+| `GetGroupAI` | `conversation_id, membership_epoch`。返回 `group_enabled, group_version, can_manage, usage_notice`。`GetGroup` 的 `ai` 也包含本人视图。 |
+| `SetGroupAI` | 群主或管理员提交群身份和 `operation_id, enabled, expected_version`，版本填 `group_version`。 |
+| `SetMyGroupAI` | 仅兼容旧客户端。个人字段镜像群开关和版本，接口不能改变授权，新客户端无需调用。 |
+| `CompleteGroup` | 当前群身份加 `text, draft_version`。草稿最长 1024 字符。响应为建议文字及原群、成员、草稿和群授权版本。 |
 | `CancelCompletion` | `draft_version`。传当前版本或更高版本，继续输入、切换会话、放弃草稿时可主动取消。 |
 
-`draft_version` 从正数开始，在同一登录会话内跨群严格递增。服务端只存版本、取消标识、账号会话及时间，不存草稿或候选文字。外发输入包括当前草稿和当前群允许读取的近期文本。过滤已撤回、本人已删除、附件和活动卡片，不带发送者字段、引用预览、其他会话、任何工具或私人记忆。文字自身可能含用户主动输入的姓名等信息。
+`draft_version` 从正数开始，在同一登录会话内跨群、补全、改写、发帖隐私检查和招呼草稿严格递增。服务端只存版本、取消标识、账号会话及时间，不存草稿或候选文字。外发输入包括当前草稿和当前群允许读取的近期文本。过滤已撤回、本人已删除、附件和活动卡片，不带发送者字段、引用预览、其他会话、任何工具或私人记忆。文字自身可能含用户主动输入的姓名等信息。
 
 补全草稿版本和取消状态按登录范围的摘要隔离，业务表不保存原始会话编号。发送给模型前、等待期间和返回前均会复查会话、配置、草稿版本、授权及引用消息可见性，失效时取消并丢弃。候选文字不会写入群消息。采纳前仍应比对当前会话及草稿版本，只有本人决定发送后才调用 `SendMessage`。
+
+### 在体验群里验证授权和回看
+
+用 [README](../README.md#发送第一条消息) 创建的体验群和测试账号执行。开启前先阅读 `usage_notice`。以下操作由群主或管理员执行一次，后续问答可换用其他成员自己的登录凭据和入群身份。仅在已启用模型的测试环境提交合成文字。
+
+```bash
+policy=$(command_api GetGroupAI "$scope" | jq -ec .payload)
+jq '{can_manage, group_enabled, usage_notice}' <<<"$policy"
+```
+
+确认开启后，沿用刚才读取的版本。问答请求重试复用 `ask_group`，只回看时直接调用 `ListAIHistory`。
+
+```bash
+enable=$(jq -c --argjson ai "$policy" --arg op "$(openssl rand -hex 16)" \
+  '. + {enabled:true,expected_version:$ai.group_version,operation_id:$op}' <<<"$scope")
+command_api SetGroupAI "$enable" | jq .payload
+info=$(jq -c --arg cid "$(openssl rand -hex 16)" \
+  '. + {client_msg_id:$cid,text:"本周球赛报名周五 18:00 截止。"}' <<<"$scope")
+command_api SendMessage "$info" | jq .payload
+ask_group=$(jq -c --arg op "$(openssl rand -hex 16)" \
+  '. + {operation_id:$op,question:"球赛报名什么时候截止？"}' <<<"$scope")
+command_api AskGroup "$ask_group" | jq '.payload | {record_id,answer,points,sources}'
+command_api ListAIHistory "$scope" | jq .payload
+```

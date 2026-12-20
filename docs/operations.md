@@ -18,8 +18,8 @@
 | `conversation` | 个人变更、设置、隐藏和会话投影，概览读取所属域最新状态 |
 | `receipt` | 账号在每次成员身份下的实际阅读区间、阅读版本和名单快照 |
 | `space` | 帖子与私有图片、互动、通知、举报和审核。依赖 Auth、Friend、Calendar 及私有对象存储 |
-| `calendar` | 个人日程、活动状态、群卡发布和参与关系。依赖 Group 和 Message，进程内重试待发布卡片 |
-| `assistant` | 助手会话、记忆、草稿版本及确认记录。通过 ConfigCenter 读取外部模型配置，依赖 Auth、Group、Message、Calendar 的受限 RPC |
+| `calendar` | 个人日程、活动、预览、征集与投票。依赖 Auth、Group 和 Message，进程内重试待发布卡片 |
+| `assistant` | 助手会话、记忆来源、个人 AI 历史、待回应和草稿版本。通过 ConfigCenter 读取外部模型配置，依赖 Auth、Group、Message、Calendar、Space、Friend 的受限 RPC |
 | `config-center` | 模型配置加密快照和变更审计。私有管理接口发布，只有 Assistant 有内部读取权限 |
 | `push` | 消费 `qs-push`，按当前成员展开候选人，合并会话上界后只发布在线提示 |
 | `recommendation` | 独立推荐库、排序、偏好和分页快照。仅 Space 调用，消费空间推荐主题 |
@@ -172,6 +172,10 @@ kubectl -n qingshu get endpointslice -l kubernetes.io/service-name=gateway
 
 Istio 只将 `POST /api/command` 与 `GET /ws` 引至 Gateway。应用采用严格 mTLS，内部 RPC 由调用方服务账号和方法白名单约束。每个 gRPC 域使用 Kubernetes 服务名，服务网格按请求负载分配，不自动重试写命令。`mesh.enabled=false` 会取消这些网格资源，不能把明文内部 gRPC 暴露给非受信方。
 
+**AI 功能升级。** 服务启动按各域的 `Models` 创建缺失表。关闭 `QS_AUTO_MIGRATE` 的环境应先按[助手](../internal/services/assistant/models.go)、[日历](../internal/services/calendar/models.go)、[空间](../internal/services/space/models.go)的定义完成建表。新增 `assistant_turn_memories`、`assistant_ai_results`、`assistant_requests`、`expression_drafts`、`calendar_plans`、`calendar_polls`、`calendar_poll_voters`、`space_ai_policies`。同步部署 [RPC 白名单](../deploy/chart/values.yaml)。先更新认证、存储、会话、群、好友、空间、消息和日历服务，再更新助手及网关。滚动升级时，先排空旧版助手，防止旧清理任务删除过期问答。
+
+群授权沿用群级策略，旧个人记录不再参与判权。升级后原本已开启群开关的群向全员生效，发布前应向群成员说明变化。原库中仍存在的已完成问答继续保留，升级前已清理的问答无法恢复。历史正文和个人数据需要纳入相应域的访问控制和备份范围。关闭外部推理不会清空历史。
+
 **模型与审核的管理通道。** 开发模式使用回环地址，`make run` 两项共用 `9090`，Compose 分别为 `19091` 和 `19092`。集群中保持管理端口私有，具备相应操作权限的管理员可临时使用 `kubectl -n qingshu port-forward deployment/config-center 19091:9090` 或 `kubectl -n qingshu port-forward deployment/space 19092:9090`。接口另验相应令牌。禁止将管理路径加入公网路由。需要限制外连时，只给 Assistant 放行经审批的供应商 HTTPS 出口及必要的 DNS，按集群出口策略配置。详见[配置与审核示例](modules.md)。
 
 **灰度与回退。** 在 `mesh.enabled=true` 时配置 `canary.enabled=true`、`canary.tag` 和 `canary.weight`（0～100）后，第 2 版 Friend 独立部署并复用兼容的数据格式。先低权重比较 v1、v2 的错误比率、在途请求与时延。异常时先将权重调回 0，再停用灰度。其他角色可分别滚动升级。缩容或重启 Gateway 时，进程先撤销就绪状态，再分批请求终端重连。排查时核对已提交编号与补拉游标，旧 WebSocket 不会自动迁移到新 Pod。
@@ -219,7 +223,7 @@ make trace
 | 重连、阅读或旧记录异常 | 对比 `gateway_PullTimeline`、`gateway_GetHistory`、`gateway_GetReaders`、`view_rejected`、`readers_changed`、`archive_read_failure`、`cache_origin` 和 `cache_failure` |
 | 群操作审计缺失 | 检查 `qs_events_total` 中的 `group_audit_failure`、群库表结构和写权限。拒绝记录独立写入，数据库故障或超时等结果未明的命令需按原编号核对 |
 | 通知或提醒延迟 | 检查 `reminders_due`、`reminder_age_seconds`、`reminder_deferred`、`card_retry_pending`，以及 Calendar 发布积压和 Space 投影消费组进度 |
-| 助手超时或无补全 | 检查 `AskAssistant`、`CompleteGroup` 的返回码，`ai_inflight`、`model_api` 时延、`model_config_read_failure`、`model_throttled`、`ai_discarded` 和 `ai_context_trimmed`。区分用户撤权、配置版本变化、供应商异常和本地并发上限 |
+| 助手超时或无补全 | 按具体命令检查返回码，`ai_inflight`、`model_api` 时延、`model_config_read_failure`、`model_throttled`、`ai_discarded` 和 `ai_context_trimmed`。区分用户撤权、配置版本变化、供应商异常和本地并发上限 |
 | 控制器未调整副本 | 检查 Metrics Server、HPA conditions、Pod 就绪、KEDA ScaledObject、分区数、消费组已提交位置和自定义指标的采集时间 |
 
 `qs_kafka_fetch_lag` 反映最近一批拉取末尾和分区上界的间距。要判断停滞消费者，另查 broker 的已提交消费组积压。`commit_to_hint` 从业务事件时间戳计至网关发出提示，包含提交尾段和机器时钟误差。服务端无法独立判定用户看到正文的时间或设备本地落盘时间。日志、指标标签与追踪不得包含草稿、消息正文、令牌或用户标识，单次排查使用 `trace_id`。
@@ -244,5 +248,5 @@ kubectl -n qingshu describe scaledobject push
 2. Kafka 异常时检查可用空间、最老未发布事件与租约。恢复 broker 后验证发布积压和四组消费延迟能下降。不要在状态未知时手动清空 Outbox、重置进度或跳过格式异常的事件。
 3. NATS 恢复后网关重新订阅并发送 `sync.required`，从账号变化和会话头补缺。Push 与网关分别重连，发布连接断开时对本批合并提示限时重试，截止到最新事件发生后约 2 秒。过期批次不继续等待，降级量见 `hint_degraded`。读缓存不参与服务寻址。认证 Redis 故障依照[认证恢复规则](#认证与读缓存)处理。归档不可用时先保留旧游标，单独核实桶权限、对象校验值和分段索引。
 4. 定期备份各域数据库并保护二进制日志，给对象存储配置版本保护。异地恢复时在隔离环境校验会话头、幂等键、时间线、归档段、撤回标记、本人删除、账号与成员权限。对齐恢复点后再开放读写，随后恢复发布、消费、投影和在线提示。
-5. 数据库、归档对象、事件保留与个人变更流须统一制定保留和清理策略。IM 服务保留历史与命令去重记录。助手短期记录按各轮有效期清理，已确认操作仅保留结果索引等去重信息，长期记忆支持主动删除。上线前必须演练恢复，另行确定备份周期、跨节点复制级别、可接受数据损失和恢复耗时。
+5. 数据库、归档对象、事件保留与个人变更流须统一制定保留和清理策略。IM 服务保留历史与命令去重记录。助手问答、群摘要、群问答、译文和评论摘要长期保留，支持本人清空线程或删除单项记录。过期草稿按有效期清理，已确认操作保留结果索引等去重信息，长期记忆支持主动删除。上线前必须演练恢复，另行确定备份周期、跨节点复制级别、可接受数据损失和恢复耗时。
 6. 模型配置库与主密钥分开备份，恢复旧快照时先隔离模型出口，核对启用状态、供应商和密钥版本。更换数据加密主密钥前先停用推理并清除当前配置，统一更新全部配置中心副本后重新发布 API 密钥。普通供应商密钥轮换只需管理接口发布新版本。

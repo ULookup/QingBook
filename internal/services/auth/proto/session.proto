@@ -38,6 +38,10 @@ message Session {
 
 message Sessions { repeated Session sessions = 1; }
 
+// Internal. Confirms a draft's originating login without sharing a session
+// identifier or the account's device list with another service.
+message DraftOrigin { string scope = 1; string digest = 2; }
+
 // Input order is preserved. Invalid, expired or revoked tokens have an
 // empty Session in the corresponding result slot. Backend failures abort.
 message SessionTokens { repeated string access_tokens = 1; }

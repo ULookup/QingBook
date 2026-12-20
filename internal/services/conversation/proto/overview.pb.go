@@ -192,6 +192,67 @@ func (x *Overview) GetNext() string {
 	return ""
 }
 
+// Private, read-only slice of the same unread set used by SyncOverview.
+type GroupUnread struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Unread        int64                  `protobuf:"varint,1,opt,name=unread,proto3" json:"unread,omitempty"`
+	MessageIds    []string               `protobuf:"bytes,2,rep,name=message_ids,json=messageIds,proto3" json:"message_ids,omitempty"`
+	Since         int64                  `protobuf:"varint,3,opt,name=since,proto3" json:"since,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GroupUnread) Reset() {
+	*x = GroupUnread{}
+	mi := &file_services_conversation_proto_overview_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GroupUnread) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GroupUnread) ProtoMessage() {}
+
+func (x *GroupUnread) ProtoReflect() protoreflect.Message {
+	mi := &file_services_conversation_proto_overview_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GroupUnread.ProtoReflect.Descriptor instead.
+func (*GroupUnread) Descriptor() ([]byte, []int) {
+	return file_services_conversation_proto_overview_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GroupUnread) GetUnread() int64 {
+	if x != nil {
+		return x.Unread
+	}
+	return 0
+}
+
+func (x *GroupUnread) GetMessageIds() []string {
+	if x != nil {
+		return x.MessageIds
+	}
+	return nil
+}
+
+func (x *GroupUnread) GetSince() int64 {
+	if x != nil {
+		return x.Since
+	}
+	return 0
+}
+
 var File_services_conversation_proto_overview_proto protoreflect.FileDescriptor
 
 const file_services_conversation_proto_overview_proto_rawDesc = "" +
@@ -210,7 +271,12 @@ const file_services_conversation_proto_overview_proto_rawDesc = "" +
 	"\bOverview\x12\x1a\n" +
 	"\brevision\x18\x01 \x01(\x03R\brevision\x12H\n" +
 	"\rconversations\x18\x02 \x03(\v2\".qingshu.conversation.OverviewItemR\rconversations\x12\x12\n" +
-	"\x04next\x18\x03 \x01(\tR\x04nextB>Z<qingbook/internal/services/conversation/proto;conversationpbb\x06proto3"
+	"\x04next\x18\x03 \x01(\tR\x04next\"\\\n" +
+	"\vGroupUnread\x12\x16\n" +
+	"\x06unread\x18\x01 \x01(\x03R\x06unread\x12\x1f\n" +
+	"\vmessage_ids\x18\x02 \x03(\tR\n" +
+	"messageIds\x12\x14\n" +
+	"\x05since\x18\x03 \x01(\x03R\x05sinceB>Z<qingbook/internal/services/conversation/proto;conversationpbb\x06proto3"
 
 var (
 	file_services_conversation_proto_overview_proto_rawDescOnce sync.Once
@@ -224,18 +290,19 @@ func file_services_conversation_proto_overview_proto_rawDescGZIP() []byte {
 	return file_services_conversation_proto_overview_proto_rawDescData
 }
 
-var file_services_conversation_proto_overview_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_services_conversation_proto_overview_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_services_conversation_proto_overview_proto_goTypes = []any{
 	(*OverviewItem)(nil), // 0: qingshu.conversation.OverviewItem
 	(*Overview)(nil),     // 1: qingshu.conversation.Overview
-	(*proto.Grant)(nil),  // 2: qingshu.common.Grant
-	(*proto1.Head)(nil),  // 3: qingshu.message_store.Head
-	(*proto2.Item)(nil),  // 4: qingshu.message.Item
+	(*GroupUnread)(nil),  // 2: qingshu.conversation.GroupUnread
+	(*proto.Grant)(nil),  // 3: qingshu.common.Grant
+	(*proto1.Head)(nil),  // 4: qingshu.message_store.Head
+	(*proto2.Item)(nil),  // 5: qingshu.message.Item
 }
 var file_services_conversation_proto_overview_proto_depIdxs = []int32{
-	2, // 0: qingshu.conversation.OverviewItem.grant:type_name -> qingshu.common.Grant
-	3, // 1: qingshu.conversation.OverviewItem.head:type_name -> qingshu.message_store.Head
-	4, // 2: qingshu.conversation.OverviewItem.last:type_name -> qingshu.message.Item
+	3, // 0: qingshu.conversation.OverviewItem.grant:type_name -> qingshu.common.Grant
+	4, // 1: qingshu.conversation.OverviewItem.head:type_name -> qingshu.message_store.Head
+	5, // 2: qingshu.conversation.OverviewItem.last:type_name -> qingshu.message.Item
 	0, // 3: qingshu.conversation.Overview.conversations:type_name -> qingshu.conversation.OverviewItem
 	4, // [4:4] is the sub-list for method output_type
 	4, // [4:4] is the sub-list for method input_type
@@ -255,7 +322,7 @@ func file_services_conversation_proto_overview_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_services_conversation_proto_overview_proto_rawDesc), len(file_services_conversation_proto_overview_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

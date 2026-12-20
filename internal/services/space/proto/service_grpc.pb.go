@@ -21,6 +21,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	Space_GetSpaceAI_FullMethodName                   = "/qingshu.space.Space/GetSpaceAI"
+	Space_SetSpaceAI_FullMethodName                   = "/qingshu.space.Space/SetSpaceAI"
+	Space_GetSpaceAISources_FullMethodName            = "/qingshu.space.Space/GetSpaceAISources"
 	Space_CreatePost_FullMethodName                   = "/qingshu.space.Space/CreatePost"
 	Space_UpdatePost_FullMethodName                   = "/qingshu.space.Space/UpdatePost"
 	Space_DeletePost_FullMethodName                   = "/qingshu.space.Space/DeletePost"
@@ -48,6 +51,9 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type SpaceClient interface {
+	GetSpaceAI(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*SpaceAI, error)
+	SetSpaceAI(ctx context.Context, in *SpaceAISetting, opts ...grpc.CallOption) (*SpaceAI, error)
+	GetSpaceAISources(ctx context.Context, in *SpaceAIQuery, opts ...grpc.CallOption) (*SpaceAISources, error)
 	CreatePost(ctx context.Context, in *PostWrite, opts ...grpc.CallOption) (*Post, error)
 	UpdatePost(ctx context.Context, in *PostWrite, opts ...grpc.CallOption) (*Post, error)
 	DeletePost(ctx context.Context, in *PostDelete, opts ...grpc.CallOption) (*proto.Empty, error)
@@ -77,6 +83,36 @@ type spaceClient struct {
 
 func NewSpaceClient(cc grpc.ClientConnInterface) SpaceClient {
 	return &spaceClient{cc}
+}
+
+func (c *spaceClient) GetSpaceAI(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*SpaceAI, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SpaceAI)
+	err := c.cc.Invoke(ctx, Space_GetSpaceAI_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) SetSpaceAI(ctx context.Context, in *SpaceAISetting, opts ...grpc.CallOption) (*SpaceAI, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SpaceAI)
+	err := c.cc.Invoke(ctx, Space_SetSpaceAI_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) GetSpaceAISources(ctx context.Context, in *SpaceAIQuery, opts ...grpc.CallOption) (*SpaceAISources, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SpaceAISources)
+	err := c.cc.Invoke(ctx, Space_GetSpaceAISources_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *spaceClient) CreatePost(ctx context.Context, in *PostWrite, opts ...grpc.CallOption) (*Post, error) {
@@ -293,6 +329,9 @@ func (c *spaceClient) ListMyReports(ctx context.Context, in *proto.Cursor, opts 
 // All implementations must embed UnimplementedSpaceServer
 // for forward compatibility.
 type SpaceServer interface {
+	GetSpaceAI(context.Context, *proto.Empty) (*SpaceAI, error)
+	SetSpaceAI(context.Context, *SpaceAISetting) (*SpaceAI, error)
+	GetSpaceAISources(context.Context, *SpaceAIQuery) (*SpaceAISources, error)
 	CreatePost(context.Context, *PostWrite) (*Post, error)
 	UpdatePost(context.Context, *PostWrite) (*Post, error)
 	DeletePost(context.Context, *PostDelete) (*proto.Empty, error)
@@ -324,6 +363,15 @@ type SpaceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedSpaceServer struct{}
 
+func (UnimplementedSpaceServer) GetSpaceAI(context.Context, *proto.Empty) (*SpaceAI, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetSpaceAI not implemented")
+}
+func (UnimplementedSpaceServer) SetSpaceAI(context.Context, *SpaceAISetting) (*SpaceAI, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetSpaceAI not implemented")
+}
+func (UnimplementedSpaceServer) GetSpaceAISources(context.Context, *SpaceAIQuery) (*SpaceAISources, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetSpaceAISources not implemented")
+}
 func (UnimplementedSpaceServer) CreatePost(context.Context, *PostWrite) (*Post, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreatePost not implemented")
 }
@@ -406,6 +454,60 @@ func RegisterSpaceServer(s grpc.ServiceRegistrar, srv SpaceServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&Space_ServiceDesc, srv)
+}
+
+func _Space_GetSpaceAI_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).GetSpaceAI(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_GetSpaceAI_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).GetSpaceAI(ctx, req.(*proto.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_SetSpaceAI_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SpaceAISetting)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).SetSpaceAI(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_SetSpaceAI_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).SetSpaceAI(ctx, req.(*SpaceAISetting))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_GetSpaceAISources_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SpaceAIQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).GetSpaceAISources(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_GetSpaceAISources_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).GetSpaceAISources(ctx, req.(*SpaceAIQuery))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _Space_CreatePost_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -793,6 +895,18 @@ var Space_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "qingshu.space.Space",
 	HandlerType: (*SpaceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetSpaceAI",
+			Handler:    _Space_GetSpaceAI_Handler,
+		},
+		{
+			MethodName: "SetSpaceAI",
+			Handler:    _Space_SetSpaceAI_Handler,
+		},
+		{
+			MethodName: "GetSpaceAISources",
+			Handler:    _Space_GetSpaceAISources_Handler,
+		},
 		{
 			MethodName: "CreatePost",
 			Handler:    _Space_CreatePost_Handler,

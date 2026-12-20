@@ -204,6 +204,18 @@ func (g *Gateway) validate(ctx context.Context, token string, bound *authpb.Sess
 	return p.WithIdentity(ctx, id), nil
 }
 
+// Keep slow model work off the WebSocket reader so an edit, cancellation
+// or ordinary message can overtake it on the same connection.
+func modelOperation(op string) bool {
+	switch op {
+	case "AskAssistant", "CompleteGroup", "SummarizeGroup", "AskGroup", "TranslateMessage",
+		"ListGroupRequests", "PreviewEvent", "ParseTimeConstraints", "RewriteDraft",
+		"CheckPostPrivacy", "SummarizeComments", "DraftSpaceGreeting":
+		return true
+	}
+	return false
+}
+
 func (g *Gateway) dispatch(parent context.Context, cmd parsedCommand, token, origin string, bound *authpb.Session) (Response, int) {
 	e := cmd.err
 	route, ok := g.routes[cmd.Operation]
@@ -212,11 +224,10 @@ func (g *Gateway) dispatch(parent context.Context, cmd parsedCommand, token, ori
 		op = "unknown"
 	}
 	budget := g.Timeout
-	if op == "AskAssistant" {
-		budget = max(budget, 45*time.Second)
-	}
 	if op == "CompleteGroup" {
 		budget = max(budget, 12*time.Second)
+	} else if modelOperation(op) {
+		budget = max(budget, 45*time.Second)
 	}
 	ctx, cancel := context.WithTimeout(parent, budget)
 	defer cancel()

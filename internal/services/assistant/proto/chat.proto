@@ -5,14 +5,17 @@ package qingshu.assistant;
 option go_package = "qingbook/internal/services/assistant/proto;assistantpb";
 
 import "services/calendar/proto/schedule.proto";
+import "services/assistant/proto/memory.proto";
 
 message AssistantRequest {
-  string thread_id = 1;
+  string thread_id = 1; // new client ID or the ID from StartAssistantThread
   string operation_id = 2;
   string text = 3;
   string time_zone = 4;
   bool use_memory = 5; // explicit per-call recall
   bool allow_calendar_read = 6; // busy / free only
+  string reanswer_of = 7; // original operation_id in this thread. Omit text to reuse its question.
+  repeated MemoryRef excluded_memories = 8; // one request only, checked against the original turn
 }
 
 message AssistantAction {
@@ -33,12 +36,14 @@ message AssistantTurn {
   string question = 3;
   string answer = 4;
   int64 created_at = 5;
-  int64 expires_at = 6;
+  int64 expires_at = 6; // zero for persistent history
   AssistantAction action = 7;
   repeated string tools = 8;
 }
 
 message ThreadQuery { string thread_id = 1; string cursor = 2; int32 limit = 3; }
+
+message TurnQuery { string thread_id = 1; string operation_id = 2; }
 
 message AssistantHistory { repeated AssistantTurn turns = 1; string next = 2; }
 

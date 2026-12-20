@@ -469,6 +469,59 @@ func (x *GreetingPolicy) GetEnabled() bool {
 	return false
 }
 
+// Read-only eligibility check. Existing requests expose status, never text.
+type GreetingCheck struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Version       int64                  `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	Existing      *Contact               `protobuf:"bytes,2,opt,name=existing,proto3" json:"existing,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GreetingCheck) Reset() {
+	*x = GreetingCheck{}
+	mi := &file_services_friend_proto_contact_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GreetingCheck) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GreetingCheck) ProtoMessage() {}
+
+func (x *GreetingCheck) ProtoReflect() protoreflect.Message {
+	mi := &file_services_friend_proto_contact_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GreetingCheck.ProtoReflect.Descriptor instead.
+func (*GreetingCheck) Descriptor() ([]byte, []int) {
+	return file_services_friend_proto_contact_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GreetingCheck) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *GreetingCheck) GetExisting() *Contact {
+	if x != nil {
+		return x.Existing
+	}
+	return nil
+}
+
 type Report struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -480,7 +533,7 @@ type Report struct {
 
 func (x *Report) Reset() {
 	*x = Report{}
-	mi := &file_services_friend_proto_contact_proto_msgTypes[6]
+	mi := &file_services_friend_proto_contact_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -492,7 +545,7 @@ func (x *Report) String() string {
 func (*Report) ProtoMessage() {}
 
 func (x *Report) ProtoReflect() protoreflect.Message {
-	mi := &file_services_friend_proto_contact_proto_msgTypes[6]
+	mi := &file_services_friend_proto_contact_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -505,7 +558,7 @@ func (x *Report) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Report.ProtoReflect.Descriptor instead.
 func (*Report) Descriptor() ([]byte, []int) {
-	return file_services_friend_proto_contact_proto_rawDescGZIP(), []int{6}
+	return file_services_friend_proto_contact_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Report) GetUserId() string {
@@ -539,7 +592,7 @@ type Relations struct {
 
 func (x *Relations) Reset() {
 	*x = Relations{}
-	mi := &file_services_friend_proto_contact_proto_msgTypes[7]
+	mi := &file_services_friend_proto_contact_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -551,7 +604,7 @@ func (x *Relations) String() string {
 func (*Relations) ProtoMessage() {}
 
 func (x *Relations) ProtoReflect() protoreflect.Message {
-	mi := &file_services_friend_proto_contact_proto_msgTypes[7]
+	mi := &file_services_friend_proto_contact_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -564,7 +617,7 @@ func (x *Relations) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Relations.ProtoReflect.Descriptor instead.
 func (*Relations) Descriptor() ([]byte, []int) {
-	return file_services_friend_proto_contact_proto_rawDescGZIP(), []int{7}
+	return file_services_friend_proto_contact_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Relations) GetFriends() []string {
@@ -592,7 +645,7 @@ type Evidence struct {
 
 func (x *Evidence) Reset() {
 	*x = Evidence{}
-	mi := &file_services_friend_proto_contact_proto_msgTypes[8]
+	mi := &file_services_friend_proto_contact_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -604,7 +657,7 @@ func (x *Evidence) String() string {
 func (*Evidence) ProtoMessage() {}
 
 func (x *Evidence) ProtoReflect() protoreflect.Message {
-	mi := &file_services_friend_proto_contact_proto_msgTypes[8]
+	mi := &file_services_friend_proto_contact_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -617,7 +670,7 @@ func (x *Evidence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Evidence.ProtoReflect.Descriptor instead.
 func (*Evidence) Descriptor() ([]byte, []int) {
-	return file_services_friend_proto_contact_proto_rawDescGZIP(), []int{8}
+	return file_services_friend_proto_contact_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Evidence) GetReason() string {
@@ -651,7 +704,7 @@ type DirectReads struct {
 
 func (x *DirectReads) Reset() {
 	*x = DirectReads{}
-	mi := &file_services_friend_proto_contact_proto_msgTypes[9]
+	mi := &file_services_friend_proto_contact_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -663,7 +716,7 @@ func (x *DirectReads) String() string {
 func (*DirectReads) ProtoMessage() {}
 
 func (x *DirectReads) ProtoReflect() protoreflect.Message {
-	mi := &file_services_friend_proto_contact_proto_msgTypes[9]
+	mi := &file_services_friend_proto_contact_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -676,7 +729,7 @@ func (x *DirectReads) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectReads.ProtoReflect.Descriptor instead.
 func (*DirectReads) Descriptor() ([]byte, []int) {
-	return file_services_friend_proto_contact_proto_rawDescGZIP(), []int{9}
+	return file_services_friend_proto_contact_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DirectReads) GetConversationIds() []string {
@@ -727,7 +780,10 @@ const file_services_friend_proto_contact_proto_rawDesc = "" +
 	"\foperation_id\x18\x03 \x01(\tR\voperationId\x12)\n" +
 	"\x10expected_version\x18\x04 \x01(\x03R\x0fexpectedVersion\"*\n" +
 	"\x0eGreetingPolicy\x12\x18\n" +
-	"\aenabled\x18\x01 \x01(\bR\aenabled\"Z\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\"^\n" +
+	"\rGreetingCheck\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\x123\n" +
+	"\bexisting\x18\x02 \x01(\v2\x17.qingshu.friend.ContactR\bexisting\"Z\n" +
 	"\x06Report\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1f\n" +
 	"\vgreeting_id\x18\x02 \x01(\tR\n" +
@@ -757,7 +813,7 @@ func file_services_friend_proto_contact_proto_rawDescGZIP() []byte {
 	return file_services_friend_proto_contact_proto_rawDescData
 }
 
-var file_services_friend_proto_contact_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_services_friend_proto_contact_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_services_friend_proto_contact_proto_goTypes = []any{
 	(*Contact)(nil),        // 0: qingshu.friend.Contact
 	(*Contacts)(nil),       // 1: qingshu.friend.Contacts
@@ -765,18 +821,20 @@ var file_services_friend_proto_contact_proto_goTypes = []any{
 	(*Decision)(nil),       // 3: qingshu.friend.Decision
 	(*ContactAction)(nil),  // 4: qingshu.friend.ContactAction
 	(*GreetingPolicy)(nil), // 5: qingshu.friend.GreetingPolicy
-	(*Report)(nil),         // 6: qingshu.friend.Report
-	(*Relations)(nil),      // 7: qingshu.friend.Relations
-	(*Evidence)(nil),       // 8: qingshu.friend.Evidence
-	(*DirectReads)(nil),    // 9: qingshu.friend.DirectReads
+	(*GreetingCheck)(nil),  // 6: qingshu.friend.GreetingCheck
+	(*Report)(nil),         // 7: qingshu.friend.Report
+	(*Relations)(nil),      // 8: qingshu.friend.Relations
+	(*Evidence)(nil),       // 9: qingshu.friend.Evidence
+	(*DirectReads)(nil),    // 10: qingshu.friend.DirectReads
 }
 var file_services_friend_proto_contact_proto_depIdxs = []int32{
 	0, // 0: qingshu.friend.Contacts.contacts:type_name -> qingshu.friend.Contact
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	0, // 1: qingshu.friend.GreetingCheck.existing:type_name -> qingshu.friend.Contact
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_services_friend_proto_contact_proto_init() }
@@ -790,7 +848,7 @@ func file_services_friend_proto_contact_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_services_friend_proto_contact_proto_rawDesc), len(file_services_friend_proto_contact_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

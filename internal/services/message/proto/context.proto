@@ -4,8 +4,9 @@ package qingshu.message;
 
 option go_package = "qingbook/internal/services/message/proto;messagepb";
 
-// The assistant can request only bounded group text and revalidation, not
-// general history, user IDs, quoted previews or hidden message metadata.
+import "services/message/proto/timeline.proto";
+
+// Inline completion uses only bounded group text and revalidation.
 message GroupContextQuery {
   string conversation_id = 1;
   int64 membership_epoch = 2;
@@ -20,3 +21,24 @@ message GroupContextQuery {
 message GroupText { string message_id = 1; int64 server_time = 2; string text = 3; }
 
 message GroupContext { repeated GroupText messages = 1; }
+
+// Internal. The caller cannot supply sender IDs, read state or card IDs.
+message GroupSourceQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  int64 group_version = 3;
+  string purpose = 4; // select, translation, summary, requests, question
+  repeated string message_ids = 5;
+  int64 through_seq = 6;
+  int64 before_seq = 7;
+  int64 as_of = 8;
+}
+message GroupSources {
+  repeated Item messages = 1;
+  repeated Item linked_cards = 2;
+  repeated string replied_ids = 3;
+  int64 through_seq = 4;
+  int64 next_before = 5;
+  int64 unread = 6;
+  int64 since = 7;
+}
