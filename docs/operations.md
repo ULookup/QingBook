@@ -25,13 +25,14 @@
 | `recommendation` | 独立推荐库、排序、偏好和分页快照。仅 Space 调用，消费空间推荐主题 |
 | `search` | 默认启用。通过只读账号访问 Elasticsearch，只向 Space 和 Message 返回候选及覆盖范围 |
 
-另有八个可独立构建的后台入口，其中异步写入按需部署，检索索引随 Search 部署。
+另有九个可独立构建的后台入口，其中异步写入按需部署，检索索引随 Search 部署。
 
 - `message-writer` 消费 `qs-message-writer`，按会话分批写入消息分片与 Outbox。只需要消息主库、Kafka、命令密钥和鉴权所需的服务访问权。详见[异步写入](async-writes.md)。
 - `outbox-relay` 按 `QS_DOMAIN` 启动九份，分别使用所属域的数据库。ConfigCenter 和 Recommendation 不发布事件。Chart 给发布任务注入本域数据库凭据。消息分库时使用主库数组。领取已提交事件的短租约，发到 Kafka，确认后更新状态。每批最多 256 条，租约 30 秒。已确认记录保留约 24 小时，未确认记录不按时长删除。
 - `search-indexer` 消费 `qs.events.v1`，通过 Space 和 MessageStore 的受限接口回源，按版本写入 ES。见[配置和故障恢复](#推荐与搜索)。
 - `conversation-projector` 使用 Conversation 库和 `qs-conversation-projector` 消费组，按事件 ID 与用户去重。会话头取最大值。关系和成员事件用于通知刷新，当前访问权由所属域判定。
 - `space-projector` 消费 `qs-space-projector`，投影好友申请、招呼举报和日程通知。`calendar-projector` 消费 `qs-calendar-projector`，处理退群、移除和解散。它们各自只需本域数据库与 Kafka。
+- `memory-worker` 独立清理过期偏好，并向内网向量库同步和核对索引。只连接助手库和配置的内网向量服务。没有业务 RPC 入口、模型配置读取令牌或聊天模型凭据。
 - `reminder-worker` 领取 Calendar 库中到期的参与记录，通过 Auth 和 Group 复查权限，将提醒和任务完成状态在同一事务中提交。任务租约为 30 秒。
 - `archive-worker` 只使用 MessageStore 的库和私有桶，分段复制可归档的连续前缀。先回读并验证对象，再在事务里切换索引和清除热正文。并发归档在会话水位上校验竞争结果。撤回覆盖、个人隐藏及权限在读取时生效，私有历史对象本身可能仍含旧内容。
 
@@ -93,9 +94,51 @@
 | `QS_RECEIPT_BATCH`、`QS_RECEIPT_WINDOW` | 同一群已读默认在 1 毫秒内合并至多 32 个请求，最高 128 个、50 毫秒。`0s` 或单条可关闭等待。单个请求最多 100 个消息 ID |
 | `QS_S3_ENDPOINT`、`QS_S3_BUCKET`、`QS_S3_TLS`、`QS_S3_ACCESS_KEY`、`QS_S3_SECRET_KEY` | Endpoint 只填主机及端口，默认 TLS 开启，桶默认 `qingbook`。预建私有桶。User、Space 与 MessageStore 可用各自桶和独立凭据，归档任务与 MessageStore 必须使用同一桶 |
 | `QS_CONFIG_MASTER_KEY`、`QS_CONFIG_ADMIN_TOKEN`、`QS_CONFIG_READ_TOKEN` | 默认均空。启用时配置中心持有三项，Assistant 仅持有读取凭据。前者是 32 字节随机密钥的标准 Base64，后两项是互异的至少 32 字符随机令牌 |
+| `QS_MEMORY_QDRANT_URL`、`QS_MEMORY_ENCODER_URL` | 可选，配套设置两项服务的地址及各自的访问凭据。详见[个人记忆与向量服务](#个人记忆与向量服务) |
 | `QS_MODERATION_TOKEN` | 默认空，关闭审核管理路由。启用时仅注入 Space，使用另一枚至少 32 字符的令牌 |
 | `QS_AI_CONCURRENCY`、`QS_REMINDER_INTERVAL` | 每个 Assistant 实例默认允许 16 条在途推理，范围 1～512。提醒任务默认每秒轮询，最短 100 毫秒 |
 | `QS_OTLP_ENDPOINT`、`QS_TRACE_SAMPLE` | 默认不外发追踪，采样比 0.05。启用时填写含 `/v1/traces` 的 OTLP HTTP 地址 |
+
+## 个人记忆与向量服务
+
+个人 AI 授权默认关闭。普通对话和群 AI 授权各自独立。用户开启个人授权后，Assistant 用助手库保存有效偏好及其来源。模型配置中的 `memory_limit` 新默认值为 12，已发布配置保留原值。设为 0 可暂停召回和自动学习，保留设置、遗忘、历史及后台清理。要回退流式显示，客户端可对新问题使用原整包命令。
+
+**升级顺序**
+
+1. 由 `assistant migrate` 或服务自动建表创建 `assistant_personal_ai`、`assistant_memory_facts`、`assistant_memory_sources`、`assistant_memory_jobs` 和 `assistant_turn_receipts`。启动迁移只创建缺失表。旧手动记忆不迁入新表，也不据此推断用户已同意。旧数据按既定告知与保留政策另行处理。
+2. 更新服务网格方法白名单、Auth 和 Group，再排空旧版 Assistant 与 Gateway。更新 Assistant、`memory-worker` 和 Gateway 后才启用客户端入口，避免在新旧协议间混用授权。后台提取只保存来源标识和登录摘要，由 Auth 的内部 `CheckLearningOrigin` 校验原登录。日程操作仍由用户确认。
+3. **未启用向量服务时也运行 worker。** 关键词和明确的偏好即可工作。每个 Assistant 副本串行处理后台提取，单次最多 12 秒，每账号每 24 小时最多 20 次额外请求。失败最多尝试 5 次。过期校验在读取时立刻生效，后台每分钟清理一批。关闭个人授权后自动记忆在助手库立即失效，向量删除持续重试。
+
+**后台数据库账号**　`memory-worker` 不执行自动迁移。建表完成后为它配置独立的数据库账号，启动时会核对下列五张表是否可访问。Helm 通过 `qingbook-memory-worker` 注入连接串。本地 Compose 默认复用开发库账号，设置 `QS_MEMORY_MYSQL_DSN` 可切换到受限账号。
+
+| 助手库表 | 后台账号所需权限 |
+| --- | --- |
+| `assistant_personal_ai` | `SELECT`、`INSERT`、`UPDATE` |
+| `assistant_memory_facts` | `SELECT`、`DELETE` |
+| `assistant_memory_sources` | `SELECT`、`DELETE` |
+| `assistant_memory_jobs` | `SELECT`、`INSERT`、`UPDATE`、`DELETE` |
+| `assistant_turns` | 仅对 `uid`、`operation_id`、`thread_id`、`created_at` 四列授权 `SELECT`，用于核对来源。无需读取问题、回答或操作详情 |
+
+**可选的向量检索**
+
+- 内网部署独立 Qdrant 和 Text Embeddings Inference。准备 [BGE small 中文 v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5) 的本地模型目录，包含权重、配置、分词器和池化配置。编码器使用 CLS 池化和 512 维向量。Assistant 与 worker 均读取 `QS_MEMORY_ENCODER_URL` 和 `QS_MEMORY_ENCODER_KEY`，编码服务不持有外部聊天模型密钥。
+- `QS_MEMORY_QDRANT_URL` 和编码器地址只填内网源地址，推荐使用 TLS。连接仅允许私网或回环地址，不跟随重定向，不走代理。`QS_MEMORY_QDRANT_KEY` 在 Assistant 容器挂载只读凭据，在 worker 容器挂载写入和管理该集合的凭据。三枚服务密钥各自独立，使用至少 16 字节可打印 ASCII 随机值。不要把这些服务、管理端口或快照暴露在公网。
+- 每个环境使用自己的专属集合，默认 `qingbook_bge_zh_v15`。可通过 `QS_MEMORY_COLLECTION` 指定同一编码版本的集合名。worker 会建集合和账号、授权版本索引，按天补查缺失向量并分批扫描无对应事实的旧点。**禁止与其他数据共用集合**，扫描到的孤立点会被清理。切换集合前，先确认旧集合的删除任务已完成，并处理残留快照。
+- 在线查询限时 250 毫秒，向量候选最多 32 条。故障时按账号内的有效事实和关键词降级，无权或缺失来源的内容不能进入模型。向量库只存随机编号、向量、不透明账号标识和授权代次。恢复备份时先隔离读写、恢复助手库并核对删除状态，再由 worker 重建向量。
+- Compose 使用 [compose.memory.yaml](../compose.memory.yaml)。预先设置 `QS_MEMORY_ENCODER_MODEL_DIR` 为本地模型绝对目录，并通过私有环境注入 `QS_MEMORY_ENCODER_KEY`、`QS_MEMORY_QDRANT_READ_KEY`、`QS_MEMORY_QDRANT_WRITE_KEY`。单入口在基础文件后叠加该文件。双入口还需[第二副本覆盖文件](../compose.memory-replicas.yaml)，顺序如下。
+
+```bash
+docker compose -f compose.yaml -f compose.replicas.yaml \
+  -f compose.memory.yaml -f compose.memory-replicas.yaml config -q
+```
+
+Helm 默认 `memory.enabled=false`。启用时在 [values](../deploy/chart/values.yaml) 设置 `memory.qdrantURL` 和 `memory.encoderURL`，包含协议、主机名及端口。`memory.readerSecret` 和 `memory.writerSecret` 分别提供 `QS_MEMORY_QDRANT_KEY`，`memory.encoderSecret` 提供 `QS_MEMORY_ENCODER_KEY`。Chart 不代建独立向量库和编码器。组合进程 `local` 同时扮演两种角色，若启用向量服务，需使用测试集合及其可写凭据。
+
+**向量服务联调**　使用专用临时空库和内网测试实例。将临时库连接串放进 `QS_TEST_MEMORY_MYSQL_DSN`，分别用 `QS_TEST_MEMORY_QDRANT_URL`、`QS_TEST_MEMORY_WRITE_KEY`、`QS_TEST_MEMORY_READ_KEY` 和 `QS_TEST_MEMORY_ENCODER_URL`、`QS_TEST_MEMORY_ENCODER_KEY` 提供测试地址与密钥。在项目根目录运行以下命令。测试在空库创建表，使用随机集合验证跨账号隔离、撤权、删除和索引修复，结束时删除测试集合。不要指向业务库。
+
+```bash
+QS_TEST_MEMORY_LIVE=1 go test -race -tags=memorylive -run '^TestMemoryLive$' -count=1 ./internal/services/assistant/vector
+```
 
 ## 数据库初始化
 
@@ -157,6 +200,7 @@
 | `qingbook-index-reader`、`qingbook-search`、`qingbook-search-indexer` | 默认需要，分别保存专用源接口令牌和独立 ES 读、写账号，详见[检索部署](#推荐与搜索) |
 | `qingbook-calendar` | `QS_MYSQL_DSN` |
 | `qingbook-assistant` | `QS_MYSQL_DSN` 和启用推理所需的 `QS_CONFIG_READ_TOKEN` |
+| `qingbook-memory-worker` | `QS_MYSQL_DSN`，指向助手库的[受限后台账号](#个人记忆与向量服务) |
 | `qingbook-config-center` | `QS_MYSQL_DSN`，启用时再提供 `QS_CONFIG_MASTER_KEY`、`QS_CONFIG_ADMIN_TOKEN` 和 `QS_CONFIG_READ_TOKEN` |
 | `qingbook-gateway` | `QS_NATS_URL`，只订阅 `notify.u.*` 和 `notify.batch.*`。可设置 `QS_ALLOWED_ORIGIN` 和 `QS_TRUSTED_PROXY_HOPS` |
 | `qingbook-push` | `QS_NATS_URL`，只发布 `notify.u.*` 和 `notify.batch.*` |
@@ -225,6 +269,8 @@ make trace
 | 重连、阅读或旧记录异常 | 对比 `gateway_PullTimeline`、`gateway_GetHistory`、`gateway_GetReaders`、`view_rejected`、`readers_changed`、`archive_read_failure`、`cache_origin` 和 `cache_failure` |
 | 群操作审计缺失 | 检查 `qs_events_total` 中的 `group_audit_failure`、群库表结构和写权限。拒绝记录独立写入，数据库故障或超时等结果未明的命令需按原编号核对 |
 | 通知或提醒延迟 | 检查 `reminders_due`、`reminder_age_seconds`、`reminder_deferred`、`card_retry_pending`，以及 Calendar 发布积压和 Space 投影消费组进度 |
+| 流式回答变慢或中止 | 查看 `gateway_AskAssistantStream_first_delta` 首段耗时、`ws_stream_slow`、客户端断线和 `AI_CONTEXT_STALE`。中间片段不持久化，断线后按原操作号查历史 |
+| 记忆未更新或降级 | 检查个人授权、`memory_limit`、`ai_memory_extraction_exhausted`、`ai_memory_expiry_failure`、`ai_vector_sync_failure`、`ai_vector_reconcile_failure`、`ai_vector_fallback`。核对集合权限、编码器和待删除任务，不记录偏好、向量或模型请求正文 |
 | 助手超时或无补全 | 按具体命令检查返回码，`ai_inflight`、`model_api` 时延、`model_config_read_failure`、`model_throttled`、`ai_discarded` 和 `ai_context_trimmed`。区分用户撤权、配置版本变化、供应商异常和本地并发上限 |
 | 控制器未调整副本 | 检查 Metrics Server、HPA conditions、Pod 就绪、KEDA ScaledObject、分区数、消费组已提交位置和自定义指标的采集时间 |
 
@@ -250,5 +296,5 @@ kubectl -n qingshu describe scaledobject push
 2. Kafka 异常时检查可用空间、最老未发布事件与租约。恢复 broker 后验证发布积压和四组消费延迟能下降。不要在状态未知时手动清空 Outbox、重置进度或跳过格式异常的事件。
 3. NATS 恢复后网关重新订阅并发送 `sync.required`，从账号变化和会话头补缺。Push 与网关分别重连，发布连接断开时对本批合并提示限时重试，截止到最新事件发生后约 2 秒。过期批次不继续等待，降级量见 `hint_degraded`。读缓存不参与服务寻址。认证 Redis 故障依照[认证恢复规则](#认证与读缓存)处理。归档不可用时先保留旧游标，单独核实桶权限、对象校验值和分段索引。
 4. 定期备份各域数据库并保护二进制日志，给对象存储配置版本保护。异地恢复时在隔离环境校验会话头、幂等键、时间线、归档段、撤回标记、本人删除、账号与成员权限。对齐恢复点后再开放读写，随后恢复发布、消费、投影和在线提示。
-5. 数据库、归档对象、事件保留与个人变更流须统一制定保留和清理策略。IM 服务保留历史与命令去重记录。助手问答、群摘要、群问答、译文和评论摘要长期保留，支持本人清空线程或删除单项记录。过期草稿按有效期清理，已确认操作保留结果索引等去重信息，长期记忆支持主动删除。上线前必须演练恢复，另行确定备份周期、跨节点复制级别、可接受数据损失和恢复耗时。
+5. 数据库、归档对象、事件保留与个人变更流须统一制定保留和清理策略。IM 服务保留历史与命令去重记录。助手问答、群摘要、群问答、译文和评论摘要长期保留，支持本人清空线程或删除单项记录。过期草稿按有效期清理，已确认操作保留结果索引等去重信息，个人长期偏好支持在对话中要求遗忘，也可通过关闭授权全部清除。上线前必须演练恢复，另行确定备份周期、跨节点复制级别、可接受数据损失和恢复耗时。
 6. 模型配置库与主密钥分开备份，恢复旧快照时先隔离模型出口，核对启用状态、供应商和密钥版本。更换数据加密主密钥前先停用推理并清除当前配置，统一更新全部配置中心副本后重新发布 API 密钥。普通供应商密钥轮换只需管理接口发布新版本。

@@ -52,9 +52,11 @@
 - 访问令牌和刷新令牌是服务端生成的不透明字符串，客户端应完整保存，禁止解析或记录到日志。认证 Redis 暂时不可用时返回 `UNAVAILABLE`，客户端退避重试并保留当前凭据。刷新请求超时后可能已经完成轮换，原刷新令牌无法再次使用时需重新登录。
 - `conversation.changed` 含 `conversation_id` 和最新 `seq`。`user.changed` 含个人 `revision`。`member.changed`、`contact.changed`、`receipt.changed`、`profile.changed` 提醒刷新相应视图。提示可能重复、合并、延迟或丢失，只应作为重新查询的信号。收到提示不代表已下载或已读。对同一会话最多保持一个在途补拉，记录最大的目标序号，直到扫描至该序号。多条实际看过的消息可在一次 `ReportViewed` 中上报，最多 100 条，保留中间未读的空隙。
 
-普通命令默认超时 5 秒。`CompleteGroup` 的网关预算至少 12 秒，其他[推理命令](gateway-api.md#群聊分析与历史)至少 45 秒，模型自身的超时更短。WebSocket 允许同一连接的推理和普通消息并行，每条连接最多 3 个并发推理请求，响应可能乱序。`space.changed`、`notification.changed`、`activity.changed`、`calendar.changed`、`group_ai.changed` 和 `assistant.changed` 也只表示需要刷新。
+普通命令默认超时 5 秒。`CompleteGroup` 的网关预算至少 12 秒，其他[推理命令](gateway-api.md#群聊分析与历史)至少 45 秒，模型自身的超时更短。WebSocket 允许同一连接的推理和普通消息并行，每条连接最多 3 个并发推理请求，响应可能乱序。`space.changed`、`notification.changed`、`activity.changed`、`calendar.changed`、`group_ai.changed`、`assistant.authorization` 和 `assistant.changed` 也只表示需要刷新。
 
-[空间、日程与助手接口](modules.md)列出空间、通知、举报处理、个人日程、群活动、群 AI授权、助手会话、工具确认和记忆接口。
+[空间、日程与助手接口](modules.md)列出空间、通知、举报处理、个人日程、群活动、群 AI授权、助手会话、工具确认和个人 AI 授权。
+
+[流式问答与停止](gateway-api.md#流式问答与停止)使用已登录的 WebSocket。`AskAssistantStream` 按 `request_id` 和 `seq` 追加正文，`AskGroupStream` 只提前发送查证进度。中间事件有 `event` 字段。收到 `code=OK` 后用完整结果替换预览，失败时清空预览。`CancelAIStream` 仅停止本连接的目标请求。重连后可凭原 `operation_id` 在对应历史中查找已完成结果。
 
 ## 账号、设备与资料
 

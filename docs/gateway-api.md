@@ -1,11 +1,11 @@
 # 青书客户端网关接口参考
 
-适用协议 **v1**。网关提供 **2 个接入点、189 个公开命令**。客户端通过 `operation` 指定命令，业务字段放在 `payload` 中。
+适用协议 **v1**。网关提供 **2 个接入点、190 个公开命令**。客户端通过 `operation` 指定命令，业务字段放在 `payload` 中。
 
 | 接入点 | 本地默认地址 | 可调用范围 |
 | --- | --- | --- |
-| HTTP POST | `http://127.0.0.1:8080/api/command` | 全部 189 个命令。`Register`、`Login`、`RefreshSession` 仅走 HTTP，其余 186 个需要访问令牌 |
-| WebSocket GET 升级 | `ws://127.0.0.1:8080/ws` | 认证后的 186 个命令，以及服务端主动发送的变更提示 |
+| HTTP POST | `http://127.0.0.1:8080/api/command` | 187 个命令。`Register`、`Login`、`RefreshSession` 仅走 HTTP，其余 184 个需要访问令牌 |
+| WebSocket GET 升级 | `ws://127.0.0.1:8080/ws` | 认证后的 187 个命令，包括 3 个[流式问答与停止](#流式问答与停止)命令。另有变更提示 |
 
 `make run` 使用上表地址，Compose 默认双网关端口为 `18080` 和 `18081`。部署时替换主机和端口，公网使用 HTTPS / WSS。管理端口上的探针、指标、审核和模型配置，以及内部 gRPC 方法均不属于客户端接口。
 
@@ -13,7 +13,7 @@
 
 **接入指南**　[HTTP 报文](#http-报文) · [WebSocket 与推送](#websocket-与推送) · [字段约定](#字段约定) · [分页速查](#分页速查) · [多端同步](#多端同步流程) · [错误处理](#错误处理) · [可运行示例](#本地联调示例)
 
-| 命令索引 | 数量 | 常用场景 |
+| 命令索引 | 本节命令数 | 常用场景 |
 | --- | ---: | --- |
 | [账号与设备](#账号与设备) | 6 | 注册、登录、令牌轮换、管理设备会话 |
 | [资料与头像](#资料与头像) | 6 | 本人资料、访客视图、批量查人、图片上传、[能力查询](#业务能力) |
@@ -24,7 +24,7 @@
 | [阅读回执](#阅读回执) | 3 | 上报实际查看、读取已读区间、读者名单 |
 | [生活空间与通知](#生活空间与通知) | 34 | [动态、推荐与搜索](#动态与互动)、[评论与回复](#评论与回复)、[站内通知与举报](#站内通知与举报)、[关注与偏好](#关注与推荐偏好)、[相册导出](#相册导出到空间)、[招募](#公开招募) |
 | [日程与群活动](#日程与群活动) | 50 | [个人安排与冲突检查](#个人安排)、[发布活动与报名](#群活动)、[活动草稿与约时间](#活动草稿与约时间)、站内提醒、[约见](#双人约见卡)、[周计划](#每周重复安排)、[复制](#群活动列表与复制)、[候补](#名额与候补)、[反馈](#自愿签到与反馈)、[分工](#筹备任务)、[相册](#活动相册) |
-| [助手与群补全](#助手与群补全) | 28 | [对话与记忆](#对话与记忆)、[操作确认](#操作预览与确认)、[群输入补全](#群输入补全)、[群聊分析与历史](#群聊分析与历史)、[表达与生活空间](#表达与生活空间)、[活动选段](#活动选段与时间解析)、[任务草案](#筹备任务草案) |
+| [助手与群补全](#助手与群补全) | 29 | [对话与记忆](#对话与记忆)、[流式问答与停止](#流式问答与停止)、[操作确认](#操作预览与确认)、[群输入补全](#群输入补全)、[群聊分析与历史](#群聊分析与历史)、[表达与生活空间](#表达与生活空间)、[活动选段](#活动选段与时间解析)、[任务草案](#筹备任务草案) |
 
 ## HTTP 报文
 
@@ -93,8 +93,9 @@ HTTP 200 成功响应中，`code` 表示命令执行结果，`payload.status` �
 1. 连接 `/ws`。原生客户端可在升级请求中带相同的 Bearer 头。没有通过请求头提供令牌时，升级后 **5 秒内**发送首条文本消息 `{"access_token":"<access_token>"}`，不加命令外层。已用请求头传令牌时跳过此步。
 2. 等待首条服务端消息 `{"kind":"sync.required"}`。HTTP 101 仅表示升级成功。收到该提示后开始同步，后续再次收到也要重新核对进度。
 3. 每条上行文本消息只发一个与 HTTP 相同的命令对象。单条上行消息最多 **64 KiB**，认证消息也受限。图片上传建议走 HTTP。连接绑定登录会话，在 WS 内调用三个匿名命令会得到 `FORBIDDEN`。
-4. 顶层有 `kind` 的消息交给提示处理器，有 `code` 的响应按 `request_id` 匹配。`trace_id` 仅用于排查问题。推送可以插入响应之间。可能调用模型的命令可并行且乱序返回，每条连接合计最多 3 个这类在途请求，超限返回 `AI_BUSY`。
-5. 服务端每 25 秒发一次协议 Ping，收到 Pong 后读期限延长至 75 秒。使用库的自动 Pong 或自行响应控制帧。客户端要持续读取，消费过慢可能断开。服务端在命令、成功响应、提示和心跳等环节复核会话，令牌刷新后用新令牌重连。
+4. 顶层的 `kind`、`event` 和 `code` 互斥。`kind` 是变更提示，`event` 是[流式问答](#流式问答与停止)的中间事件，`code` 是成功或失败的最终响应。按 `request_id` 匹配事件和最终响应，`trace_id` 仅用于排查问题。推送和不同请求的响应可以交错到达。
+5. 同一连接上的在途 `request_id` 必须唯一。重复编号的请求返回不带编号的 `INVALID_ARGUMENT`，原请求继续。每条连接合计最多 3 个可能调用模型的在途请求，超限返回 `AI_BUSY`。停止命令不占此额度。
+6. 服务端每 25 秒发一次协议 Ping，收到 Pong 后读期限延长至 75 秒。使用库的自动 Pong 或自行响应控制帧。客户端要持续读取，消费过慢可能断开。服务端在命令、成功响应、提示和心跳等环节复核会话，令牌刷新后用新令牌重连。
 
 **三条独立的 WS 文本消息示例**，依次为客户端发命令、服务端提示和命令响应。示例假设刚建好的群尚无消息，发送成功后会话序号为 1。实际到达次序可能不同。
 
@@ -124,7 +125,8 @@ HTTP 200 成功响应中，`code` 表示命令执行结果，`payload.status` �
 | `activity.changed` | `conversation_id` | 复查该群正在展示的活动和日程，提示不含活动 ID |
 | `calendar.changed` | 本人日历 | 按当前页面刷新 `ListSchedules` 或约时间投票 |
 | `group_ai.changed` | `conversation_id` | 重新读取 `GetGroupAI`，丢弃旧授权下的建议 |
-| `assistant.changed` | 本人助手 | 按页面刷新线程、AI 历史、待回应、操作状态或记忆 |
+| `assistant.changed` | 本人助手 | 按页面刷新线程、AI 历史、待回应或操作状态 |
+| `assistant.authorization` | `revision` | 本人个人 AI 授权版本有变化。丢弃旧版本的临时预览，调用 `GetPersonalAI` 获取当前设置。此版本独立于 `PullChanges` 的个人版本 |
 | `contact_label.changed` | 本人私有标签 | 刷新 `ListContactLabels`，重建本人搜索索引 |
 | `announcement.changed` | `conversation_id` | 重查公告、本人回执和管理进度 |
 | `join_link.changed` | `conversation_id` | 管理端刷新 `ListJoinLinks` |
@@ -152,7 +154,7 @@ HTTP 200 成功响应中，`code` 表示命令执行结果，`payload.status` �
 
 - 表中列出直接放入 `payload` 的字段，未标类型的字段均为 **字符串**。例如 `limit?:int32` 表示可选的整数字段，实际发送 `{"limit":20}`。`?` 表示可省略或仅在说明中的条件成立时需要。无 `?` 的字段请显式传入，包括 `false`、`""` 和 `"0"` 等有业务含义的值。服务端按 Proto3 零值处理部分缺省参数。
 - `int64` 在响应中为十进制字符串，请求也建议使用字符串。解析器也接受范围内的整数。JavaScript 比较序号应使用 `BigInt`，序列化时转回字符串。`int32` 为 JSON 整数，`bool` 为布尔值，`bytes` 为 Base64 字符串。业务时间戳均为 Unix 毫秒，时长另标单位。
-- `T[]` 为数组，`map<string,T>` 为 JSON 对象。返回类型名只用于查表，例如 `Tokens` 表示直接访问 `payload.access_token`。`Empty` 表示 `{}`。文中结构清单列出字段及类型，不含额外包裹层。请求的 `payload` 接受 Protobuf 字段名和对应的 JSON 名，如 `device_id` 与 `deviceId`，同一字段只传一次。建议统一用 `snake_case`。业务响应使用 `snake_case`，输出默认值，包括 `""`、`"0"`、`0`、`false`、`[]` 和 `{}`，未设置的单个嵌套对象可为 `null`。请求按表中字段拼装，避免直接回传响应对象。
+- `T[]` 为数组，`map<string,T>` 为 JSON 对象。返回类型名只用于查表，例如 `Tokens` 表示直接访问 `payload.access_token`。`Empty` 表示 `{}`。文中结构清单列出字段及类型，不含额外包裹层。基于 Protobuf 的命令在请求 `payload` 中接受字段名和对应的 JSON 名，如 `device_id` 与 `deviceId`，同一字段只传一次。建议统一用 `snake_case`。业务响应使用 `snake_case`，输出默认值，包括 `""`、`"0"`、`0`、`false`、`[]` 和 `{}`，未设置的单个嵌套对象可为 `null`。请求按表中字段拼装，避免直接回传响应对象。
 - `request_id`、`device_id`、`operation_id`、`client_msg_id`、`thread_id` 等由客户端生成的普通编号匹配 `^[A-Za-z0-9_.:-]{1,80}$`。服务端 ID 原样使用。令牌和分页游标另有格式，均按不透明字符串保存。文中按“字符”限制的正文按 Unicode 码点计数，必填正文不能全为空白或含 NUL，字节限制按 UTF-8 计。
 - **重试同一次业务操作**时换 `request_id`，保留所有业务字段。带 `operation_id` 的写入建议为每次独立意图生成账号内唯一编号，跨设备、跨会话均避免复用。部分命令共享去重范围，如 `Recall` 和 `SetReaction`。重放可能返回当前视图。消息以发送者、会话及 `client_msg_id` 去重。`request_id` 只做请求关联。
 - **版本写入**使用最近读取的对应版本。遇 `VERSION_CONFLICT` 先重读，由用户决定是否基于新状态提交新操作。群成员代次、群版本、个人版本和会话消息序号分别维护。
@@ -173,7 +175,7 @@ HTTP 200 成功响应中，`code` 表示命令执行结果，`payload.status` �
 
 ## 账号与设备
 
-本表前三个命令为 **匿名 HTTP**。从 `ListSessions` 开始，后续各表中的命令均为 **登录后 HTTP 或 WS**。
+本表前三个命令为 **匿名 HTTP**。从 `ListSessions` 开始，所有命令都需要登录。[流式问答与停止](#流式问答与停止)仅支持 WebSocket，其余命令可通过 HTTP 或 WebSocket 调用。
 
 | operation | 请求 payload | 成功 payload | 使用说明 |
 | --- | --- | --- | --- |
@@ -1021,11 +1023,11 @@ Schedules { schedules:Schedule[], next }
 
 ## 助手与群补全
 
-模型默认关闭。使用[配置中心](modules.md#启用外部模型)启用，客户端不持有模型服务凭据。以下命令可能调用模型，均一次返回完整结果，适用前述推理超时和连接并发限制。
+模型默认关闭。使用[配置中心](modules.md#启用外部模型)启用，客户端不持有模型服务凭据。普通命令一次返回完整结果。仅在已登录的 WebSocket 连接上显式选择流式命令时，服务端才会发送中间事件。
 
-- 个人问答与群聊包括 `AskAssistant`、`CompleteGroup`、`SummarizeGroup`、`AskGroup`、`TranslateMessage`、`ListGroupRequests`。
-- 日程与表达包括 `PreviewEvent`、`ParseTimeConstraints`、`PreviewActivityTasks`、`RewriteDraft`、`CheckPostPrivacy`、`SummarizeComments`、`DraftSpaceGreeting`。
-- 查看历史、管理记忆、设置授权、核对已有操作和手动约时间均可独立使用。
+- 个人问答与群聊中可能调用模型的命令包括 `AskAssistant`、`AskAssistantStream`、`CompleteGroup`、`SummarizeGroup`、`AskGroup`、`AskGroupStream`、`TranslateMessage`、`ListGroupRequests`。
+- 日程与表达中可能调用模型的命令包括 `PreviewEvent`、`ParseTimeConstraints`、`PreviewActivityTasks`、`RewriteDraft`、`CheckPostPrivacy`、`SummarizeComments`、`DraftSpaceGreeting`。
+- 查看历史、设置个人授权、明确要求遗忘、核对已有操作和手动约时间均可在模型关闭时使用。
 
 ### 活动选段与时间解析
 
@@ -1048,19 +1050,22 @@ Schedules { schedules:Schedule[], next }
 
 ### 对话与记忆
 
+**继续对话**　追问时沿用原 `thread_id`，为新问题生成新的 `operation_id`，`text` 只写本次问题。客户端无需先拉取历史，也不要在请求里附加 `messages` 或把旧问答拼进 `text`。调用 `GetAssistantHistory` 翻页只影响界面展示，不会改变模型本轮能看到的内容。
+
+服务端默认从本人同一线程最近 24 小时内选取最多 12 轮已完成问答，一问一答算一轮。通过授权检查的问答按时间从早到晚提供给模型。整次模型请求默认上限 24 KiB，包含工具定义和结果等内容。空间不足时按整轮裁剪，实际带入的轮数可能更少。以上为服务端可调默认值。
+
 | operation | 请求 payload | 成功 payload | 使用说明 |
 | --- | --- | --- | --- |
+| `GetPersonalAI` | `{}` | `PersonalAI` | 读取本人账号的个人 AI 授权。默认关闭，首次版本为 `"0"` |
+| `SetPersonalAI` | `operation_id, enabled:bool, expected_version:int64` | `PersonalAI` | 传最近读取的 `version`。授权状态改变时版本递增。原样重试返回当前设置，版本冲突时重新读取 |
 | `StartAssistantThread` | `{}` | `AssistantThread` | 返回新 `thread_id`。首问成功后才出现在列表。切换时按线程归属处理迟到的旧回答 |
-| `AskAssistant` | `thread_id, operation_id, text?, time_zone?, use_memory?:bool, allow_calendar_read?:bool, reanswer_of?, excluded_memories?:MemoryRef[]` | `AssistantTurn` | 新问题必填 1～4096 字符。时区默认 `Asia/Shanghai`，两项授权默认均为 `false`，每轮独立传递 |
-| `GetTurnMemories` | `thread_id, operation_id` | `TurnMemories` | 查看指定轮次实际提供给模型、当前仍有效的记忆版本和提供时间 |
+| `AskAssistant` | `thread_id, operation_id, text?, time_zone?, allow_calendar_read?:bool, reanswer_of?` | `AssistantTurn` | 新问题必填 1～4096 字符。时区默认 `Asia/Shanghai`，本轮日历忙闲授权默认 `false` |
 | `ListAssistantThreads` | `cursor?, limit?:int32` | `AssistantThreads` | 按最近可见轮次时间倒序列出本人的线程，不传 `after_revision` |
-| `GetAssistantHistory` | `thread_id, cursor?, limit?:int32` | `AssistantHistory` | 仅本人已完成轮次，按问答创建时间倒序，可重查草稿状态 |
-| `ClearAssistantHistory` | `thread_id, operation_id` | `Empty` | 清空线程历史与未完成草稿，使在途生成失效。确认提交中可返回 `AI_BUSY`。已创建日程、记忆及已确认结果编号保留 |
-| `SaveMemory` | `operation_id, text, pinned?:bool, memory_id?, expected_version?:int64` | `Memory` | 1～512 字符。创建省略编号与版本。更新同时传 `memory_id` 和最新版本，并显式保留所需置顶状态 |
-| `ListMemories` | `{}` | `Memories` | 本人全部记忆，置顶优先，其次按更新时间、编号倒序 |
-| `DeleteMemory` | `memory_id, expected_version:int64, operation_id` | `Empty` | 按本人记忆的当前版本删除，既有历史问答内容不会随之改写 |
+| `GetAssistantHistory` | `thread_id`，加 `cursor?, limit?:int32` 或 `operation_id` | `AssistantHistory` | 本人已完成轮次，按创建时间倒序。按操作号查询时只返回原线程中对应的一轮，不带分页字段 |
+| `ClearAssistantHistory` | `thread_id, operation_id` | `Empty` | 清空线程历史和未完成草稿，使在途生成失效，移除本线程贡献的偏好来源。确认提交中可返回 `AI_BUSY`。已创建日程和已确认结果编号保留 |
 
 ```text
+PersonalAI { enabled:bool, version:int64, usage_notice }
 AssistantTurn {
   thread_id, operation_id, question, answer, created_at:int64, expires_at:int64,
   action:AssistantAction, tools:string[]
@@ -1068,19 +1073,64 @@ AssistantTurn {
 AssistantHistory { turns:AssistantTurn[], next }
 AssistantThreads { threads:AssistantThread[], next }
 AssistantThread { thread_id, updated_at:int64 }
-Memory { memory_id, text, version:int64, updated_at:int64, pinned:bool }
-Memories { memories:Memory[] }
-MemoryRef { memory_id, version:int64 }
-TurnMemories { thread_id, operation_id, question, status, memories:ProvidedMemory[] }
-ProvidedMemory { memory:Memory, provided_at:int64 }
 ```
 
-- 新会话不带入原线程的问答、操作和授权。旧会话仍可切回。也可由客户端指定新的 `thread_id`。同一线程同一时刻只允许一个新问题。`operation_id` 在本人不同线程间也要唯一。原样重试可返回已有轮次，清空后发新问题用新编号。
-- 问答长期保存，可跨设备读取，`expires_at="0"`。模型上下文只取本线程近期内容，默认回看 24 小时。操作草稿仍有独立有效期。
-- `GetTurnMemories.status` 取 `provided`、`disabled`、`no_match`、`outdated` 或 `unrecorded`，依次表示有可查来源、未开启、未命中、来源已失效或旧轮次未记录。已改动或删除的旧版本不会回显。
-- 重答使用新 `operation_id`，`reanswer_of` 填同线程的原操作编号。可编辑 `text`，省略则复用原问题。开启 `use_memory` 时可传本轮要排除的 `[{memory_id,version}]`。重答保留原问答，修改或删除记忆另行确认。
-- `use_memory=true` 授权本轮选取长期记忆，`allow_calendar_read=true` 授权本轮查询本人最长 14 天区间的忙闲。启用外部模型时向用户说明外发范围。工具名可能包括 `current_time`、`check_availability`、`prepare_schedule`、`prepare_memory`。
-- 每人最多 200 条记忆，去首尾空白后按文本去重。重复创建同文会返回已有记录，更新置顶要用编辑参数。达到容量时可返回 `RATE_LIMITED`，需先清理旧记录。
+**个人授权**　向用户展示 `usage_notice` 后再由本人决定是否开启。设置跨设备、跨线程生效，独立于群和生活空间的 AI 授权。关闭时仍可提问。开启后，助手可从此后的个人对话中记住本人表达的稳定偏好，在新线程按相关性使用。适合提取的原话和相关偏好可能交给模型服务商。群聊、评论、私聊和草稿不作为个人偏好来源。
+
+- 例如，在一个线程说“我平时不吃辣”后，换到新线程问“今晚吃什么？”时可使用这条偏好。可在对话中更正偏好，或明确提出“忘掉我的口味”“忘掉所有记忆”。指代不清时，助手可能先要求说明具体偏好。
+- 识别到“这次别参考我的偏好”等本轮拒用要求时，服务端跳过偏好检索和学习，也不携带近期问答。此操作只影响本轮，账号授权和已保存的偏好保持原状。要持续停用并清除偏好，请关闭个人 AI 授权。
+- 每账号最多保留 200 条自动记忆，最近一次有效来源满 180 天后失效。清空线程时，只有在其他线程还有独立有效来源的偏好才会保留。关闭授权会清除自动记忆，重新开启不会恢复旧偏好。授权发生变化、明确遗忘或更正后，旧问答保留在历史中，不再自动带入后续对话。仍有独立有效来源的其他偏好继续按需使用。需删除问答时另调 `ClearAssistantHistory`。
+- 旧客户端的 `use_memory` 不再控制授权。非空 `excluded_memories` 返回 `INVALID_ARGUMENT`。旧手动记忆不导入新库。`SaveMemory`、`ListMemories`、`DeleteMemory`、`GetTurnMemories` 已下线，网关返回 `INVALID_ARGUMENT`。历史、操作回执和重放都隐藏旧记忆卡片、相关工具名及记忆字段。
+
+**线程与重答**　`AskAssistant` 与 `AskAssistantStream` 使用相同的上下文规则。可使用 `StartAssistantThread` 返回的编号，也可由客户端指定新 `thread_id`。新线程不带入其他线程的原问答或操作，已授权的长期偏好仍可按需使用。历史长期保存，可跨设备读取，`expires_at="0"`。
+
+- 关闭个人 AI 授权后，仍可在同一线程接着讨论关闭后产生的普通问答。涉及日历忙闲的轮次需要本轮也允许读取日历。重答只选取原问题之前的历史，排除原回答和后续追问。
+- 同一线程同一时刻只允许一个新问题。`operation_id` 在本人不同线程间也要唯一。切换线程时，迟到的回答和确认卡仍归属原线程。清空后提新问题要换操作号。清空前已完成或当时在途的操作不会因重试重新创建。
+- 重答使用新 `operation_id`，`reanswer_of` 填同线程的原操作编号。可编辑 `text`，省略则复用原问题。原问题依赖的偏好已失效，或原问题早于最近一次授权变更、遗忘或更正时，复用可能返回 `AI_CONTEXT_STALE`。重答保留原问答，不增加独立的偏好来源。
+- `allow_calendar_read=true` 仅授权本轮查询本人最长 14 天区间的忙闲。工具名可能包括 `current_time`、`check_availability`、`prepare_schedule`。日程需[单独确认](#操作预览与确认)。
+
+### 流式问答与停止
+
+下列三个命令仅限已登录的 WebSocket 连接。未登录时返回 `UNAUTHENTICATED`，已登录的 HTTP 调用返回 `INVALID_ARGUMENT`。`AskAssistant` 和 `AskGroup` 仍可用同样的业务参数一次获取完整结果。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `AskAssistantStream` | 同 `AskAssistant` | `AssistantTurn` | 预览个人回答正文。工具调用时可能先清除已显示的本轮正文 |
+| `AskGroupStream` | 同 `AskGroup` | `AIRecord` | 只显示查找和核验进度。服务端核对群身份、授权和可见来源后一次返回带出处的结果 |
+| `CancelAIStream` | `target_request_id, operation_id` | `{accepted:bool}` | 按表中字段名传入原请求编号和操作编号。仅原连接可以停止。停止命令使用自己的 `request_id` |
+
+**中间事件**　仅发给提问的连接。按 `request_id` 分别处理 `seq`，它是从 1 递增的 JSON 整数。重复序号忽略，跳号后停止拼接，等待最终响应。中间事件没有 `code`。重放、明确的遗忘请求或无须预览的结果可能直接返回终帧。
+
+| event | payload | 客户端动作 |
+| --- | --- | --- |
+| `delta` | `{"text":"片段"}` | 在原线程的同一条回复中追加纯文本，保留换行和空格。首段通过检查后即发送，其余片段可能以约 50 毫秒的间隔合并 |
+| `reset` | `{}` | 清除本轮已显示的正文，保留用户问题。后续 `delta` 从空文本重新追加，序号继续递增 |
+| `progress` | `{"stage":"tool"}` 等 | 个人问答用 `tool` 表示正在处理工具。群问答用 `searching` 表示查找可见消息，`verifying` 表示核验依据 |
+
+**最终响应**　带 `code`，不带 `event`。仅在 `OK` 时用完整 `payload` 替换预览，启用引用、链接和日程确认操作。错误、授权失效、清空线程或断线时丢弃临时预览。预览不进入历史，其他设备只能查询完成后的结果。通知和复核有传播时间，已发送的片段无法撤回。
+
+以下每行是一条独立的 WS 文本消息，第一行为请求，随后是两段正文和一个成功终帧。
+
+```jsonl
+{"protocol_version":1,"request_id":"ask-1","operation":"AskAssistantStream","payload":{"thread_id":"t1","operation_id":"op1","text":"今晚吃什么？"}}
+{"protocol_version":1,"request_id":"ask-1","trace_id":"a66c6397fa2a31c9397d48fa32039b50","operation":"AskAssistantStream","event":"delta","seq":1,"payload":{"text":"试试番茄鸡蛋面，"}}
+{"protocol_version":1,"request_id":"ask-1","trace_id":"a66c6397fa2a31c9397d48fa32039b50","operation":"AskAssistantStream","event":"delta","seq":2,"payload":{"text":"加一把青菜。"}}
+{"protocol_version":1,"request_id":"ask-1","trace_id":"a66c6397fa2a31c9397d48fa32039b50","operation":"AskAssistantStream","code":"OK","payload":{"thread_id":"t1","operation_id":"op1","question":"今晚吃什么？","answer":"试试番茄鸡蛋面，加一把青菜。","created_at":"1797724800000","expires_at":"0","tools":[],"action":null}}
+```
+
+**停止与恢复**　两条命令分别按自己的 `request_id` 收尾。停止被接受时，网关先发送 `accepted=true` 的回执，再发送原请求的终帧。若原请求已结束，停止命令会返回 `accepted=false`。下例演示成功停止一条在途请求。
+
+```jsonl
+{"protocol_version":1,"request_id":"stop-2","operation":"CancelAIStream","payload":{"target_request_id":"ask-2","operation_id":"op2"}}
+{"protocol_version":1,"request_id":"stop-2","trace_id":"933776c4b437468da62e3620283efcd8","operation":"CancelAIStream","code":"OK","payload":{"accepted":true}}
+{"protocol_version":1,"request_id":"ask-2","trace_id":"733776c4b437468da62e3620283efcd8","operation":"AskAssistantStream","code":"CANCELED"}
+```
+
+- `accepted=true` 表示已发出停止信号。重复停止、请求已结束或编号不匹配时返回 `false`。原请求可能已提交，仍以完成的记录为准。停止不会撤销已经执行的遗忘操作。
+- 断线后不续传片段。先按原操作号查询历史，必要时在 1 秒和 3 秒后再查。个人问答用 `GetAssistantHistory` 传 `thread_id, operation_id`，群问答用 `ListAIHistory` 传 `conversation_id, membership_epoch, operation_id`。均不能搭配 `cursor`、`limit` 或消息筛选。空列表只表示目前没有可读记录。
+- 相同操作号和参数已完成时可回放，在途重试可能返回 `AI_BUSY`，换参数返回 `IDEMPOTENCY_CONFLICT`。未提交的请求重试可能再次消耗额度。不要自动重新提问。用户主动重新生成时换新操作号。
+
+字段见[对话协议](../internal/services/assistant/proto/chat.proto)和[流式协议](../internal/services/assistant/proto/stream.proto)。
 
 ### 操作预览与确认
 
@@ -1092,14 +1142,14 @@ ProvidedMemory { memory:Memory, provided_at:int64 }
 ```text
 AssistantAction {
   action_id, kind, version:int64, expires_at:int64, appointment:Appointment,
-  preferences:Preferences, memory, status, result_id
+  preferences:Preferences, status, result_id
 }
 ActionResult { action:AssistantAction, calendar:ScheduleResult }
 ```
 
-1. `AskAssistant` 的 `action` 可为 `null`。有操作时，先展示 `kind=create_schedule` 的安排和偏好，或 `kind=save_memory` 的记忆文本。`pending` 初始版本为 `"1"`，有效期 10 分钟。只依据用户明确选择确认或拒绝，不根据回复文字自动执行。
-2. 首次确认只传 `action_id` 和 `expected_version`。若 `calendar.needs_confirmation=true`，尚未创建日程。展示 `calendar.conflicts`，经再次同意后传**返回的新** `action.version` 和 `allow_conflicts=true`。保存记忆时省略 `allow_conflicts`。
-3. `confirmed` 后，用 `action.result_id` 调 `GetSchedule` 查日程，或在 `ListMemories` 的结果中按 `memory_id` 匹配。`calendar` 可能为 `null`，已完成的操作不再携带草稿内容。若为 `confirming` 或结果未知，在有效期内以同一组确认参数核对。`rejected`、`expired` 的草案不能继续执行，过期且结果不明时先核对日历。
+1. `AskAssistant` 和 `AskAssistantStream` 的最终结果中，`action` 可为 `null`。有操作时，先展示 `kind=create_schedule` 的安排和偏好。`pending` 初始版本为 `"1"`，有效期 10 分钟。只依据用户明确选择确认或拒绝，不根据回复文字自动执行。
+2. 首次确认只传 `action_id` 和 `expected_version`。若 `calendar.needs_confirmation=true`，尚未创建日程。展示 `calendar.conflicts`，经再次同意后传**返回的新** `action.version` 和 `allow_conflicts=true`。
+3. `confirmed` 后，用 `action.result_id` 调 `GetSchedule` 查日程。`calendar` 可能为 `null`，已完成的操作不再携带草稿内容。若为 `confirming` 或结果未知，在有效期内以同一组确认参数核对。`rejected`、`expired` 的草案不能继续执行，过期且结果不明时先核对日历。
 
 下面两条独立请求演示用户先确认草稿，收到冲突预览和版本 `"2"` 后又同意保留冲突的情况。实际使用服务端返回的编号与版本。
 
@@ -1134,7 +1184,7 @@ Suggestion {
 | `SummarizeGroup` | `conversation_id, membership_epoch:int64, operation_id` | `AIRecord` | 最近 24 小时最多 100 条可见未读文字和活动卡，按已确定、有变更、待讨论分组 |
 | `AskGroup` | `conversation_id, membership_epoch:int64, operation_id, question` | `AIRecord` | 问题 1～500 字符。只查本群最近 7 天，最多选择 20 条相关证据。每次独立提问 |
 | `TranslateMessage` | `conversation_id, membership_epoch:int64, operation_id, message_id, target_language?` | `AIRecord` | 仅单条可见文字，`zh` 或 `en`。省略时中英互译，原文保持不变 |
-| `ListAIHistory` | `conversation_id?, membership_epoch?:int64, message_id?, post_id?, root_comment_id?, cursor?, limit?:int32` | `AIHistory` | 二选一，群内传群号和本人代次，评论传帖子和根评论编号。本人历史按生成时间倒序。指定群消息时仅查该条译文。评论摘要按原评论串查询 |
+| `ListAIHistory` | `conversation_id?, membership_epoch?:int64, message_id?, post_id?, root_comment_id?, cursor?, limit?:int32, operation_id?` | `AIHistory` | 二选一，群内传群号和本人代次，评论传帖子和根评论编号。本人历史按生成时间倒序。指定群消息时仅查该条译文。评论摘要按原评论串查询。按操作号查询仅支持群问答，须传群号和本人代次，不能与分页或消息筛选混用 |
 | `DeleteAIRecord` | `record_id` | `Empty` | 删除本人的一项结果，可重复提交。原消息、活动和其他人的记录不变 |
 | `ListGroupRequests` | `conversation_id, membership_epoch:int64, cursor?, limit?:int32` | `GroupRequests` | 首页从 24 小时内最新 100 条真实提及或直接回复中发现新请求。已有判断可复用。按来源时间保留 7 天 |
 | `SetGroupRequestState` | `conversation_id, membership_epoch:int64, operation_id, message_id, expected_version:int64, state` | `Empty` | 版本取对应项的 `version`。`pending` 待回应、`later` 稍后、`done` 已处理。`replied` 表示已直接回复，服务端不会自动代答或标记完成 |
@@ -1204,7 +1254,7 @@ Suggestion {
 | 409 | `AI_TEXT_CHANGED`、`TRANSLATION_UNSUPPORTED` | 保留原文，可手动修改，翻译仅支持单条中英互译 |
 | 409 | `PLAN_EXPIRED`、`PLAN_INCOMPLETE`、`POLL_CLOSED` | 重新预览、补齐草稿或重新查看已截止的投票 |
 | 409 | `AI_BUSY` | 同线程或提交操作在途、推理并发已满。稍后重试，补全需注意草稿版本 |
-| 429 | `RATE_LIMITED` | 按 `retry_after_seconds` 等待。当前 `EnqueueMessage` 为 1 秒，其他命令为 60 秒。催办还应遵守 `next_nudge_at` 和轮次额度。若记忆已满需清理 |
+| 429 | `RATE_LIMITED` | 按 `retry_after_seconds` 等待。当前 `EnqueueMessage` 为 1 秒，其他命令为 60 秒。催办还应遵守 `next_nudge_at` 和轮次额度 |
 | 503 | `ARCHIVE_UNAVAILABLE` | 归档暂不可读，保留原分页参数，稍后重试，不推进游标 |
 | 503 | `MODEL_UNAVAILABLE` | 模型服务不可用或响应异常，保留手动操作入口 |
 | 503 | `UNAVAILABLE`、`CANCELED` | 服务不可用或请求被取消。保留业务编号，退避并核对写入结果 |
@@ -1268,8 +1318,8 @@ JS
 
 ## 契约依据
 
-公开命令来自[服务清单](../internal/rpc/catalog.go)中明确标为 [ANONYMOUS 或 SESSION](../internal/rpc/proto/access.proto) 的方法。未标注的方法默认仅内部使用。网关直接调用的会话验证方法也不对客户端开放。各表按业务列出可用请求字段，共享请求类型中专供其他动作或内部调用的字段应省略。
+除网关在原连接处理的 `CancelAIStream` 外，公开命令来自[服务清单](../internal/rpc/catalog.go)中明确标为 [ANONYMOUS 或 SESSION](../internal/rpc/proto/access.proto) 的方法。未标注的方法默认仅内部使用。网关直接调用的会话验证方法也不对客户端开放。各表按业务列出可用请求字段，共享请求类型中专供其他动作或内部调用的字段应省略。
 
-- [HTTP、路由、鉴权与错误映射](../internal/gateway/dispatch.go) · [WS 生命周期](../internal/gateway/websocket.go) · [提示格式](../internal/events/notify.go) · [提示分发](../internal/events/push.go) · [公共校验与错误码](../internal/platform/core.go)
+- [HTTP、路由、鉴权与错误映射](../internal/gateway/dispatch.go) · [WS 生命周期](../internal/gateway/websocket.go) · [流式事件与停止](../internal/gateway/stream.go) · [提示格式](../internal/events/notify.go) · [提示分发](../internal/events/push.go) · [公共校验与错误码](../internal/platform/core.go)
 - [各服务请求与响应的 Protobuf 定义](protobuf.md) · [网关绑定测试](../internal/gateway/dispatch_test.go) · [传输层测试](../tests/transport_test.go) · [业务联调测试](../tests)
 - 延伸阅读见[消息同步场景](server.md)、[空间、日程和助手使用示例](modules.md)及[异步写入与故障处理](async-writes.md)。
