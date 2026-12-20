@@ -21,3 +21,10 @@ message OverviewItem {
 }
 
 message Overview { int64 revision = 1; repeated OverviewItem conversations = 2; string next = 3; }
+
+// Private, read-only slice of the same unread set used by SyncOverview.
+message GroupUnread {
+  int64 unread = 1;
+  repeated string message_ids = 2;
+  int64 since = 3;
+}

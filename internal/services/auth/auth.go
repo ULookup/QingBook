@@ -243,6 +243,27 @@ func (s *Service) CheckSession(ctx context.Context, _ *commonpb.Empty) (*commonp
 	return &commonpb.Empty{}, nil
 }
 
+func (s *Service) CheckDraftOrigin(ctx context.Context, r *authpb.DraftOrigin) (*commonpb.Empty, error) {
+	if (r.GetScope() != "assistant-draft" && r.GetScope() != "calendar_plan") || len(r.Digest) != 64 {
+		return nil, p.Invalid
+	}
+	empty, err := s.CheckSession(ctx, &commonpb.Empty{})
+	if err != nil || p.CommandKey(p.UID(ctx), r.Scope, p.Who(ctx).Session) == r.Digest {
+		return empty, err
+	}
+	// A second device may confirm while the originating login is still active.
+	all, err := s.ListSessions(ctx, empty)
+	if err != nil {
+		return nil, err
+	}
+	for _, login := range all.Sessions {
+		if p.CommandKey(p.UID(ctx), r.Scope, login.SessionId) == r.Digest {
+			return empty, nil
+		}
+	}
+	return nil, status.Error(codes.FailedPrecondition, "AI_CONTEXT_STALE")
+}
+
 func (s *Service) ListSessions(ctx context.Context, _ *commonpb.Empty) (*authpb.Sessions, error) {
 	uid := p.UID(ctx)
 	ids, err := s.Redis.ZRange(ctx, indexKey(uid), 0, -1).Result()

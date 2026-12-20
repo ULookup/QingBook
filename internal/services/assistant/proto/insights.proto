@@ -1,0 +1,114 @@
+syntax = "proto3";
+
+package qingshu.assistant;
+
+option go_package = "qingbook/internal/services/assistant/proto;assistantpb";
+
+// A new operation_id requests a refresh. Reusing it reads the original result.
+message GroupSummaryRequest {
+  string operation_id = 1;
+  string conversation_id = 2;
+  int64 membership_epoch = 3;
+}
+
+message GroupQuestion {
+  string operation_id = 1;
+  string conversation_id = 2;
+  int64 membership_epoch = 3;
+  string question = 4;
+}
+
+message TranslationRequest {
+  string operation_id = 1;
+  string conversation_id = 2;
+  int64 membership_epoch = 3;
+  string message_id = 4;
+  string target_language = 5; // en, zh, or empty to detect
+}
+
+message AIPoint {
+  string category = 1;
+  string text = 2;
+  repeated string source_ids = 3;
+}
+
+// Only visible references are returned. Fetch original bodies in their own service.
+message AISource {
+  string message_id = 1;
+  int64 server_time = 2;
+  int64 seq = 3;
+  string activity_id = 4;
+  int64 activity_version = 5;
+  bool changed = 6; // the activity has changed since generation
+}
+
+message AIRecord {
+  string record_id = 1; // empty when no result was saved
+  string kind = 2; // summary, question, translation, comments
+  string conversation_id = 3;
+  int64 membership_epoch = 4;
+  string question = 5;
+  string answer = 6;
+  repeated AIPoint points = 7;
+  int64 created_at = 8;
+  int64 from_time = 9;
+  int64 to_time = 10;
+  int32 source_count = 11;
+  bool partial = 12;
+  string target_language = 13;
+  string post_id = 14;
+  string root_comment_id = 15;
+  repeated string source_ids = 16;
+  string source_version = 17;
+  repeated AISource sources = 18;
+  string source_language = 19;
+  int64 window_start = 20;
+  int64 window_end = 21;
+  string notice = 22;
+}
+
+// Supply either conversation + epoch, or post + root comment.
+// A group message filter returns the translations attached to that message.
+message AIHistoryQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string post_id = 3;
+  string root_comment_id = 4;
+  string message_id = 5;
+  string cursor = 6;
+  int32 limit = 7;
+}
+message AIHistory { repeated AIRecord records = 1; string next = 2; }
+message AIRecordID { string record_id = 1; }
+
+message GroupRequestQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string cursor = 3; // only the first page discovers new requests
+  int32 limit = 4;
+}
+
+message GroupRequest {
+  string message_id = 1;
+  int64 server_time = 2;
+  string text = 3;
+  string deadline = 4;
+  string state = 5; // pending, later, done
+  bool replied = 6;
+  int64 version = 7;
+}
+message GroupRequests {
+  repeated GroupRequest items = 1;
+  bool partial = 2;
+  int64 from_time = 3;
+  int64 to_time = 4;
+  string next = 5;
+}
+message GroupRequestChange {
+  string operation_id = 1;
+  string conversation_id = 2;
+  int64 membership_epoch = 3;
+  string message_id = 4;
+  string state = 5;
+  int64 expected_version = 6;
+}

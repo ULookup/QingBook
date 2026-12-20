@@ -123,6 +123,7 @@ func (a *Runtime) registerService(name string, server grpc.ServiceRegistrar) err
 	case "assistant":
 		a.Assistant = assistant.New(db, assistant.Clients{
 			Auth: clients.Auth, Calendar: clients.Calendar, ConfigCenter: clients.ConfigCenter,
+			Friend: clients.Friend, Space: clients.Space,
 			Group: clients.Group, Message: clients.Message,
 		}, c.ConfigReadToken, loopback, c.AIConcurrency)
 		assistantpb.RegisterAssistantServer(server, a.Assistant)

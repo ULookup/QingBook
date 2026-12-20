@@ -10,6 +10,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	proto "qingbook/internal/rpc/proto"
+	proto1 "qingbook/internal/services/calendar/proto"
 	reflect "reflect"
 	unsafe "unsafe"
 )
@@ -25,7 +26,7 @@ var File_services_assistant_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_assistant_proto_service_proto_rawDesc = "" +
 	"\n" +
-	"&services/assistant/proto/service.proto\x12\x11qingshu.assistant\x1a#services/assistant/proto/chat.proto\x1a)services/assistant/proto/completion.proto\x1a%services/assistant/proto/memory.proto\x1a\x16rpc/proto/access.proto\x1a\x15rpc/proto/types.proto2\xc6\a\n" +
+	"&services/assistant/proto/service.proto\x12\x11qingshu.assistant\x1a#services/assistant/proto/chat.proto\x1a)services/assistant/proto/completion.proto\x1a%services/assistant/proto/memory.proto\x1a'services/assistant/proto/insights.proto\x1a)services/assistant/proto/expression.proto\x1a'services/assistant/proto/planning.proto\x1a&services/calendar/proto/planning.proto\x1a\x16rpc/proto/access.proto\x1a\x15rpc/proto/types.proto2\xa0\x13\n" +
 	"\tAssistant\x12[\n" +
 	"\fAskAssistant\x12#.qingshu.assistant.AssistantRequest\x1a .qingshu.assistant.AssistantTurn\"\x04\xc8\xf3\x18\x02\x12`\n" +
 	"\x13GetAssistantHistory\x12\x1e.qingshu.assistant.ThreadQuery\x1a#.qingshu.assistant.AssistantHistory\"\x04\xc8\xf3\x18\x02\x12Y\n" +
@@ -38,26 +39,68 @@ const file_services_assistant_proto_service_proto_rawDesc = "" +
 	"\fListMemories\x12\x15.qingshu.common.Empty\x1a\x1b.qingshu.assistant.Memories\"\x04\xc8\xf3\x18\x02\x12L\n" +
 	"\fDeleteMemory\x12\x1f.qingshu.assistant.MemoryDelete\x1a\x15.qingshu.common.Empty\"\x04\xc8\xf3\x18\x02\x12S\n" +
 	"\rCompleteGroup\x12\x1d.qingshu.assistant.GroupDraft\x1a\x1d.qingshu.assistant.Suggestion\"\x04\xc8\xf3\x18\x02\x12P\n" +
-	"\x10CancelCompletion\x12\x1f.qingshu.assistant.DraftVersion\x1a\x15.qingshu.common.Empty\"\x04\xc8\xf3\x18\x02B8Z6qingbook/internal/services/assistant/proto;assistantpbb\x06proto3"
+	"\x10CancelCompletion\x12\x1f.qingshu.assistant.DraftVersion\x1a\x15.qingshu.common.Empty\"\x04\xc8\xf3\x18\x02\x12W\n" +
+	"\x14StartAssistantThread\x12\x15.qingshu.common.Empty\x1a\".qingshu.assistant.AssistantThread\"\x04\xc8\xf3\x18\x02\x12V\n" +
+	"\x0fGetTurnMemories\x12\x1c.qingshu.assistant.TurnQuery\x1a\x1f.qingshu.assistant.TurnMemories\"\x04\xc8\xf3\x18\x02\x12[\n" +
+	"\x0eSummarizeGroup\x12&.qingshu.assistant.GroupSummaryRequest\x1a\x1b.qingshu.assistant.AIRecord\"\x04\xc8\xf3\x18\x02\x12O\n" +
+	"\bAskGroup\x12 .qingshu.assistant.GroupQuestion\x1a\x1b.qingshu.assistant.AIRecord\"\x04\xc8\xf3\x18\x02\x12\\\n" +
+	"\x10TranslateMessage\x12%.qingshu.assistant.TranslationRequest\x1a\x1b.qingshu.assistant.AIRecord\"\x04\xc8\xf3\x18\x02\x12V\n" +
+	"\rListAIHistory\x12!.qingshu.assistant.AIHistoryQuery\x1a\x1c.qingshu.assistant.AIHistory\"\x04\xc8\xf3\x18\x02\x12L\n" +
+	"\x0eDeleteAIRecord\x12\x1d.qingshu.assistant.AIRecordID\x1a\x15.qingshu.common.Empty\"\x04\xc8\xf3\x18\x02\x12a\n" +
+	"\x11ListGroupRequests\x12$.qingshu.assistant.GroupRequestQuery\x1a .qingshu.assistant.GroupRequests\"\x04\xc8\xf3\x18\x02\x12Z\n" +
+	"\x14SetGroupRequestState\x12%.qingshu.assistant.GroupRequestChange\x1a\x15.qingshu.common.Empty\"\x04\xc8\xf3\x18\x02\x12V\n" +
+	"\fPreviewEvent\x12!.qingshu.assistant.EventSelection\x1a\x1d.qingshu.calendar.PlanPreview\"\x04\xc8\xf3\x18\x02\x12b\n" +
+	"\x14ParseTimeConstraints\x12!.qingshu.assistant.TimePreference\x1a!.qingshu.calendar.TimeConstraints\"\x04\xc8\xf3\x18\x02\x12Z\n" +
+	"\fRewriteDraft\x12!.qingshu.assistant.RewriteRequest\x1a!.qingshu.assistant.RewritePreview\"\x04\xc8\xf3\x18\x02\x12]\n" +
+	"\x10CheckPostPrivacy\x12!.qingshu.assistant.PrivacyRequest\x1a .qingshu.assistant.PrivacyReview\"\x04\xc8\xf3\x18\x02\x12`\n" +
+	"\x11SummarizeComments\x12(.qingshu.assistant.CommentSummaryRequest\x1a\x1b.qingshu.assistant.AIRecord\"\x04\xc8\xf3\x18\x02\x12l\n" +
+	"\x12DraftSpaceGreeting\x12'.qingshu.assistant.SpaceGreetingRequest\x1a'.qingshu.assistant.SpaceGreetingPreview\"\x04\xc8\xf3\x18\x02\x12o\n" +
+	"\x11SendSpaceGreeting\x12,.qingshu.assistant.SpaceGreetingConfirmation\x1a&.qingshu.assistant.SpaceGreetingStatus\"\x04\xc8\xf3\x18\x02B8Z6qingbook/internal/services/assistant/proto;assistantpbb\x06proto3"
 
 var file_services_assistant_proto_service_proto_goTypes = []any{
-	(*AssistantRequest)(nil), // 0: qingshu.assistant.AssistantRequest
-	(*ThreadQuery)(nil),      // 1: qingshu.assistant.ThreadQuery
-	(*proto.Cursor)(nil),     // 2: qingshu.common.Cursor
-	(*ThreadClear)(nil),      // 3: qingshu.assistant.ThreadClear
-	(*ActionDecision)(nil),   // 4: qingshu.assistant.ActionDecision
-	(*MemoryWrite)(nil),      // 5: qingshu.assistant.MemoryWrite
-	(*proto.Empty)(nil),      // 6: qingshu.common.Empty
-	(*MemoryDelete)(nil),     // 7: qingshu.assistant.MemoryDelete
-	(*GroupDraft)(nil),       // 8: qingshu.assistant.GroupDraft
-	(*DraftVersion)(nil),     // 9: qingshu.assistant.DraftVersion
-	(*AssistantTurn)(nil),    // 10: qingshu.assistant.AssistantTurn
-	(*AssistantHistory)(nil), // 11: qingshu.assistant.AssistantHistory
-	(*AssistantThreads)(nil), // 12: qingshu.assistant.AssistantThreads
-	(*ActionResult)(nil),     // 13: qingshu.assistant.ActionResult
-	(*Memory)(nil),           // 14: qingshu.assistant.Memory
-	(*Memories)(nil),         // 15: qingshu.assistant.Memories
-	(*Suggestion)(nil),       // 16: qingshu.assistant.Suggestion
+	(*AssistantRequest)(nil),          // 0: qingshu.assistant.AssistantRequest
+	(*ThreadQuery)(nil),               // 1: qingshu.assistant.ThreadQuery
+	(*proto.Cursor)(nil),              // 2: qingshu.common.Cursor
+	(*ThreadClear)(nil),               // 3: qingshu.assistant.ThreadClear
+	(*ActionDecision)(nil),            // 4: qingshu.assistant.ActionDecision
+	(*MemoryWrite)(nil),               // 5: qingshu.assistant.MemoryWrite
+	(*proto.Empty)(nil),               // 6: qingshu.common.Empty
+	(*MemoryDelete)(nil),              // 7: qingshu.assistant.MemoryDelete
+	(*GroupDraft)(nil),                // 8: qingshu.assistant.GroupDraft
+	(*DraftVersion)(nil),              // 9: qingshu.assistant.DraftVersion
+	(*TurnQuery)(nil),                 // 10: qingshu.assistant.TurnQuery
+	(*GroupSummaryRequest)(nil),       // 11: qingshu.assistant.GroupSummaryRequest
+	(*GroupQuestion)(nil),             // 12: qingshu.assistant.GroupQuestion
+	(*TranslationRequest)(nil),        // 13: qingshu.assistant.TranslationRequest
+	(*AIHistoryQuery)(nil),            // 14: qingshu.assistant.AIHistoryQuery
+	(*AIRecordID)(nil),                // 15: qingshu.assistant.AIRecordID
+	(*GroupRequestQuery)(nil),         // 16: qingshu.assistant.GroupRequestQuery
+	(*GroupRequestChange)(nil),        // 17: qingshu.assistant.GroupRequestChange
+	(*EventSelection)(nil),            // 18: qingshu.assistant.EventSelection
+	(*TimePreference)(nil),            // 19: qingshu.assistant.TimePreference
+	(*RewriteRequest)(nil),            // 20: qingshu.assistant.RewriteRequest
+	(*PrivacyRequest)(nil),            // 21: qingshu.assistant.PrivacyRequest
+	(*CommentSummaryRequest)(nil),     // 22: qingshu.assistant.CommentSummaryRequest
+	(*SpaceGreetingRequest)(nil),      // 23: qingshu.assistant.SpaceGreetingRequest
+	(*SpaceGreetingConfirmation)(nil), // 24: qingshu.assistant.SpaceGreetingConfirmation
+	(*AssistantTurn)(nil),             // 25: qingshu.assistant.AssistantTurn
+	(*AssistantHistory)(nil),          // 26: qingshu.assistant.AssistantHistory
+	(*AssistantThreads)(nil),          // 27: qingshu.assistant.AssistantThreads
+	(*ActionResult)(nil),              // 28: qingshu.assistant.ActionResult
+	(*Memory)(nil),                    // 29: qingshu.assistant.Memory
+	(*Memories)(nil),                  // 30: qingshu.assistant.Memories
+	(*Suggestion)(nil),                // 31: qingshu.assistant.Suggestion
+	(*AssistantThread)(nil),           // 32: qingshu.assistant.AssistantThread
+	(*TurnMemories)(nil),              // 33: qingshu.assistant.TurnMemories
+	(*AIRecord)(nil),                  // 34: qingshu.assistant.AIRecord
+	(*AIHistory)(nil),                 // 35: qingshu.assistant.AIHistory
+	(*GroupRequests)(nil),             // 36: qingshu.assistant.GroupRequests
+	(*proto1.PlanPreview)(nil),        // 37: qingshu.calendar.PlanPreview
+	(*proto1.TimeConstraints)(nil),    // 38: qingshu.calendar.TimeConstraints
+	(*RewritePreview)(nil),            // 39: qingshu.assistant.RewritePreview
+	(*PrivacyReview)(nil),             // 40: qingshu.assistant.PrivacyReview
+	(*SpaceGreetingPreview)(nil),      // 41: qingshu.assistant.SpaceGreetingPreview
+	(*SpaceGreetingStatus)(nil),       // 42: qingshu.assistant.SpaceGreetingStatus
 }
 var file_services_assistant_proto_service_proto_depIdxs = []int32{
 	0,  // 0: qingshu.assistant.Assistant.AskAssistant:input_type -> qingshu.assistant.AssistantRequest
@@ -71,19 +114,51 @@ var file_services_assistant_proto_service_proto_depIdxs = []int32{
 	7,  // 8: qingshu.assistant.Assistant.DeleteMemory:input_type -> qingshu.assistant.MemoryDelete
 	8,  // 9: qingshu.assistant.Assistant.CompleteGroup:input_type -> qingshu.assistant.GroupDraft
 	9,  // 10: qingshu.assistant.Assistant.CancelCompletion:input_type -> qingshu.assistant.DraftVersion
-	10, // 11: qingshu.assistant.Assistant.AskAssistant:output_type -> qingshu.assistant.AssistantTurn
-	11, // 12: qingshu.assistant.Assistant.GetAssistantHistory:output_type -> qingshu.assistant.AssistantHistory
-	12, // 13: qingshu.assistant.Assistant.ListAssistantThreads:output_type -> qingshu.assistant.AssistantThreads
-	6,  // 14: qingshu.assistant.Assistant.ClearAssistantHistory:output_type -> qingshu.common.Empty
-	13, // 15: qingshu.assistant.Assistant.ConfirmAssistantAction:output_type -> qingshu.assistant.ActionResult
-	6,  // 16: qingshu.assistant.Assistant.RejectAssistantAction:output_type -> qingshu.common.Empty
-	14, // 17: qingshu.assistant.Assistant.SaveMemory:output_type -> qingshu.assistant.Memory
-	15, // 18: qingshu.assistant.Assistant.ListMemories:output_type -> qingshu.assistant.Memories
-	6,  // 19: qingshu.assistant.Assistant.DeleteMemory:output_type -> qingshu.common.Empty
-	16, // 20: qingshu.assistant.Assistant.CompleteGroup:output_type -> qingshu.assistant.Suggestion
-	6,  // 21: qingshu.assistant.Assistant.CancelCompletion:output_type -> qingshu.common.Empty
-	11, // [11:22] is the sub-list for method output_type
-	0,  // [0:11] is the sub-list for method input_type
+	6,  // 11: qingshu.assistant.Assistant.StartAssistantThread:input_type -> qingshu.common.Empty
+	10, // 12: qingshu.assistant.Assistant.GetTurnMemories:input_type -> qingshu.assistant.TurnQuery
+	11, // 13: qingshu.assistant.Assistant.SummarizeGroup:input_type -> qingshu.assistant.GroupSummaryRequest
+	12, // 14: qingshu.assistant.Assistant.AskGroup:input_type -> qingshu.assistant.GroupQuestion
+	13, // 15: qingshu.assistant.Assistant.TranslateMessage:input_type -> qingshu.assistant.TranslationRequest
+	14, // 16: qingshu.assistant.Assistant.ListAIHistory:input_type -> qingshu.assistant.AIHistoryQuery
+	15, // 17: qingshu.assistant.Assistant.DeleteAIRecord:input_type -> qingshu.assistant.AIRecordID
+	16, // 18: qingshu.assistant.Assistant.ListGroupRequests:input_type -> qingshu.assistant.GroupRequestQuery
+	17, // 19: qingshu.assistant.Assistant.SetGroupRequestState:input_type -> qingshu.assistant.GroupRequestChange
+	18, // 20: qingshu.assistant.Assistant.PreviewEvent:input_type -> qingshu.assistant.EventSelection
+	19, // 21: qingshu.assistant.Assistant.ParseTimeConstraints:input_type -> qingshu.assistant.TimePreference
+	20, // 22: qingshu.assistant.Assistant.RewriteDraft:input_type -> qingshu.assistant.RewriteRequest
+	21, // 23: qingshu.assistant.Assistant.CheckPostPrivacy:input_type -> qingshu.assistant.PrivacyRequest
+	22, // 24: qingshu.assistant.Assistant.SummarizeComments:input_type -> qingshu.assistant.CommentSummaryRequest
+	23, // 25: qingshu.assistant.Assistant.DraftSpaceGreeting:input_type -> qingshu.assistant.SpaceGreetingRequest
+	24, // 26: qingshu.assistant.Assistant.SendSpaceGreeting:input_type -> qingshu.assistant.SpaceGreetingConfirmation
+	25, // 27: qingshu.assistant.Assistant.AskAssistant:output_type -> qingshu.assistant.AssistantTurn
+	26, // 28: qingshu.assistant.Assistant.GetAssistantHistory:output_type -> qingshu.assistant.AssistantHistory
+	27, // 29: qingshu.assistant.Assistant.ListAssistantThreads:output_type -> qingshu.assistant.AssistantThreads
+	6,  // 30: qingshu.assistant.Assistant.ClearAssistantHistory:output_type -> qingshu.common.Empty
+	28, // 31: qingshu.assistant.Assistant.ConfirmAssistantAction:output_type -> qingshu.assistant.ActionResult
+	6,  // 32: qingshu.assistant.Assistant.RejectAssistantAction:output_type -> qingshu.common.Empty
+	29, // 33: qingshu.assistant.Assistant.SaveMemory:output_type -> qingshu.assistant.Memory
+	30, // 34: qingshu.assistant.Assistant.ListMemories:output_type -> qingshu.assistant.Memories
+	6,  // 35: qingshu.assistant.Assistant.DeleteMemory:output_type -> qingshu.common.Empty
+	31, // 36: qingshu.assistant.Assistant.CompleteGroup:output_type -> qingshu.assistant.Suggestion
+	6,  // 37: qingshu.assistant.Assistant.CancelCompletion:output_type -> qingshu.common.Empty
+	32, // 38: qingshu.assistant.Assistant.StartAssistantThread:output_type -> qingshu.assistant.AssistantThread
+	33, // 39: qingshu.assistant.Assistant.GetTurnMemories:output_type -> qingshu.assistant.TurnMemories
+	34, // 40: qingshu.assistant.Assistant.SummarizeGroup:output_type -> qingshu.assistant.AIRecord
+	34, // 41: qingshu.assistant.Assistant.AskGroup:output_type -> qingshu.assistant.AIRecord
+	34, // 42: qingshu.assistant.Assistant.TranslateMessage:output_type -> qingshu.assistant.AIRecord
+	35, // 43: qingshu.assistant.Assistant.ListAIHistory:output_type -> qingshu.assistant.AIHistory
+	6,  // 44: qingshu.assistant.Assistant.DeleteAIRecord:output_type -> qingshu.common.Empty
+	36, // 45: qingshu.assistant.Assistant.ListGroupRequests:output_type -> qingshu.assistant.GroupRequests
+	6,  // 46: qingshu.assistant.Assistant.SetGroupRequestState:output_type -> qingshu.common.Empty
+	37, // 47: qingshu.assistant.Assistant.PreviewEvent:output_type -> qingshu.calendar.PlanPreview
+	38, // 48: qingshu.assistant.Assistant.ParseTimeConstraints:output_type -> qingshu.calendar.TimeConstraints
+	39, // 49: qingshu.assistant.Assistant.RewriteDraft:output_type -> qingshu.assistant.RewritePreview
+	40, // 50: qingshu.assistant.Assistant.CheckPostPrivacy:output_type -> qingshu.assistant.PrivacyReview
+	34, // 51: qingshu.assistant.Assistant.SummarizeComments:output_type -> qingshu.assistant.AIRecord
+	41, // 52: qingshu.assistant.Assistant.DraftSpaceGreeting:output_type -> qingshu.assistant.SpaceGreetingPreview
+	42, // 53: qingshu.assistant.Assistant.SendSpaceGreeting:output_type -> qingshu.assistant.SpaceGreetingStatus
+	27, // [27:54] is the sub-list for method output_type
+	0,  // [0:27] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name
@@ -97,6 +172,9 @@ func file_services_assistant_proto_service_proto_init() {
 	file_services_assistant_proto_chat_proto_init()
 	file_services_assistant_proto_completion_proto_init()
 	file_services_assistant_proto_memory_proto_init()
+	file_services_assistant_proto_insights_proto_init()
+	file_services_assistant_proto_expression_proto_init()
+	file_services_assistant_proto_planning_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

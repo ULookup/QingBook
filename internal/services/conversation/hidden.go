@@ -123,7 +123,7 @@ func (s *Service) summaryWindows(ctx context.Context, req *storepb.SummaryQuerie
 		}
 		window := &storepb.SummaryQuery{
 			ConversationId: q.ConversationId, AfterSeq: max(lower, q.AfterSeq), ThroughSeq: end,
-			HiddenSeq: positions, Viewed: q.Viewed, PreviewAfterSeq: lower, CountOnly: countOnly,
+			HiddenSeq: positions, Viewed: q.Viewed, PreviewAfterSeq: lower, CountOnly: countOnly, RecentSince: q.RecentSince,
 		}
 		page, err := s.Store.BatchSummarize(ctx, &storepb.SummaryQueries{Queries: []*storepb.SummaryQuery{window}})
 		if err != nil {
@@ -134,6 +134,7 @@ func (s *Service) summaryWindows(ctx context.Context, req *storepb.SummaryQuerie
 		}
 		item := page.Summaries[0]
 		aggregate.Unread += item.Unread
+		aggregate.RecentIds = newestIDs(aggregate.RecentIds, item.RecentIds)
 		if item.Last != nil && aggregate.Last == nil {
 			aggregate.Last, aggregate.PreviewRetryable = item.Last, item.PreviewRetryable
 		}

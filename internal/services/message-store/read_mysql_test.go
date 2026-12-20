@@ -100,6 +100,22 @@ func TestMySQLBatchSummary(t *testing.T) {
 	}
 	measure("50 active chats of 100 rows", page, 100)
 
+	// The summary must use the same unread gaps as the badge, without
+	// allowing hidden, viewed or emoji rows to crowd out eligible text.
+	if err = db.Model(&Message{}).Where(p.Fields{"cid": allIDs[0]}).Where(p.Gt("seq", 19900)).Update("msg_type", "emoji").Error; err != nil {
+		t.Fatal(err)
+	}
+	unread := &storepb.SummaryQuery{ConversationId: allIDs[0], ThroughSeq: 20000, RecentSince: bulk[0].CreatedAt,
+		Viewed: []*commonpb.Span{{Start: 19898, End: 19899}}, HiddenSeq: []int64{19897}}
+	recent, err := s.BatchSummarize(ctx, &storepb.SummaryQueries{Queries: []*storepb.SummaryQuery{unread}})
+	if err != nil || len(recent.GetSummaries()) != 1 {
+		t.Fatalf("recent batch failed: %v", err)
+	}
+	ids := recent.Summaries[0].RecentIds
+	if len(ids) != 100 || ids[0] != bulk[19899].MID || ids[1] != bulk[19895].MID || ids[99] != bulk[19797].MID || recent.Summaries[0].Unread != 19997 {
+		t.Fatalf("unexpected recent unread IDs (%d) or count (%d)", len(ids), recent.Summaries[0].Unread)
+	}
+
 	// Exercise the fallback seek on MySQL too. Here the head is a non-message
 	// event and each viewer has hidden the last actual message.
 	for i, q := range page.Queries {

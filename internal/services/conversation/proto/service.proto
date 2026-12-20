@@ -5,6 +5,7 @@ package qingshu.conversation;
 option go_package = "qingbook/internal/services/conversation/proto;conversationpb";
 
 import "rpc/proto/access.proto";
+import "rpc/proto/conversation.proto";
 import "rpc/proto/types.proto";
 import "services/conversation/proto/changes.proto";
 import "services/conversation/proto/overview.proto";
@@ -16,6 +17,7 @@ service Conversation {
   rpc SetConversation(PersonalCommand) returns (Change) { option (qingshu.common.access) = SESSION; }
   rpc SyncOverview(qingshu.common.Cursor) returns (Overview) { option (qingshu.common.access) = SESSION; }
   rpc PullChanges(qingshu.common.Cursor) returns (Changes) { option (qingshu.common.access) = SESSION; }
+  rpc GetGroupUnread(qingshu.common.Scope) returns (GroupUnread);
   rpc BatchHidden(qingshu.message.Targets) returns (Hidden);
   rpc BatchViewerHidden(ViewerTargets) returns (ViewerMask);
 }

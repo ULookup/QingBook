@@ -48,6 +48,7 @@ type GroupClient interface {
 	GroupAudit(ctx context.Context, in *proto.Scope, opts ...grpc.CallOption) (*Audit, error)
 	GetGroupAI(ctx context.Context, in *proto.Scope, opts ...grpc.CallOption) (*GroupAI, error)
 	SetGroupAI(ctx context.Context, in *AISetting, opts ...grpc.CallOption) (*GroupAI, error)
+	// Deprecated: Do not use.
 	SetMyGroupAI(ctx context.Context, in *AISetting, opts ...grpc.CallOption) (*GroupAI, error)
 	CheckGroupAccess(ctx context.Context, in *proto.AccessQuery, opts ...grpc.CallOption) (*proto.Grant, error)
 	BatchCheckGroupAccess(ctx context.Context, in *SendAccessBatch, opts ...grpc.CallOption) (*SendDecisions, error)
@@ -136,6 +137,7 @@ func (c *groupClient) SetGroupAI(ctx context.Context, in *AISetting, opts ...grp
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *groupClient) SetMyGroupAI(ctx context.Context, in *AISetting, opts ...grpc.CallOption) (*GroupAI, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GroupAI)
@@ -227,6 +229,7 @@ type GroupServer interface {
 	GroupAudit(context.Context, *proto.Scope) (*Audit, error)
 	GetGroupAI(context.Context, *proto.Scope) (*GroupAI, error)
 	SetGroupAI(context.Context, *AISetting) (*GroupAI, error)
+	// Deprecated: Do not use.
 	SetMyGroupAI(context.Context, *AISetting) (*GroupAI, error)
 	CheckGroupAccess(context.Context, *proto.AccessQuery) (*proto.Grant, error)
 	BatchCheckGroupAccess(context.Context, *SendAccessBatch) (*SendDecisions, error)

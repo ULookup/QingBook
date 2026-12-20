@@ -24,12 +24,14 @@ const (
 
 type AssistantRequest struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
-	ThreadId          string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	ThreadId          string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"` // new client ID or the ID from StartAssistantThread
 	OperationId       string                 `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
 	Text              string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
 	TimeZone          string                 `protobuf:"bytes,4,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
 	UseMemory         bool                   `protobuf:"varint,5,opt,name=use_memory,json=useMemory,proto3" json:"use_memory,omitempty"`                           // explicit per-call recall
 	AllowCalendarRead bool                   `protobuf:"varint,6,opt,name=allow_calendar_read,json=allowCalendarRead,proto3" json:"allow_calendar_read,omitempty"` // busy / free only
+	ReanswerOf        string                 `protobuf:"bytes,7,opt,name=reanswer_of,json=reanswerOf,proto3" json:"reanswer_of,omitempty"`                         // original operation_id in this thread. Omit text to reuse its question.
+	ExcludedMemories  []*MemoryRef           `protobuf:"bytes,8,rep,name=excluded_memories,json=excludedMemories,proto3" json:"excluded_memories,omitempty"`       // one request only, checked against the original turn
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -104,6 +106,20 @@ func (x *AssistantRequest) GetAllowCalendarRead() bool {
 		return x.AllowCalendarRead
 	}
 	return false
+}
+
+func (x *AssistantRequest) GetReanswerOf() string {
+	if x != nil {
+		return x.ReanswerOf
+	}
+	return ""
+}
+
+func (x *AssistantRequest) GetExcludedMemories() []*MemoryRef {
+	if x != nil {
+		return x.ExcludedMemories
+	}
+	return nil
 }
 
 type AssistantAction struct {
@@ -221,7 +237,7 @@ type AssistantTurn struct {
 	Question      string                 `protobuf:"bytes,3,opt,name=question,proto3" json:"question,omitempty"`
 	Answer        string                 `protobuf:"bytes,4,opt,name=answer,proto3" json:"answer,omitempty"`
 	CreatedAt     int64                  `protobuf:"varint,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	ExpiresAt     int64                  `protobuf:"varint,6,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	ExpiresAt     int64                  `protobuf:"varint,6,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"` // zero for persistent history
 	Action        *AssistantAction       `protobuf:"bytes,7,opt,name=action,proto3" json:"action,omitempty"`
 	Tools         []string               `protobuf:"bytes,8,rep,name=tools,proto3" json:"tools,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -374,6 +390,58 @@ func (x *ThreadQuery) GetLimit() int32 {
 	return 0
 }
 
+type TurnQuery struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	OperationId   string                 `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TurnQuery) Reset() {
+	*x = TurnQuery{}
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TurnQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TurnQuery) ProtoMessage() {}
+
+func (x *TurnQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TurnQuery.ProtoReflect.Descriptor instead.
+func (*TurnQuery) Descriptor() ([]byte, []int) {
+	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *TurnQuery) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *TurnQuery) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
+}
+
 type AssistantHistory struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Turns         []*AssistantTurn       `protobuf:"bytes,1,rep,name=turns,proto3" json:"turns,omitempty"`
@@ -384,7 +452,7 @@ type AssistantHistory struct {
 
 func (x *AssistantHistory) Reset() {
 	*x = AssistantHistory{}
-	mi := &file_services_assistant_proto_chat_proto_msgTypes[4]
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -396,7 +464,7 @@ func (x *AssistantHistory) String() string {
 func (*AssistantHistory) ProtoMessage() {}
 
 func (x *AssistantHistory) ProtoReflect() protoreflect.Message {
-	mi := &file_services_assistant_proto_chat_proto_msgTypes[4]
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -409,7 +477,7 @@ func (x *AssistantHistory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssistantHistory.ProtoReflect.Descriptor instead.
 func (*AssistantHistory) Descriptor() ([]byte, []int) {
-	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{4}
+	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *AssistantHistory) GetTurns() []*AssistantTurn {
@@ -436,7 +504,7 @@ type AssistantThread struct {
 
 func (x *AssistantThread) Reset() {
 	*x = AssistantThread{}
-	mi := &file_services_assistant_proto_chat_proto_msgTypes[5]
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -448,7 +516,7 @@ func (x *AssistantThread) String() string {
 func (*AssistantThread) ProtoMessage() {}
 
 func (x *AssistantThread) ProtoReflect() protoreflect.Message {
-	mi := &file_services_assistant_proto_chat_proto_msgTypes[5]
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -461,7 +529,7 @@ func (x *AssistantThread) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssistantThread.ProtoReflect.Descriptor instead.
 func (*AssistantThread) Descriptor() ([]byte, []int) {
-	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{5}
+	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *AssistantThread) GetThreadId() string {
@@ -488,7 +556,7 @@ type AssistantThreads struct {
 
 func (x *AssistantThreads) Reset() {
 	*x = AssistantThreads{}
-	mi := &file_services_assistant_proto_chat_proto_msgTypes[6]
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -500,7 +568,7 @@ func (x *AssistantThreads) String() string {
 func (*AssistantThreads) ProtoMessage() {}
 
 func (x *AssistantThreads) ProtoReflect() protoreflect.Message {
-	mi := &file_services_assistant_proto_chat_proto_msgTypes[6]
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -513,7 +581,7 @@ func (x *AssistantThreads) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssistantThreads.ProtoReflect.Descriptor instead.
 func (*AssistantThreads) Descriptor() ([]byte, []int) {
-	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{6}
+	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *AssistantThreads) GetThreads() []*AssistantThread {
@@ -540,7 +608,7 @@ type ThreadClear struct {
 
 func (x *ThreadClear) Reset() {
 	*x = ThreadClear{}
-	mi := &file_services_assistant_proto_chat_proto_msgTypes[7]
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -552,7 +620,7 @@ func (x *ThreadClear) String() string {
 func (*ThreadClear) ProtoMessage() {}
 
 func (x *ThreadClear) ProtoReflect() protoreflect.Message {
-	mi := &file_services_assistant_proto_chat_proto_msgTypes[7]
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -565,7 +633,7 @@ func (x *ThreadClear) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThreadClear.ProtoReflect.Descriptor instead.
 func (*ThreadClear) Descriptor() ([]byte, []int) {
-	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{7}
+	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ThreadClear) GetThreadId() string {
@@ -593,7 +661,7 @@ type ActionDecision struct {
 
 func (x *ActionDecision) Reset() {
 	*x = ActionDecision{}
-	mi := &file_services_assistant_proto_chat_proto_msgTypes[8]
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -605,7 +673,7 @@ func (x *ActionDecision) String() string {
 func (*ActionDecision) ProtoMessage() {}
 
 func (x *ActionDecision) ProtoReflect() protoreflect.Message {
-	mi := &file_services_assistant_proto_chat_proto_msgTypes[8]
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -618,7 +686,7 @@ func (x *ActionDecision) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActionDecision.ProtoReflect.Descriptor instead.
 func (*ActionDecision) Descriptor() ([]byte, []int) {
-	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{8}
+	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ActionDecision) GetActionId() string {
@@ -652,7 +720,7 @@ type ActionResult struct {
 
 func (x *ActionResult) Reset() {
 	*x = ActionResult{}
-	mi := &file_services_assistant_proto_chat_proto_msgTypes[9]
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -664,7 +732,7 @@ func (x *ActionResult) String() string {
 func (*ActionResult) ProtoMessage() {}
 
 func (x *ActionResult) ProtoReflect() protoreflect.Message {
-	mi := &file_services_assistant_proto_chat_proto_msgTypes[9]
+	mi := &file_services_assistant_proto_chat_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -677,7 +745,7 @@ func (x *ActionResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActionResult.ProtoReflect.Descriptor instead.
 func (*ActionResult) Descriptor() ([]byte, []int) {
-	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{9}
+	return file_services_assistant_proto_chat_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ActionResult) GetAction() *AssistantAction {
@@ -698,7 +766,7 @@ var File_services_assistant_proto_chat_proto protoreflect.FileDescriptor
 
 const file_services_assistant_proto_chat_proto_rawDesc = "" +
 	"\n" +
-	"#services/assistant/proto/chat.proto\x12\x11qingshu.assistant\x1a&services/calendar/proto/schedule.proto\"\xd2\x01\n" +
+	"#services/assistant/proto/chat.proto\x12\x11qingshu.assistant\x1a&services/calendar/proto/schedule.proto\x1a%services/assistant/proto/memory.proto\"\xbe\x02\n" +
 	"\x10AssistantRequest\x12\x1b\n" +
 	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12!\n" +
 	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x12\n" +
@@ -706,7 +774,10 @@ const file_services_assistant_proto_chat_proto_rawDesc = "" +
 	"\ttime_zone\x18\x04 \x01(\tR\btimeZone\x12\x1d\n" +
 	"\n" +
 	"use_memory\x18\x05 \x01(\bR\tuseMemory\x12.\n" +
-	"\x13allow_calendar_read\x18\x06 \x01(\bR\x11allowCalendarRead\"\xca\x02\n" +
+	"\x13allow_calendar_read\x18\x06 \x01(\bR\x11allowCalendarRead\x12\x1f\n" +
+	"\vreanswer_of\x18\a \x01(\tR\n" +
+	"reanswerOf\x12I\n" +
+	"\x11excluded_memories\x18\b \x03(\v2\x1c.qingshu.assistant.MemoryRefR\x10excludedMemories\"\xca\x02\n" +
 	"\x0fAssistantAction\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\tR\bactionId\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x18\n" +
@@ -732,7 +803,10 @@ const file_services_assistant_proto_chat_proto_rawDesc = "" +
 	"\vThreadQuery\x12\x1b\n" +
 	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x16\n" +
 	"\x06cursor\x18\x02 \x01(\tR\x06cursor\x12\x14\n" +
-	"\x05limit\x18\x03 \x01(\x05R\x05limit\"^\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\"K\n" +
+	"\tTurnQuery\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12!\n" +
+	"\foperation_id\x18\x02 \x01(\tR\voperationId\"^\n" +
 	"\x10AssistantHistory\x126\n" +
 	"\x05turns\x18\x01 \x03(\v2 .qingshu.assistant.AssistantTurnR\x05turns\x12\x12\n" +
 	"\x04next\x18\x02 \x01(\tR\x04next\"M\n" +
@@ -766,35 +840,38 @@ func file_services_assistant_proto_chat_proto_rawDescGZIP() []byte {
 	return file_services_assistant_proto_chat_proto_rawDescData
 }
 
-var file_services_assistant_proto_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_services_assistant_proto_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_services_assistant_proto_chat_proto_goTypes = []any{
 	(*AssistantRequest)(nil),     // 0: qingshu.assistant.AssistantRequest
 	(*AssistantAction)(nil),      // 1: qingshu.assistant.AssistantAction
 	(*AssistantTurn)(nil),        // 2: qingshu.assistant.AssistantTurn
 	(*ThreadQuery)(nil),          // 3: qingshu.assistant.ThreadQuery
-	(*AssistantHistory)(nil),     // 4: qingshu.assistant.AssistantHistory
-	(*AssistantThread)(nil),      // 5: qingshu.assistant.AssistantThread
-	(*AssistantThreads)(nil),     // 6: qingshu.assistant.AssistantThreads
-	(*ThreadClear)(nil),          // 7: qingshu.assistant.ThreadClear
-	(*ActionDecision)(nil),       // 8: qingshu.assistant.ActionDecision
-	(*ActionResult)(nil),         // 9: qingshu.assistant.ActionResult
-	(*proto.Appointment)(nil),    // 10: qingshu.calendar.Appointment
-	(*proto.Preferences)(nil),    // 11: qingshu.calendar.Preferences
-	(*proto.ScheduleResult)(nil), // 12: qingshu.calendar.ScheduleResult
+	(*TurnQuery)(nil),            // 4: qingshu.assistant.TurnQuery
+	(*AssistantHistory)(nil),     // 5: qingshu.assistant.AssistantHistory
+	(*AssistantThread)(nil),      // 6: qingshu.assistant.AssistantThread
+	(*AssistantThreads)(nil),     // 7: qingshu.assistant.AssistantThreads
+	(*ThreadClear)(nil),          // 8: qingshu.assistant.ThreadClear
+	(*ActionDecision)(nil),       // 9: qingshu.assistant.ActionDecision
+	(*ActionResult)(nil),         // 10: qingshu.assistant.ActionResult
+	(*MemoryRef)(nil),            // 11: qingshu.assistant.MemoryRef
+	(*proto.Appointment)(nil),    // 12: qingshu.calendar.Appointment
+	(*proto.Preferences)(nil),    // 13: qingshu.calendar.Preferences
+	(*proto.ScheduleResult)(nil), // 14: qingshu.calendar.ScheduleResult
 }
 var file_services_assistant_proto_chat_proto_depIdxs = []int32{
-	10, // 0: qingshu.assistant.AssistantAction.appointment:type_name -> qingshu.calendar.Appointment
-	11, // 1: qingshu.assistant.AssistantAction.preferences:type_name -> qingshu.calendar.Preferences
-	1,  // 2: qingshu.assistant.AssistantTurn.action:type_name -> qingshu.assistant.AssistantAction
-	2,  // 3: qingshu.assistant.AssistantHistory.turns:type_name -> qingshu.assistant.AssistantTurn
-	5,  // 4: qingshu.assistant.AssistantThreads.threads:type_name -> qingshu.assistant.AssistantThread
-	1,  // 5: qingshu.assistant.ActionResult.action:type_name -> qingshu.assistant.AssistantAction
-	12, // 6: qingshu.assistant.ActionResult.calendar:type_name -> qingshu.calendar.ScheduleResult
-	7,  // [7:7] is the sub-list for method output_type
-	7,  // [7:7] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	11, // 0: qingshu.assistant.AssistantRequest.excluded_memories:type_name -> qingshu.assistant.MemoryRef
+	12, // 1: qingshu.assistant.AssistantAction.appointment:type_name -> qingshu.calendar.Appointment
+	13, // 2: qingshu.assistant.AssistantAction.preferences:type_name -> qingshu.calendar.Preferences
+	1,  // 3: qingshu.assistant.AssistantTurn.action:type_name -> qingshu.assistant.AssistantAction
+	2,  // 4: qingshu.assistant.AssistantHistory.turns:type_name -> qingshu.assistant.AssistantTurn
+	6,  // 5: qingshu.assistant.AssistantThreads.threads:type_name -> qingshu.assistant.AssistantThread
+	1,  // 6: qingshu.assistant.ActionResult.action:type_name -> qingshu.assistant.AssistantAction
+	14, // 7: qingshu.assistant.ActionResult.calendar:type_name -> qingshu.calendar.ScheduleResult
+	8,  // [8:8] is the sub-list for method output_type
+	8,  // [8:8] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_services_assistant_proto_chat_proto_init() }
@@ -802,13 +879,14 @@ func file_services_assistant_proto_chat_proto_init() {
 	if File_services_assistant_proto_chat_proto != nil {
 		return
 	}
+	file_services_assistant_proto_memory_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_services_assistant_proto_chat_proto_rawDesc), len(file_services_assistant_proto_chat_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

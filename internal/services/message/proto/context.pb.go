@@ -21,8 +21,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// The assistant can request only bounded group text and revalidation, not
-// general history, user IDs, quoted previews or hidden message metadata.
+// Inline completion uses only bounded group text and revalidation.
 type GroupContextQuery struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	ConversationId  string                 `protobuf:"bytes,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
@@ -227,11 +226,204 @@ func (x *GroupContext) GetMessages() []*GroupText {
 	return nil
 }
 
+// Internal. The caller cannot supply sender IDs, read state or card IDs.
+type GroupSourceQuery struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ConversationId  string                 `protobuf:"bytes,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	MembershipEpoch int64                  `protobuf:"varint,2,opt,name=membership_epoch,json=membershipEpoch,proto3" json:"membership_epoch,omitempty"`
+	GroupVersion    int64                  `protobuf:"varint,3,opt,name=group_version,json=groupVersion,proto3" json:"group_version,omitempty"`
+	Purpose         string                 `protobuf:"bytes,4,opt,name=purpose,proto3" json:"purpose,omitempty"` // select, translation, summary, requests, question
+	MessageIds      []string               `protobuf:"bytes,5,rep,name=message_ids,json=messageIds,proto3" json:"message_ids,omitempty"`
+	ThroughSeq      int64                  `protobuf:"varint,6,opt,name=through_seq,json=throughSeq,proto3" json:"through_seq,omitempty"`
+	BeforeSeq       int64                  `protobuf:"varint,7,opt,name=before_seq,json=beforeSeq,proto3" json:"before_seq,omitempty"`
+	AsOf            int64                  `protobuf:"varint,8,opt,name=as_of,json=asOf,proto3" json:"as_of,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *GroupSourceQuery) Reset() {
+	*x = GroupSourceQuery{}
+	mi := &file_services_message_proto_context_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GroupSourceQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GroupSourceQuery) ProtoMessage() {}
+
+func (x *GroupSourceQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_services_message_proto_context_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GroupSourceQuery.ProtoReflect.Descriptor instead.
+func (*GroupSourceQuery) Descriptor() ([]byte, []int) {
+	return file_services_message_proto_context_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GroupSourceQuery) GetConversationId() string {
+	if x != nil {
+		return x.ConversationId
+	}
+	return ""
+}
+
+func (x *GroupSourceQuery) GetMembershipEpoch() int64 {
+	if x != nil {
+		return x.MembershipEpoch
+	}
+	return 0
+}
+
+func (x *GroupSourceQuery) GetGroupVersion() int64 {
+	if x != nil {
+		return x.GroupVersion
+	}
+	return 0
+}
+
+func (x *GroupSourceQuery) GetPurpose() string {
+	if x != nil {
+		return x.Purpose
+	}
+	return ""
+}
+
+func (x *GroupSourceQuery) GetMessageIds() []string {
+	if x != nil {
+		return x.MessageIds
+	}
+	return nil
+}
+
+func (x *GroupSourceQuery) GetThroughSeq() int64 {
+	if x != nil {
+		return x.ThroughSeq
+	}
+	return 0
+}
+
+func (x *GroupSourceQuery) GetBeforeSeq() int64 {
+	if x != nil {
+		return x.BeforeSeq
+	}
+	return 0
+}
+
+func (x *GroupSourceQuery) GetAsOf() int64 {
+	if x != nil {
+		return x.AsOf
+	}
+	return 0
+}
+
+type GroupSources struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Messages      []*Item                `protobuf:"bytes,1,rep,name=messages,proto3" json:"messages,omitempty"`
+	LinkedCards   []*Item                `protobuf:"bytes,2,rep,name=linked_cards,json=linkedCards,proto3" json:"linked_cards,omitempty"`
+	RepliedIds    []string               `protobuf:"bytes,3,rep,name=replied_ids,json=repliedIds,proto3" json:"replied_ids,omitempty"`
+	ThroughSeq    int64                  `protobuf:"varint,4,opt,name=through_seq,json=throughSeq,proto3" json:"through_seq,omitempty"`
+	NextBefore    int64                  `protobuf:"varint,5,opt,name=next_before,json=nextBefore,proto3" json:"next_before,omitempty"`
+	Unread        int64                  `protobuf:"varint,6,opt,name=unread,proto3" json:"unread,omitempty"`
+	Since         int64                  `protobuf:"varint,7,opt,name=since,proto3" json:"since,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GroupSources) Reset() {
+	*x = GroupSources{}
+	mi := &file_services_message_proto_context_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GroupSources) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GroupSources) ProtoMessage() {}
+
+func (x *GroupSources) ProtoReflect() protoreflect.Message {
+	mi := &file_services_message_proto_context_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GroupSources.ProtoReflect.Descriptor instead.
+func (*GroupSources) Descriptor() ([]byte, []int) {
+	return file_services_message_proto_context_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GroupSources) GetMessages() []*Item {
+	if x != nil {
+		return x.Messages
+	}
+	return nil
+}
+
+func (x *GroupSources) GetLinkedCards() []*Item {
+	if x != nil {
+		return x.LinkedCards
+	}
+	return nil
+}
+
+func (x *GroupSources) GetRepliedIds() []string {
+	if x != nil {
+		return x.RepliedIds
+	}
+	return nil
+}
+
+func (x *GroupSources) GetThroughSeq() int64 {
+	if x != nil {
+		return x.ThroughSeq
+	}
+	return 0
+}
+
+func (x *GroupSources) GetNextBefore() int64 {
+	if x != nil {
+		return x.NextBefore
+	}
+	return 0
+}
+
+func (x *GroupSources) GetUnread() int64 {
+	if x != nil {
+		return x.Unread
+	}
+	return 0
+}
+
+func (x *GroupSources) GetSince() int64 {
+	if x != nil {
+		return x.Since
+	}
+	return 0
+}
+
 var File_services_message_proto_context_proto protoreflect.FileDescriptor
 
 const file_services_message_proto_context_proto_rawDesc = "" +
 	"\n" +
-	"$services/message/proto/context.proto\x12\x0fqingshu.message\"\xa9\x02\n" +
+	"$services/message/proto/context.proto\x12\x0fqingshu.message\x1a%services/message/proto/timeline.proto\"\xa9\x02\n" +
 	"\x11GroupContextQuery\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12)\n" +
 	"\x10membership_epoch\x18\x02 \x01(\x03R\x0fmembershipEpoch\x12#\n" +
@@ -250,7 +442,30 @@ const file_services_message_proto_context_proto_rawDesc = "" +
 	"serverTime\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\"F\n" +
 	"\fGroupContext\x126\n" +
-	"\bmessages\x18\x01 \x03(\v2\x1a.qingshu.message.GroupTextR\bmessagesB4Z2qingbook/internal/services/message/proto;messagepbb\x06proto3"
+	"\bmessages\x18\x01 \x03(\v2\x1a.qingshu.message.GroupTextR\bmessages\"\x9b\x02\n" +
+	"\x10GroupSourceQuery\x12'\n" +
+	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12)\n" +
+	"\x10membership_epoch\x18\x02 \x01(\x03R\x0fmembershipEpoch\x12#\n" +
+	"\rgroup_version\x18\x03 \x01(\x03R\fgroupVersion\x12\x18\n" +
+	"\apurpose\x18\x04 \x01(\tR\apurpose\x12\x1f\n" +
+	"\vmessage_ids\x18\x05 \x03(\tR\n" +
+	"messageIds\x12\x1f\n" +
+	"\vthrough_seq\x18\x06 \x01(\x03R\n" +
+	"throughSeq\x12\x1d\n" +
+	"\n" +
+	"before_seq\x18\a \x01(\x03R\tbeforeSeq\x12\x13\n" +
+	"\x05as_of\x18\b \x01(\x03R\x04asOf\"\x8c\x02\n" +
+	"\fGroupSources\x121\n" +
+	"\bmessages\x18\x01 \x03(\v2\x15.qingshu.message.ItemR\bmessages\x128\n" +
+	"\flinked_cards\x18\x02 \x03(\v2\x15.qingshu.message.ItemR\vlinkedCards\x12\x1f\n" +
+	"\vreplied_ids\x18\x03 \x03(\tR\n" +
+	"repliedIds\x12\x1f\n" +
+	"\vthrough_seq\x18\x04 \x01(\x03R\n" +
+	"throughSeq\x12\x1f\n" +
+	"\vnext_before\x18\x05 \x01(\x03R\n" +
+	"nextBefore\x12\x16\n" +
+	"\x06unread\x18\x06 \x01(\x03R\x06unread\x12\x14\n" +
+	"\x05since\x18\a \x01(\x03R\x05sinceB4Z2qingbook/internal/services/message/proto;messagepbb\x06proto3"
 
 var (
 	file_services_message_proto_context_proto_rawDescOnce sync.Once
@@ -264,19 +479,24 @@ func file_services_message_proto_context_proto_rawDescGZIP() []byte {
 	return file_services_message_proto_context_proto_rawDescData
 }
 
-var file_services_message_proto_context_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_services_message_proto_context_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_services_message_proto_context_proto_goTypes = []any{
 	(*GroupContextQuery)(nil), // 0: qingshu.message.GroupContextQuery
 	(*GroupText)(nil),         // 1: qingshu.message.GroupText
 	(*GroupContext)(nil),      // 2: qingshu.message.GroupContext
+	(*GroupSourceQuery)(nil),  // 3: qingshu.message.GroupSourceQuery
+	(*GroupSources)(nil),      // 4: qingshu.message.GroupSources
+	(*Item)(nil),              // 5: qingshu.message.Item
 }
 var file_services_message_proto_context_proto_depIdxs = []int32{
 	1, // 0: qingshu.message.GroupContext.messages:type_name -> qingshu.message.GroupText
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	5, // 1: qingshu.message.GroupSources.messages:type_name -> qingshu.message.Item
+	5, // 2: qingshu.message.GroupSources.linked_cards:type_name -> qingshu.message.Item
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_services_message_proto_context_proto_init() }
@@ -284,13 +504,14 @@ func file_services_message_proto_context_proto_init() {
 	if File_services_message_proto_context_proto != nil {
 		return
 	}
+	file_services_message_proto_timeline_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_services_message_proto_context_proto_rawDesc), len(file_services_message_proto_context_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -1,0 +1,206 @@
+syntax = "proto3";
+
+package qingshu.calendar;
+
+option go_package = "qingbook/internal/services/calendar/proto;calendarpb";
+
+import "services/calendar/proto/schedule.proto";
+
+// All times are Unix milliseconds. Weekdays use Sunday=0. Daily limits
+// are local minutes from midnight. preferred_start is a soft preference.
+message TimeConstraints {
+  string time_zone = 1;
+  int64 from_time = 2;
+  int64 to_time = 3;
+  int32 duration_minutes = 4;
+  repeated int32 weekdays = 5;
+  int32 earliest_start = 6;
+  int32 latest_end = 7; // 0 means 24:00
+  int32 preferred_start = 8; // 0 means no preference
+  repeated string missing = 9;
+  int64 group_version = 10; // present for AI-parsed poll constraints
+}
+
+message TimeSlot {
+  int64 start_time = 1;
+  int64 end_time = 2;
+  string local_start = 3; // RFC3339, including the actual UTC offset
+  string local_end = 4;
+  bool ambiguous = 5; // repeated local time, review the offsets
+}
+
+message FieldCandidate {
+  string field = 1; // title, start_time, end_time, time_zone, location, description
+  string value = 2; // local RFC3339, or a tentative literal when a change is relative
+  string message_id = 3;
+  bool tentative = 4;
+  string quote = 5; // verified literal excerpt
+}
+
+// Internal. The assistant supplies validated references, never a command.
+message EventDraft {
+  string operation_id = 1;
+  string request_digest = 2;
+  string kind = 3;
+  string conversation_id = 4;
+  int64 membership_epoch = 5;
+  int64 group_version = 6;
+  repeated string message_ids = 7;
+  repeated string activity_ids = 8;
+  string activity_id = 9;
+  Appointment appointment = 10;
+  Preferences preferences = 11;
+  repeated FieldCandidate candidates = 12;
+  repeated string missing = 13;
+  int64 expected_version = 14;
+}
+
+message PlanID { string operation_id = 1; string request_digest = 2; }
+
+// A preview is private to the signed-in account for ten minutes. A resolved
+// receipt contains only a reference and the currently accessible result.
+message PlanPreview {
+  string operation_id = 1;
+  int64 version = 2;
+  string kind = 3; // save, join, inspect, publish, change, poll, reschedule
+  string status = 4; // pending, stale, confirmed, cancelled, expired
+  int64 created_at = 5;
+  int64 expires_at = 6;
+  string conversation_id = 7;
+  int64 membership_epoch = 8;
+  int64 group_version = 9;
+  repeated string message_ids = 10;
+  Appointment appointment = 11;
+  Preferences preferences = 12;
+  Schedule original = 13;
+  Schedule latest = 14;
+  repeated Schedule activities = 15;
+  repeated FieldCandidate candidates = 16;
+  repeated string changed_fields = 17;
+  int32 affected_participants = 18;
+  repeated string missing = 19;
+  repeated Schedule conflicts = 20;
+  repeated TimeSlot slots = 21;
+  TimeSlot selected_time = 22;
+  PollDraft poll = 23;
+  string poll_id = 24;
+  string result_id = 25;
+  Schedule result = 26;
+}
+
+// Editing produces a new version. For change, only changed_fields are
+// copied from appointment onto the identified current activity version.
+// For join, select an offered activity_id. For reschedule, select a slot.
+message PlanEdit {
+  string operation_id = 1;
+  int64 expected_version = 2;
+  Appointment appointment = 3;
+  Preferences preferences = 4;
+  repeated string changed_fields = 5;
+  string activity_id = 6;
+  int64 object_version = 7;
+  int32 slot_number = 8; // 1-based
+  PollDraft poll = 9;
+  TimeSlot local_time = 10; // optional wall-clock input must match the selected instants
+}
+
+message PlanDecision {
+  string operation_id = 1;
+  int64 expected_version = 2;
+  bool allow_conflicts = 3; // only after this version displayed those exact conflicts
+  bool confirm_offset = 4; // explicitly approve a repeated local time
+}
+
+// A14. Supply either an existing personal schedule and version or a draft.
+// Busy/free consent is limited to this call. No group activity can be moved.
+message ScheduleSuggestion {
+  string operation_id = 1;
+  TimeConstraints constraints = 2;
+  bool allow_calendar_read = 3;
+  string schedule_id = 4;
+  int64 expected_version = 5;
+  Appointment appointment = 6;
+  Preferences preferences = 7;
+}
+
+message PollInvite { string user_id = 1; int64 membership_epoch = 2; }
+
+// Choose 2..6 distinct manual slots or use constraints to generate them.
+// Voters are bound to the exact invited identity shown in this preview.
+message PollDraft {
+  string operation_id = 1;
+  string conversation_id = 2;
+  int64 membership_epoch = 3;
+  string title = 4;
+  int64 deadline = 5;
+  repeated PollInvite invitees = 6;
+  string time_zone = 7;
+  repeated TimeSlot slots = 8;
+  TimeConstraints constraints = 9;
+  int32 slot_count = 10; // generated slots, default 6
+}
+
+message PollQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string poll_id = 3;
+  string time_zone = 4; // optional viewer zone for local displays
+  bool check_my_availability = 5; // one explicit, invitee-only query
+}
+
+message PollList {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string cursor = 3;
+  int32 limit = 4;
+}
+
+message PollSummary {
+  int32 invited = 1;
+  int32 responded = 2;
+  int32 unanswered = 3;
+  int32 none_available = 4;
+  repeated int32 counts = 5;
+}
+
+message TimePoll {
+  string poll_id = 1;
+  string conversation_id = 2;
+  string organizer_id = 3;
+  string title = 4;
+  int64 deadline = 5;
+  string time_zone = 6;
+  repeated TimeSlot slots = 7;
+  bool closed = 8;
+  bool invited = 9;
+  int64 my_version = 10;
+  repeated int32 my_slots = 11; // 1-based
+  bool none_available = 12;
+  repeated bool my_busy = 13; // empty unless explicitly requested
+  PollSummary summary = 14; // organizer only
+  string activity_id = 15;
+}
+
+message TimePolls { repeated TimePoll polls = 1; string next = 2; }
+
+message PollVote {
+  PollQuery poll = 1;
+  string operation_id = 2;
+  int64 expected_version = 3;
+  repeated int32 slot_numbers = 4; // 1-based; empty and !none_available withdraws
+  bool none_available = 5;
+}
+
+// Only to renew an original invitation after a new membership epoch.
+// No previous choice survives the re-invitation.
+message PollReinvite {
+  PollQuery poll = 1;
+  string operation_id = 2;
+  PollInvite invitee = 3;
+}
+
+message PollActivity {
+  PollQuery poll = 1;
+  string operation_id = 2;
+  int32 slot_number = 3; // 1-based, after closing
+}

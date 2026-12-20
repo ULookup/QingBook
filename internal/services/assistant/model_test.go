@@ -100,3 +100,26 @@ func TestModelTLSAndDestinationGuard(t *testing.T) {
 		t.Fatalf("unexpected provider request count %d", count.Load())
 	}
 }
+
+func TestFlashRequestBudget(t *testing.T) {
+	for _, name := range []string{"deepseek-flash", "compatible-chat"} {
+		c := modelconfig.Defaults()
+		c.Model = name
+		in, err := jsonRequest(c, "only JSON", map[string]string{"text": "测试"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := json.Marshal(in)
+		if err != nil || !fits(in, int32(len(body))) || fits(in, int32(len(body)-1)) {
+			t.Fatalf("incorrect wire budget for %s", name)
+		}
+		var payload map[string]any
+		if json.Unmarshal(body, &payload) != nil || payload["model"] != name {
+			t.Fatalf("invalid provider request for %s", name)
+		}
+		mode, ok := payload["thinking"].(map[string]any)
+		if name == "deepseek-flash" && mode["type"] != "disabled" || name != "deepseek-flash" && ok {
+			t.Fatalf("wrong reasoning mode for %s", name)
+		}
+	}
+}

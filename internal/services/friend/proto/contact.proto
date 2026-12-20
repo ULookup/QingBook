@@ -47,6 +47,12 @@ message ContactAction {
 
 message GreetingPolicy { bool enabled = 1; }
 
+// Read-only eligibility check. Existing requests expose status, never text.
+message GreetingCheck {
+  int64 version = 1;
+  Contact existing = 2;
+}
+
 message Report {
   string user_id = 1;
   string greeting_id = 2;

@@ -26,6 +26,7 @@ const (
 	Conversation_SetConversation_FullMethodName   = "/qingshu.conversation.Conversation/SetConversation"
 	Conversation_SyncOverview_FullMethodName      = "/qingshu.conversation.Conversation/SyncOverview"
 	Conversation_PullChanges_FullMethodName       = "/qingshu.conversation.Conversation/PullChanges"
+	Conversation_GetGroupUnread_FullMethodName    = "/qingshu.conversation.Conversation/GetGroupUnread"
 	Conversation_BatchHidden_FullMethodName       = "/qingshu.conversation.Conversation/BatchHidden"
 	Conversation_BatchViewerHidden_FullMethodName = "/qingshu.conversation.Conversation/BatchViewerHidden"
 )
@@ -39,6 +40,7 @@ type ConversationClient interface {
 	SetConversation(ctx context.Context, in *PersonalCommand, opts ...grpc.CallOption) (*Change, error)
 	SyncOverview(ctx context.Context, in *proto.Cursor, opts ...grpc.CallOption) (*Overview, error)
 	PullChanges(ctx context.Context, in *proto.Cursor, opts ...grpc.CallOption) (*Changes, error)
+	GetGroupUnread(ctx context.Context, in *proto.Scope, opts ...grpc.CallOption) (*GroupUnread, error)
 	BatchHidden(ctx context.Context, in *proto1.Targets, opts ...grpc.CallOption) (*Hidden, error)
 	BatchViewerHidden(ctx context.Context, in *ViewerTargets, opts ...grpc.CallOption) (*ViewerMask, error)
 }
@@ -101,6 +103,16 @@ func (c *conversationClient) PullChanges(ctx context.Context, in *proto.Cursor, 
 	return out, nil
 }
 
+func (c *conversationClient) GetGroupUnread(ctx context.Context, in *proto.Scope, opts ...grpc.CallOption) (*GroupUnread, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GroupUnread)
+	err := c.cc.Invoke(ctx, Conversation_GetGroupUnread_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *conversationClient) BatchHidden(ctx context.Context, in *proto1.Targets, opts ...grpc.CallOption) (*Hidden, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Hidden)
@@ -130,6 +142,7 @@ type ConversationServer interface {
 	SetConversation(context.Context, *PersonalCommand) (*Change, error)
 	SyncOverview(context.Context, *proto.Cursor) (*Overview, error)
 	PullChanges(context.Context, *proto.Cursor) (*Changes, error)
+	GetGroupUnread(context.Context, *proto.Scope) (*GroupUnread, error)
 	BatchHidden(context.Context, *proto1.Targets) (*Hidden, error)
 	BatchViewerHidden(context.Context, *ViewerTargets) (*ViewerMask, error)
 	mustEmbedUnimplementedConversationServer()
@@ -156,6 +169,9 @@ func (UnimplementedConversationServer) SyncOverview(context.Context, *proto.Curs
 }
 func (UnimplementedConversationServer) PullChanges(context.Context, *proto.Cursor) (*Changes, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method PullChanges not implemented")
+}
+func (UnimplementedConversationServer) GetGroupUnread(context.Context, *proto.Scope) (*GroupUnread, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetGroupUnread not implemented")
 }
 func (UnimplementedConversationServer) BatchHidden(context.Context, *proto1.Targets) (*Hidden, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method BatchHidden not implemented")
@@ -274,6 +290,24 @@ func _Conversation_PullChanges_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Conversation_GetGroupUnread_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.Scope)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConversationServer).GetGroupUnread(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Conversation_GetGroupUnread_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConversationServer).GetGroupUnread(ctx, req.(*proto.Scope))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Conversation_BatchHidden_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(proto1.Targets)
 	if err := dec(in); err != nil {
@@ -336,6 +370,10 @@ var Conversation_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "PullChanges",
 			Handler:    _Conversation_PullChanges_Handler,
+		},
+		{
+			MethodName: "GetGroupUnread",
+			Handler:    _Conversation_GetGroupUnread_Handler,
 		},
 		{
 			MethodName: "BatchHidden",

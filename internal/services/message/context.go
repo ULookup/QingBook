@@ -24,7 +24,7 @@ func (s *Service) GetGroupContext(ctx context.Context, r *messagepb.GroupContext
 	if err != nil {
 		return nil, err
 	}
-	if !policy.GroupEnabled || !policy.PersonalEnabled || r.GroupVersion != policy.GroupVersion || r.PersonalVersion != policy.PersonalVersion {
+	if !policy.GroupEnabled || r.GroupVersion != policy.GroupVersion {
 		return nil, p.Forbidden
 	}
 	out := new(messagepb.GroupContext)

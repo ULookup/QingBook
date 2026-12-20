@@ -373,6 +373,7 @@ type SummaryQuery struct {
 	ThroughSeq      int64                  `protobuf:"varint,5,opt,name=through_seq,json=throughSeq,proto3" json:"through_seq,omitempty"`
 	CountOnly       bool                   `protobuf:"varint,6,opt,name=count_only,json=countOnly,proto3" json:"count_only,omitempty"`                     // earlier windows of a paginated receipt
 	PreviewAfterSeq int64                  `protobuf:"varint,7,opt,name=preview_after_seq,json=previewAfterSeq,proto3" json:"preview_after_seq,omitempty"` // exclusive lower bound for a window of hidden positions
+	RecentSince     int64                  `protobuf:"varint,8,opt,name=recent_since,json=recentSince,proto3" json:"recent_since,omitempty"`               // optional newest 100 unread text/card IDs since this time, descending by seq
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -456,11 +457,19 @@ func (x *SummaryQuery) GetPreviewAfterSeq() int64 {
 	return 0
 }
 
+func (x *SummaryQuery) GetRecentSince() int64 {
+	if x != nil {
+		return x.RecentSince
+	}
+	return 0
+}
+
 type Summary struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Unread           int64                  `protobuf:"varint,1,opt,name=unread,proto3" json:"unread,omitempty"`
 	Last             *proto.Item            `protobuf:"bytes,2,opt,name=last,proto3" json:"last,omitempty"`
 	PreviewRetryable bool                   `protobuf:"varint,3,opt,name=preview_retryable,json=previewRetryable,proto3" json:"preview_retryable,omitempty"`
+	RecentIds        []string               `protobuf:"bytes,4,rep,name=recent_ids,json=recentIds,proto3" json:"recent_ids,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -514,6 +523,13 @@ func (x *Summary) GetPreviewRetryable() bool {
 		return x.PreviewRetryable
 	}
 	return false
+}
+
+func (x *Summary) GetRecentIds() []string {
+	if x != nil {
+		return x.RecentIds
+	}
+	return nil
 }
 
 type SummaryQueries struct {
@@ -630,7 +646,7 @@ const file_services_message_store_proto_store_proto_rawDesc = "" +
 	"\tbackwards\x18\x02 \x01(\bR\tbackwards\"`\n" +
 	"\x0fMutationRequest\x125\n" +
 	"\bmutation\x18\x01 \x01(\v2\x19.qingshu.message.MutationR\bmutation\x12\x16\n" +
-	"\x06recall\x18\x02 \x01(\bR\x06recall\"\x8d\x02\n" +
+	"\x06recall\x18\x02 \x01(\bR\x06recall\"\xb0\x02\n" +
 	"\fSummaryQuery\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12\x1b\n" +
 	"\tafter_seq\x18\x02 \x01(\x03R\bafterSeq\x12,\n" +
@@ -641,11 +657,14 @@ const file_services_message_store_proto_store_proto_rawDesc = "" +
 	"throughSeq\x12\x1d\n" +
 	"\n" +
 	"count_only\x18\x06 \x01(\bR\tcountOnly\x12*\n" +
-	"\x11preview_after_seq\x18\a \x01(\x03R\x0fpreviewAfterSeq\"y\n" +
+	"\x11preview_after_seq\x18\a \x01(\x03R\x0fpreviewAfterSeq\x12!\n" +
+	"\frecent_since\x18\b \x01(\x03R\vrecentSince\"\x98\x01\n" +
 	"\aSummary\x12\x16\n" +
 	"\x06unread\x18\x01 \x01(\x03R\x06unread\x12)\n" +
 	"\x04last\x18\x02 \x01(\v2\x15.qingshu.message.ItemR\x04last\x12+\n" +
-	"\x11preview_retryable\x18\x03 \x01(\bR\x10previewRetryable\"O\n" +
+	"\x11preview_retryable\x18\x03 \x01(\bR\x10previewRetryable\x12\x1d\n" +
+	"\n" +
+	"recent_ids\x18\x04 \x03(\tR\trecentIds\"O\n" +
 	"\x0eSummaryQueries\x12=\n" +
 	"\aqueries\x18\x01 \x03(\v2#.qingshu.message_store.SummaryQueryR\aqueries\"I\n" +
 	"\tSummaries\x12<\n" +

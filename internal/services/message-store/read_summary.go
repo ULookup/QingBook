@@ -114,7 +114,7 @@ func (s *Service) BatchSummarize(ctx context.Context, batch *storepb.SummaryQuer
 	byID := map[string]*summaryPlan{}
 	out := &storepb.Summaries{}
 	for _, q := range batch.Queries {
-		if q == nil || !p.ValidID(q.ConversationId) || q.AfterSeq < 0 || q.ThroughSeq < 0 || q.PreviewAfterSeq < 0 || q.PreviewAfterSeq > q.ThroughSeq || byID[q.ConversationId] != nil {
+		if q == nil || !p.ValidID(q.ConversationId) || q.AfterSeq < 0 || q.RecentSince < 0 || q.ThroughSeq < 0 || q.PreviewAfterSeq < 0 || q.PreviewAfterSeq > q.ThroughSeq || byID[q.ConversationId] != nil {
 			return nil, p.Invalid
 		}
 		for _, r := range q.Viewed {
@@ -185,6 +185,11 @@ func (s *Service) preview(ctx context.Context, cid string, plan *summaryPlan) er
 func (sh Shard) loadSummaries(tx *gorm.DB, plans []*summaryPlan, byID map[string]*summaryPlan) error {
 	for _, plan := range plans {
 		plan.prepare()
+		if plan.query.RecentSince > 0 {
+			if err := sh.recentUnread(tx, plan); err != nil {
+				return err
+			}
+		}
 	}
 	if err := sh.latestBatch(tx, plans, byID); err != nil {
 		return err
@@ -314,4 +319,26 @@ func (sh Shard) unreadBatch(tx *gorm.DB, plans []*summaryPlan, byID map[string]*
 			byID[row.CID].out.Unread += row.Unread
 		}
 	}
+}
+
+// Seek within the same unread intervals as the badge count. Reading only
+// message IDs keeps hidden, already read and unrelated archived bodies cold.
+func (sh Shard) recentUnread(tx *gorm.DB, plan *summaryPlan) error {
+	for end := len(plan.unread); end > 0 && len(plan.out.RecentIds) < 100; {
+		start := max(0, end-summaryWindow)
+		var ids []string
+		err := sh.On(tx, Message{}).Model(&Message{}).
+			Where(p.Fields{"cid": plan.query.ConversationId, "recalled": false}).
+			Where(p.Ne("sender", p.UID(tx.Statement.Context))).
+			Where(p.Gte("created_at", plan.query.RecentSince)).
+			Where(p.Eq("msg_type", []string{"text", "activity"})).
+			Where(window(slices.Clone(plan.unread[start:end]))).
+			Order(p.Desc("seq")).Limit(100-len(plan.out.RecentIds)).Pluck("mid", &ids).Error
+		if err != nil {
+			return err
+		}
+		plan.out.RecentIds = append(plan.out.RecentIds, ids...)
+		end = start
+	}
+	return nil
 }

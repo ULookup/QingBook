@@ -192,10 +192,19 @@ func TestAssistantConfigCenterAndFailureIsolation(t *testing.T) {
 		m.received()
 	}
 	hold := make(chan struct{})
+	thread := a.do("StartAssistantThread", nil)["thread_id"].(string)
+	first := ask(thread, "超时请求")
 	m.replies <- modelReply{body: textReply("超时回复"), block: hold}
-	a.expect("DEADLINE_EXCEEDED", "AskAssistant", ask("thread", "超时请求"))
+	a.expect("DEADLINE_EXCEEDED", "AskAssistant", first)
 	close(hold)
 	m.received()
+	check(t, one(t, a.do("ListAssistantThreads", nil), "threads")["thread_id"], "thread")
+	m.respond("同编号重试成功")
+	check(t, a.do("AskAssistant", first)["answer"], "同编号重试成功")
+	m.received()
+	check(t, a.do("AskAssistant", first)["answer"], "同编号重试成功")
+	check(t, one(t, a.do("GetAssistantHistory", obj{"thread_id": thread}), "turns")["operation_id"], first["operation_id"])
+	check(t, len(m.calls), 0)
 	check(t, len(items(a.do("GetAssistantHistory", obj{"thread_id": "thread"}), "turns")), 2)
 	m.configure(obj{"enabled": false})
 	a.expect("AI_DISABLED", "AskAssistant", ask("thread", "已停用"))
@@ -271,10 +280,10 @@ func TestAssistantMemoryIsolationAndRetention(t *testing.T) {
 	check(t, len(items(pc.do("GetAssistantHistory", thread), "turns")), 0)
 	check(t, len(items(b.do("GetAssistantHistory", thread), "turns")), 1)
 	check(t, len(items(a.do("ListMemories", nil), "memories")), 1)
-	if err := m.app.DB["assistant"].Model(&assistant.Turn{}).Where(p.Fields{"uid": a.uid}).Update("expires_at", 1).Error; err != nil {
+	if err := m.app.DB["assistant"].Model(&assistant.Turn{}).Where(p.Fields{"uid": a.uid}).Updates(p.Fields{"created_at": 1, "expires_at": 2}).Error; err != nil {
 		t.Fatal(err)
 	}
-	check(t, len(items(a.do("ListAssistantThreads", nil), "threads")), 0)
+	check(t, len(items(a.do("ListAssistantThreads", nil), "threads")), 1)
 	if err := m.app.Assistant.Cleanup(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -282,7 +291,8 @@ func TestAssistantMemoryIsolationAndRetention(t *testing.T) {
 	if err := m.app.DB["assistant"].Model(&assistant.Turn{}).Where(p.Fields{"uid": a.uid}).Count(&n).Error; err != nil {
 		t.Fatal(err)
 	}
-	check(t, n, 0)
+	check(t, n, 1)
+	check(t, one(t, pc.do("GetAssistantHistory", obj{"thread_id": "different"}), "turns")["question"], "独立线程")
 }
 
 func TestAssistantStorageAndPolicyWithoutModel(t *testing.T) {
@@ -294,6 +304,8 @@ func TestAssistantStorageAndPolicyWithoutModel(t *testing.T) {
 	a.do("DeleteMemory", operation(obj{"memory_id": memory["memory_id"], "expected_version": 1}))
 	g := a.create()
 	sa, sb := g.scope(a), g.join(b)
+	check(t, a.do("GetGroupAI", sa)["can_manage"], true)
+	check(t, b.do("GetGroupAI", sb)["can_manage"], false)
 	b.expect("FORBIDDEN", "SetGroupAI", operation(with(sb, obj{"enabled": true})))
 	b.expect("FORBIDDEN", "SetMyGroupAI", operation(with(sb, obj{"enabled": true})))
 	policy := a.do("SetGroupAI", operation(with(sa, obj{"enabled": true})))
@@ -301,12 +313,20 @@ func TestAssistantStorageAndPolicyWithoutModel(t *testing.T) {
 	b.expect("VERSION_CONFLICT", "SetMyGroupAI", operation(with(sb, obj{"enabled": true})))
 	b.do("SetMyGroupAI", operation(with(sb, obj{"enabled": true, "group_version": 1})))
 	check(t, g.state(b)["ai"].(obj)["personal_enabled"], true)
-	a.do("SetGroupAI", operation(with(sa, obj{"enabled": false, "expected_version": 1})))
-	a.do("SetGroupAI", operation(with(sa, obj{"enabled": true, "expected_version": 2})))
-	check(t, b.do("GetGroupAI", sb)["personal_enabled"], false)
-	b.do("SetMyGroupAI", operation(with(sb, obj{"enabled": true, "group_version": 3, "expected_version": 1})))
+	b.expect("FORBIDDEN", "SetMyGroupAI", operation(with(sb, obj{"enabled": false, "expected_version": 1})))
+	g.act(a, "promote", b)
+	check(t, b.do("GetGroupAI", sb)["can_manage"], true)
+	b.do("SetGroupAI", operation(with(sb, obj{"enabled": false, "expected_version": 1})))
+	check(t, a.do("GetGroupAI", sa)["group_enabled"], false)
+	b.do("SetGroupAI", operation(with(sb, obj{"enabled": true, "expected_version": 2})))
+	check(t, b.do("GetGroupAI", sb)["personal_enabled"], true)
+	c := f.register()
+	sc := g.join(c)
+	check(t, c.do("GetGroupAI", sc)["group_enabled"], true)
+	c.expect("FORBIDDEN", "SetGroupAI", operation(with(sc, obj{"enabled": false, "expected_version": 3})))
 	g.act(b, "leave", b)
 	sb2 := g.join(b)
-	check(t, b.do("GetGroupAI", sb2)["personal_enabled"], false)
+	check(t, b.do("GetGroupAI", sb2)["personal_enabled"], true)
+	check(t, b.do("GetGroupAI", sb2)["can_manage"], false)
 	b.expect("EPOCH_STALE", "GetGroupAI", sb)
 }

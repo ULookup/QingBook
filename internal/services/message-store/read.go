@@ -301,7 +301,7 @@ func (s *Service) ReadMetadata(ctx context.Context, r *messagepb.Targets) (*mess
 	}
 	var rows []Message
 	sh := s.Route(r.ConversationId)
-	err := sh.On(sh.DB.WithContext(ctx), Message{}).Select("mid", "seq", "sender", "recalled").
+	err := sh.On(sh.DB.WithContext(ctx), Message{}).Select("mid", "seq", "sender", "recalled", "msg_type", "created_at").
 		Where(p.Fields{"cid": r.ConversationId, "mid": r.MessageIds}).Order(p.Asc("seq")).Find(&rows).Error
 	sh.observe("metadata", err)
 	if err != nil {
@@ -309,7 +309,7 @@ func (s *Service) ReadMetadata(ctx context.Context, r *messagepb.Targets) (*mess
 	}
 	out := new(messagepb.Visible)
 	for _, row := range rows {
-		out.Messages = append(out.Messages, &messagepb.Item{MessageId: row.MID, Seq: row.Seq, SenderId: row.Sender, Recalled: row.Recalled})
+		out.Messages = append(out.Messages, &messagepb.Item{MessageId: row.MID, Seq: row.Seq, SenderId: row.Sender, Recalled: row.Recalled, Type: row.MsgType, ServerTime: row.CreatedAt})
 	}
 	return out, nil
 }
