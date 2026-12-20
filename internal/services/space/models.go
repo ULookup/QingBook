@@ -2,6 +2,7 @@ package space
 
 var Models = []any{
 	&AIPolicy{},
+	&FollowEdge{}, &FollowHead{},
 	&Post{},
 	&PostProjection{},
 	&PublicInteraction{},

@@ -43,6 +43,8 @@ message Post {
   bool unavailable = 14;
   repeated string mention_ids = 15;
   bool has_image = 16;
+  string reason_code = 17;
+  bool recruitment = 18; // Display only. Always check GetRecruitment for eligibility.
 }
 
 message FeedQuery {
@@ -55,6 +57,7 @@ message FeedQuery {
 message Posts {
   repeated Post posts = 1;
   string next = 2;
+  int64 policy_version = 4;
   string mode = 3; // recommended or latest on the recommended feed
 }
 

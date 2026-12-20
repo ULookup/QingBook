@@ -23,9 +23,12 @@ import (
 
 type Service struct {
 	messagestorepb.UnimplementedMessageStoreServer
-	DB          *p.DB
-	Shards      *Shards
-	Objects     media.Objects
+	DB      *p.DB
+	Shards  *Shards
+	Objects media.Objects
+	// Only an explicitly configured scanner can authorize a PDF.
+	ScanPDF     func(context.Context, []byte) error
+	mediaCalls  mediaBudget
 	IndexToken  string
 	Cache       *cache.Store
 	reads       singleflight.Group
@@ -163,7 +166,7 @@ func (s *Service) ApplyMutation(ctx context.Context, r *messagestorepb.MutationR
 		}
 		return sh.DB.Command(ctx, tx, "mutation", m.OperationId, r, result, func() error {
 			var row Message
-			e := sh.On(tx, Message{}).Select("sender", "created_at", "recalled").Where(p.Fields{"cid": cid, "mid": mid}).Take(&row).Error
+			e := sh.On(tx, Message{}).Select("sender", "created_at", "recalled", "msg_type").Where(p.Fields{"cid": cid, "mid": mid}).Take(&row).Error
 			if errors.Is(e, gorm.ErrRecordNotFound) || row.Recalled {
 				return p.Missing
 			}
@@ -181,6 +184,11 @@ func (s *Service) ApplyMutation(ctx context.Context, r *messagestorepb.MutationR
 					return status.Error(codes.FailedPrecondition, "RECALL_EXPIRED")
 				}
 				kind = "recall"
+				if row.MsgType == "pdf" || row.MsgType == "image" {
+					if e = sh.On(tx, ChatUpload{}).Where(p.Fields{"cid": cid, "mid": mid, "state": "bound"}).Updates(p.Fields{"state": "revoked", "file_name": ""}).Error; e != nil {
+						return e
+					}
+				}
 				if e = sh.On(tx, Reaction{}).Where(p.Fields{"mid": mid}).Delete(&Reaction{}).Error; e != nil {
 					return e
 				}

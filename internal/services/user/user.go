@@ -29,6 +29,15 @@ type Service struct {
 	origins singleflight.Group
 }
 
+// GetBusinessCapabilities advertises the protocol, never a user's permissions.
+// The gateway adds the sharing restrictions of the current deployment.
+func (s *Service) GetBusinessCapabilities(context.Context, *commonpb.Empty) (*userpb.BusinessCapabilities, error) {
+	return &userpb.BusinessCapabilities{Revision: 1, Supported: []string{
+		"QB04", "QB05", "QB06", "QB07", "QB08", "QB09", "QB10", "QB11", "QB12",
+		"QB13", "QB14", "QB15", "QB16", "QB17", "QB18", "QB19", "QB20",
+	}}, nil
+}
+
 func (s *Service) GetProfile(ctx context.Context, r *userpb.ProfileQuery) (*userpb.Profile, error) {
 	if r.UserId == "" {
 		r.UserId = p.UID(ctx)

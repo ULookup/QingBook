@@ -41,12 +41,13 @@ var greetingPending = status.Error(codes.FailedPrecondition, "GREETING_PENDING")
 type (
 	request struct{ ID, From, Status string }
 	state   struct {
-		Friends, Direct, History bool
-		BlockLo, BlockHi         bool
-		Greeting, Application    request
-		GreetingMessage, Source  string
-		Text, TextHash, TextFrom string
-		ApplicationText          string
+		Friends, Direct, History          bool
+		DirectGeneration, BlockGeneration int64
+		BlockLo, BlockHi                  bool
+		Greeting, Application             request
+		GreetingMessage, Source           string
+		Text, TextHash, TextFrom          string
+		ApplicationText                   string
 	}
 )
 
@@ -86,7 +87,7 @@ func (x *pair) view(uid string) *friendpb.Contact {
 }
 
 func (x *pair) grant(uid string) *commonpb.Grant {
-	return &commonpb.Grant{ConversationId: x.cid, PeerId: x.other(uid), CanSend: x.canSend(), MemberVersion: x.version, Pending: x.Greeting.Status == pending}
+	return &commonpb.Grant{ConversationId: x.cid, PeerId: x.other(uid), DirectGeneration: x.DirectGeneration, CanSend: x.canSend(), MemberVersion: x.version, Pending: x.Greeting.Status == pending}
 }
 
 func (row ContactPair) decode() (*pair, error) {
@@ -189,6 +190,17 @@ func (s *Service) change(ctx context.Context, peer, kind, id string, r proto.Mes
 			}
 			if x.state == before {
 				return nil
+			}
+			if (!before.BlockHi && x.BlockHi) || (!before.BlockLo && x.BlockLo) {
+				x.BlockGeneration++
+			}
+			if (before.Friends || before.Direct) && !x.canSend() {
+				x.DirectGeneration++
+				for _, owner := range []string{x.lo, x.hi} {
+					if err := clearLabel(tx, owner, x.other(owner)); err != nil {
+						return err
+					}
+				}
 			}
 			return x.save(ctx, tx, before.Application.ID != x.Application.ID && x.Application.Status == pending)
 		})

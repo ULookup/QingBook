@@ -55,15 +55,16 @@ type route struct {
 	auth              bool
 }
 type Gateway struct {
-	TrustedHops int
-	requestAuth *sessionValidator
-	pushAuth    *sessionValidator
-	user        userpb.UserClient
-	routes      map[string]route
-	origin      string
-	hub         *hub
-	draining    atomic.Bool
-	Timeout     time.Duration
+	TrustedHops  int
+	PauseSharing bool
+	requestAuth  *sessionValidator
+	pushAuth     *sessionValidator
+	user         userpb.UserClient
+	routes       map[string]route
+	origin       string
+	hub          *hub
+	draining     atomic.Bool
+	Timeout      time.Duration
 }
 
 func New(conns map[string]grpc.ClientConnInterface, auth authpb.AuthClient, bus events.Bus, origin string) (*Gateway, error) {
@@ -209,7 +210,7 @@ func (g *Gateway) validate(ctx context.Context, token string, bound *authpb.Sess
 func modelOperation(op string) bool {
 	switch op {
 	case "AskAssistant", "CompleteGroup", "SummarizeGroup", "AskGroup", "TranslateMessage",
-		"ListGroupRequests", "PreviewEvent", "ParseTimeConstraints", "RewriteDraft",
+		"ListGroupRequests", "PreviewEvent", "PreviewActivityTasks", "ParseTimeConstraints", "RewriteDraft",
 		"CheckPostPrivacy", "SummarizeComments", "DraftSpaceGreeting":
 		return true
 	}
@@ -296,9 +297,15 @@ func (g *Gateway) invoke(ctx context.Context, rt route, data json.RawMessage) (j
 	if protojson.Unmarshal(data, in) != nil {
 		return nil, p.Invalid
 	}
+	if g.PauseSharing && sharingWrite(rt.method, in) {
+		return nil, p.Forbidden
+	}
 	out := rt.response.New().Interface()
 	if e := rt.conn.Invoke(ctx, rt.method, in, out); e != nil {
 		return nil, e
+	}
+	if capabilities, ok := out.(*userpb.BusinessCapabilities); ok && g.PauseSharing {
+		capabilities.Paused = []string{"QB07", "QB13", "QB16", "QB17", "QB19"}
 	}
 	if query, ok := in.(*receiptpb.ReaderQuery); ok && query.IncludeProfiles {
 		g.readerProfiles(ctx, out.(*receiptpb.Readers))

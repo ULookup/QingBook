@@ -7,6 +7,8 @@ var Models = []any{
 	&Audit{},
 	&Rejection{},
 	&AIPolicy{},
+	&AnnouncementRound{}, &AckTarget{},
+	&EntryPolicy{}, &JoinLink{}, &EntryGrant{}, &EntryApplication{},
 }
 
 type Group struct {

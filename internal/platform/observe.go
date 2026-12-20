@@ -89,7 +89,7 @@ func RPCBoundary(ctx context.Context, req any, info *grpc.UnaryServerInfo, handl
 	}()
 	if UID(ctx) == "" {
 		switch method {
-		case "Register", "Login", "RefreshSession", "ValidateSession", "BatchValidateSessions", "ResolvePair", "ListMemberIDs", "GetHeads", "ReadModelConfig":
+		case "Register", "Login", "RefreshSession", "ValidateSession", "BatchValidateSessions", "ResolvePair", "ListMemberIDs", "FilterAnnouncementNudges", "GetHeads", "ReadModelConfig":
 		default:
 			return nil, Unauthorized
 		}

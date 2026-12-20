@@ -87,7 +87,7 @@ func prepareAppend(ctx context.Context, r *messagepb.Send) (*appendCall, error) 
 	if !p.ValidID(cid) || !p.ValidID(r.ClientMsgId) || !p.ValidText(r.Text, 4096) {
 		return nil, p.Invalid
 	}
-	body, err := proto.Marshal(&messagepb.Item{Text: r.Text, ReplyTo: r.ReplyTo, MentionIds: r.MentionIds, Activity: r.Activity})
+	body, err := proto.Marshal(&messagepb.Item{Text: r.Text, ReplyTo: r.ReplyTo, MentionIds: r.MentionIds, Activity: r.Activity, MeetupId: r.MeetupId, ThreadRootId: r.ThreadRootId})
 	if err != nil {
 		return nil, err
 	}
@@ -198,6 +198,9 @@ func (sh Shard) quoteTargets(tx *gorm.DB, cid string, batch []*appendCall) (map[
 		if call.req.ReplyTo != "" {
 			quotes = append(quotes, call.req.ReplyTo)
 		}
+		if call.req.ThreadRootId != "" {
+			quotes = append(quotes, call.req.ThreadRootId)
+		}
 	}
 	if len(quotes) == 0 {
 		return nil, nil
@@ -279,10 +282,31 @@ func (s *Service) persistAppends(ctx context.Context, cid string, batch []*appen
 				events = append(events, p.TraceEvent(call.ctx, p.Event{Kind: "send.failed", CID: cid, Users: []string{call.key.sender}, Time: f.FailedAt}))
 				continue
 			}
-			head++
 			mid, now := p.ID("m"), p.Now()
-			row := Message{CID: cid, Seq: head, MID: mid, Sender: call.key.sender, ClientID: call.key.client, Digest: call.digest,
-				CreatedAt: now, MsgType: call.req.Type, Body: call.body, StateSeq: head}
+			row := Message{CID: cid, Seq: head + 1, MID: mid, Sender: call.key.sender, ClientID: call.key.client, Digest: call.digest,
+				CreatedAt: now, MsgType: call.req.Type, Body: call.body, StateSeq: head + 1}
+			// Never assign a sequence to a rejected attachment or thread
+			// reference. Storage errors still abort the whole transaction.
+			switch {
+			case call.req.UploadId != "":
+				call.err = sh.bindUpload(tx, call, &row)
+			case call.req.ThreadRootId != "":
+				if !targets[call.req.ThreadRootId] {
+					call.err = p.Missing
+				} else {
+					call.err = sh.recordReply(tx, call.req, &row)
+				}
+			}
+			if call.err != nil {
+				if call.err == p.Missing || call.err == p.Duplicate || call.err == p.Invalid || call.err == p.Conflict {
+					continue
+				}
+				return call.err
+			}
+			head++
+			if call.req.ThreadRootId != "" {
+				events = append(events, p.TraceEvent(call.ctx, p.Event{Kind: "thread.replied", CID: cid, Key: call.req.ThreadRootId, Reference: mid, Actor: row.Sender, Seq: head, Version: head, Time: now}))
+			}
 			call.result = row.commit()
 			seen[call.key] = original{call.digest, call.result}
 			messages = append(messages, row)

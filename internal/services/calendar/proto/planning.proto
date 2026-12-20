@@ -5,6 +5,7 @@ package qingshu.calendar;
 option go_package = "qingbook/internal/services/calendar/proto;calendarpb";
 
 import "services/calendar/proto/schedule.proto";
+import "services/calendar/proto/collaboration.proto";
 
 // All times are Unix milliseconds. Weekdays use Sunday=0. Daily limits
 // are local minutes from midnight. preferred_start is a soft preference.
@@ -62,7 +63,7 @@ message PlanID { string operation_id = 1; string request_digest = 2; }
 message PlanPreview {
   string operation_id = 1;
   int64 version = 2;
-  string kind = 3; // save, join, inspect, publish, change, poll, reschedule
+  string kind = 3; // save, join, inspect, publish, change, poll, reschedule, tasks
   string status = 4; // pending, stale, confirmed, cancelled, expired
   int64 created_at = 5;
   int64 expires_at = 6;
@@ -86,6 +87,7 @@ message PlanPreview {
   string poll_id = 24;
   string result_id = 25;
   Schedule result = 26;
+  repeated TaskDraft task_candidates = 27; // publish explicitly with PublishActivityTasks
 }
 
 // Editing produces a new version. For change, only changed_fields are

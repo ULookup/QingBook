@@ -35,6 +35,7 @@ service Assistant {
   rpc DeleteAIRecord(AIRecordID) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
   rpc ListGroupRequests(GroupRequestQuery) returns (GroupRequests) { option (qingshu.common.access) = SESSION; }
   rpc SetGroupRequestState(GroupRequestChange) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc PreviewActivityTasks(TaskSelection) returns (qingshu.calendar.PlanPreview) { option (qingshu.common.access) = SESSION; }
   rpc PreviewEvent(EventSelection) returns (qingshu.calendar.PlanPreview) { option (qingshu.common.access) = SESSION; }
   rpc ParseTimeConstraints(TimePreference) returns (qingshu.calendar.TimeConstraints) { option (qingshu.common.access) = SESSION; }
   rpc RewriteDraft(RewriteRequest) returns (RewritePreview) { option (qingshu.common.access) = SESSION; }

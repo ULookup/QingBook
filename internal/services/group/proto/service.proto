@@ -5,6 +5,7 @@ package qingshu.group;
 option go_package = "qingbook/internal/services/group/proto;grouppb";
 
 import "rpc/proto/access.proto";
+import "services/group/proto/community.proto";
 import "rpc/proto/conversation.proto";
 import "rpc/proto/types.proto";
 import "services/group/proto/ai.proto";
@@ -26,4 +27,22 @@ service Group {
   rpc ListMembers(qingshu.common.Scope) returns (Membership);
   rpc ListMemberIDs(qingshu.common.ConversationID) returns (qingshu.common.IDs);
   rpc ListMemberships(qingshu.common.Empty) returns (qingshu.common.Grants);
+
+  rpc GetAnnouncementAck(qingshu.common.Scope) returns (AnnouncementAck) { option (qingshu.common.access) = SESSION; }
+  rpc AcknowledgeAnnouncement(AnnouncementAction) returns (AnnouncementAck) { option (qingshu.common.access) = SESSION; }
+  rpc NudgeAnnouncement(AnnouncementAction) returns (AnnouncementAck) { option (qingshu.common.access) = SESSION; }
+  rpc CreateJoinLink(CreateLink) returns (Link) { option (qingshu.common.access) = SESSION; }
+  rpc ListJoinLinks(EntryPage) returns (Links) { option (qingshu.common.access) = SESSION; }
+  rpc RevokeJoinLink(RevokeLink) returns (Link) { option (qingshu.common.access) = SESSION; }
+  rpc ResolveJoinLink(ResolveLink) returns (EntryPreview) { option (qingshu.common.access) = SESSION; }
+  rpc ApplyFromEntry(EntryApply) returns (EntryRequest) { option (qingshu.common.access) = SESSION; }
+  rpc GetEntryRequest(EntryRequestID) returns (EntryRequest) { option (qingshu.common.access) = SESSION; }
+  rpc ListMyEntryRequests(qingshu.common.Cursor) returns (EntryRequests) { option (qingshu.common.access) = SESSION; }
+  rpc WithdrawEntryRequest(EntryWithdraw) returns (EntryRequest) { option (qingshu.common.access) = SESSION; }
+  rpc ListEntryRequests(EntryPage) returns (EntryRequests) { option (qingshu.common.access) = SESSION; }
+
+  rpc CheckAnnouncementNotices(AnnouncementRefs) returns (AnnouncementAccess);
+  rpc FilterAnnouncementNudges(AnnouncementNudgeBatch) returns (qingshu.common.IDs);
+  rpc PreviewRecruitment(RecruitmentSource) returns (EntryPreview);
+  rpc GetRecruitmentAuthority(qingshu.common.Scope) returns (OwnerGeneration);
 }

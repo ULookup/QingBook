@@ -221,6 +221,7 @@ func (a *Runtime) NewGateway() (*gateway.Gateway, error) {
 	if e == nil {
 		g.Timeout = a.Config.Timeout
 		g.TrustedHops = a.Config.TrustedHops
+		g.PauseSharing = a.Config.PauseSharing
 	}
 	return g, e
 }

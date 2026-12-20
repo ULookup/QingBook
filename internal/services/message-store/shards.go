@@ -19,7 +19,8 @@ import (
 // The hash, slot count and mapping are persistent data formats. A change
 // requires an explicit offline data migration, including command receipts.
 const (
-	routeVersion  = "fnv1a32-4096-v1"
+	legacyRoute   = "fnv1a32-4096-v1"
+	routeVersion  = legacyRoute + "-media1"
 	slotCount     = 4096
 	MaxShardCount = 64
 )

@@ -89,7 +89,11 @@ func (a *Runtime) runWorkers(ctx context.Context) error {
 	if a.Indexer != nil {
 		indexReady = a.runIndexWorkers(ctx)
 	}
+	if local || c.Role == "conversation" {
+		a.every(ctx, "later_reminders", c.ReminderInterval, func(ctx context.Context) error { return a.Conversation.RunLaterReminders(ctx, p.Now()) })
+	}
 	if local || c.Role == "calendar" {
+		a.every(ctx, "meetups", time.Second, a.Calendar.RecoverMeetups)
 		a.every(ctx, "cards", time.Second, a.Calendar.RecoverCards)
 	}
 	if local || c.Role == "reminder-worker" {
@@ -104,6 +108,9 @@ func (a *Runtime) runWorkers(ctx context.Context) error {
 	}
 	if a.replicas != nil {
 		a.background(func() { a.replicas.Run(ctx) })
+	}
+	if local || c.Role == "message-store" {
+		a.every(ctx, "media_gc", time.Minute, a.Store.CleanupUploads)
 	}
 	if local || c.Role == "message-store" || c.Role == "message-writer" {
 		a.every(ctx, "budget", 5*time.Second, func(ctx context.Context) error { return a.Store.RefreshBudget(ctx, c.MaxPending) })

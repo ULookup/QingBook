@@ -1,0 +1,67 @@
+syntax = "proto3";
+package qingshu.calendar;
+option go_package = "qingbook/internal/services/calendar/proto;calendarpb";
+import "services/calendar/proto/schedule.proto";
+
+message MeetupSlot { int64 start_time = 1; int64 end_time = 2; string time_zone = 3; }
+message MeetupCreate {
+  string operation_id = 1;
+  string conversation_id = 2;
+  string title = 3;
+  int64 deadline = 4;
+  repeated MeetupSlot slots = 5;
+}
+message MeetupID { string meetup_id = 1; }
+message MeetupChoice {
+  string meetup_id = 1;
+  string operation_id = 2;
+  int64 expected_version = 3;
+  int32 slot_id = 4;
+  bool decline = 5;
+}
+message MeetupSave {
+  string meetup_id = 1;
+  string operation_id = 2;
+  int64 expected_version = 3;
+  int32 slot_id = 4;
+  Preferences preferences = 5;
+  bool allow_conflicts = 6;
+}
+message Meetup {
+  string meetup_id = 1;
+  string title = 2;
+  int64 deadline = 3;
+  repeated MeetupSlot slots = 4;
+  int32 selected_slot = 5;
+  int64 version = 6;
+  string status = 7;
+  string initiator_id = 8;
+  string card_message_id = 9;
+  string my_schedule_id = 10;
+}
+message AlbumQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string activity_id = 3;
+  string cursor = 4;
+  int32 limit = 5;
+}
+message AlbumTarget {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string activity_id = 3;
+  string message_id = 4;
+  string photo_id = 5;
+  string operation_id = 6;
+  int64 expected_version = 7;
+  string variant = 8;
+}
+message AlbumPhoto {
+  string photo_id = 1;
+  string author_id = 2;
+  string message_id = 3;
+  int64 added_at = 4;
+  int64 version = 5;
+  bool unavailable = 6;
+}
+message AlbumPhotos { repeated AlbumPhoto photos = 1; string next = 2; }

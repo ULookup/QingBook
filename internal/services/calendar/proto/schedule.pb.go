@@ -449,6 +449,21 @@ type Schedule struct {
 	MembershipEpoch      int64                  `protobuf:"varint,14,opt,name=membership_epoch,json=membershipEpoch,proto3" json:"membership_epoch,omitempty"`
 	ConflictIds          []string               `protobuf:"bytes,15,rep,name=conflict_ids,json=conflictIds,proto3" json:"conflict_ids,omitempty"`
 	PublishError         string                 `protobuf:"bytes,16,opt,name=publish_error,json=publishError,proto3" json:"publish_error,omitempty"`
+	Capacity             int32                  `protobuf:"varint,17,opt,name=capacity,proto3" json:"capacity,omitempty"`
+	SignupDeadline       int64                  `protobuf:"varint,18,opt,name=signup_deadline,json=signupDeadline,proto3" json:"signup_deadline,omitempty"`
+	Round                int64                  `protobuf:"varint,19,opt,name=round,proto3" json:"round,omitempty"`
+	JoinedCount          int32                  `protobuf:"varint,20,opt,name=joined_count,json=joinedCount,proto3" json:"joined_count,omitempty"`
+	ReservedCount        int32                  `protobuf:"varint,21,opt,name=reserved_count,json=reservedCount,proto3" json:"reserved_count,omitempty"`
+	WaitingCount         int32                  `protobuf:"varint,22,opt,name=waiting_count,json=waitingCount,proto3" json:"waiting_count,omitempty"`
+	MyQueue              string                 `protobuf:"bytes,23,opt,name=my_queue,json=myQueue,proto3" json:"my_queue,omitempty"`
+	QueueVersion         int64                  `protobuf:"varint,24,opt,name=queue_version,json=queueVersion,proto3" json:"queue_version,omitempty"`
+	Ahead                int32                  `protobuf:"varint,25,opt,name=ahead,proto3" json:"ahead,omitempty"`
+	OfferId              string                 `protobuf:"bytes,26,opt,name=offer_id,json=offerId,proto3" json:"offer_id,omitempty"`
+	ExpiresAt            int64                  `protobuf:"varint,27,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	EnableFeedback       bool                   `protobuf:"varint,28,opt,name=enable_feedback,json=enableFeedback,proto3" json:"enable_feedback,omitempty"`
+	SeriesId             string                 `protobuf:"bytes,29,opt,name=series_id,json=seriesId,proto3" json:"series_id,omitempty"`
+	Ordinal              int32                  `protobuf:"varint,30,opt,name=ordinal,proto3" json:"ordinal,omitempty"`
+	SingleOverride       bool                   `protobuf:"varint,31,opt,name=single_override,json=singleOverride,proto3" json:"single_override,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -593,6 +608,111 @@ func (x *Schedule) GetPublishError() string {
 		return x.PublishError
 	}
 	return ""
+}
+
+func (x *Schedule) GetCapacity() int32 {
+	if x != nil {
+		return x.Capacity
+	}
+	return 0
+}
+
+func (x *Schedule) GetSignupDeadline() int64 {
+	if x != nil {
+		return x.SignupDeadline
+	}
+	return 0
+}
+
+func (x *Schedule) GetRound() int64 {
+	if x != nil {
+		return x.Round
+	}
+	return 0
+}
+
+func (x *Schedule) GetJoinedCount() int32 {
+	if x != nil {
+		return x.JoinedCount
+	}
+	return 0
+}
+
+func (x *Schedule) GetReservedCount() int32 {
+	if x != nil {
+		return x.ReservedCount
+	}
+	return 0
+}
+
+func (x *Schedule) GetWaitingCount() int32 {
+	if x != nil {
+		return x.WaitingCount
+	}
+	return 0
+}
+
+func (x *Schedule) GetMyQueue() string {
+	if x != nil {
+		return x.MyQueue
+	}
+	return ""
+}
+
+func (x *Schedule) GetQueueVersion() int64 {
+	if x != nil {
+		return x.QueueVersion
+	}
+	return 0
+}
+
+func (x *Schedule) GetAhead() int32 {
+	if x != nil {
+		return x.Ahead
+	}
+	return 0
+}
+
+func (x *Schedule) GetOfferId() string {
+	if x != nil {
+		return x.OfferId
+	}
+	return ""
+}
+
+func (x *Schedule) GetExpiresAt() int64 {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return 0
+}
+
+func (x *Schedule) GetEnableFeedback() bool {
+	if x != nil {
+		return x.EnableFeedback
+	}
+	return false
+}
+
+func (x *Schedule) GetSeriesId() string {
+	if x != nil {
+		return x.SeriesId
+	}
+	return ""
+}
+
+func (x *Schedule) GetOrdinal() int32 {
+	if x != nil {
+		return x.Ordinal
+	}
+	return 0
+}
+
+func (x *Schedule) GetSingleOverride() bool {
+	if x != nil {
+		return x.SingleOverride
+	}
+	return false
 }
 
 type Schedules struct {
@@ -791,7 +911,7 @@ const file_services_calendar_proto_schedule_proto_rawDesc = "" +
 	"\x06cursor\x18\x03 \x01(\tR\x06cursor\x12\x14\n" +
 	"\x05limit\x18\x04 \x01(\x05R\x05limit\x12\x1d\n" +
 	"\n" +
-	"exclude_id\x18\x05 \x01(\tR\texcludeId\"\x82\x05\n" +
+	"exclude_id\x18\x05 \x01(\tR\texcludeId\"\xe5\b\n" +
 	"\bSchedule\x12\x1f\n" +
 	"\vschedule_id\x18\x01 \x01(\tR\n" +
 	"scheduleId\x12?\n" +
@@ -810,7 +930,23 @@ const file_services_calendar_proto_schedule_proto_rawDesc = "" +
 	"\x0fcard_message_id\x18\r \x01(\tR\rcardMessageId\x12)\n" +
 	"\x10membership_epoch\x18\x0e \x01(\x03R\x0fmembershipEpoch\x12!\n" +
 	"\fconflict_ids\x18\x0f \x03(\tR\vconflictIds\x12#\n" +
-	"\rpublish_error\x18\x10 \x01(\tR\fpublishError\"Y\n" +
+	"\rpublish_error\x18\x10 \x01(\tR\fpublishError\x12\x1a\n" +
+	"\bcapacity\x18\x11 \x01(\x05R\bcapacity\x12'\n" +
+	"\x0fsignup_deadline\x18\x12 \x01(\x03R\x0esignupDeadline\x12\x14\n" +
+	"\x05round\x18\x13 \x01(\x03R\x05round\x12!\n" +
+	"\fjoined_count\x18\x14 \x01(\x05R\vjoinedCount\x12%\n" +
+	"\x0ereserved_count\x18\x15 \x01(\x05R\rreservedCount\x12#\n" +
+	"\rwaiting_count\x18\x16 \x01(\x05R\fwaitingCount\x12\x19\n" +
+	"\bmy_queue\x18\x17 \x01(\tR\amyQueue\x12#\n" +
+	"\rqueue_version\x18\x18 \x01(\x03R\fqueueVersion\x12\x14\n" +
+	"\x05ahead\x18\x19 \x01(\x05R\x05ahead\x12\x19\n" +
+	"\boffer_id\x18\x1a \x01(\tR\aofferId\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x1b \x01(\x03R\texpiresAt\x12'\n" +
+	"\x0fenable_feedback\x18\x1c \x01(\bR\x0eenableFeedback\x12\x1b\n" +
+	"\tseries_id\x18\x1d \x01(\tR\bseriesId\x12\x18\n" +
+	"\aordinal\x18\x1e \x01(\x05R\aordinal\x12'\n" +
+	"\x0fsingle_override\x18\x1f \x01(\bR\x0esingleOverride\"Y\n" +
 	"\tSchedules\x128\n" +
 	"\tschedules\x18\x01 \x03(\v2\x1a.qingshu.calendar.ScheduleR\tschedules\x12\x12\n" +
 	"\x04next\x18\x02 \x01(\tR\x04next\"\xb1\x01\n" +

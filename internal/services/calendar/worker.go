@@ -47,6 +47,10 @@ func (s *Service) ProjectMembership(ctx context.Context, e p.Event) error {
 				return err
 			}
 		}
+		ids, err := affectedQueues(tx, e)
+		if err != nil {
+			return err
+		}
 		targets := field.ContainsSubQuery([]field.Expr{field.NewString("", "entry_id")}, entries.Select("entry_id"))
 		q := tx.Model(&Participant{}).Where(p.Fields{"active": true}).Where(targets)
 		if !e.Dissolved {
@@ -59,7 +63,7 @@ func (s *Service) ProjectMembership(ctx context.Context, e p.Event) error {
 		if res.RowsAffected > 0 {
 			p.Add("participation_closed", int(res.RowsAffected))
 		}
-		return nil
+		return dropActivityIdentity(ctx, tx, e, ids)
 	})
 }
 
@@ -153,6 +157,9 @@ func (s *Service) deliver(ctx context.Context, t task, now int64) error {
 
 // RunReminders uses an explicit clock for deterministic replay and tests.
 func (s *Service) RunReminders(ctx context.Context, now int64) error {
+	if err := s.expireSeats(ctx, now); err != nil {
+		return err
+	}
 	var due struct{ Total, Oldest int64 }
 	dueAt := field.NewInt64("", "due_at")
 	err := s.DB.WithContext(ctx).Model(&Participant{}).Clauses(p.Project(dueAt.Count().As("total"), dueAt.Min().As("oldest"))).

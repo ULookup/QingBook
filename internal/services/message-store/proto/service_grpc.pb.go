@@ -11,8 +11,9 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	proto1 "qingbook/internal/rpc/proto"
 	proto "qingbook/internal/services/message/proto"
-	proto1 "qingbook/internal/services/search/proto"
+	proto2 "qingbook/internal/services/search/proto"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -21,23 +22,45 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MessageStore_Append_FullMethodName           = "/qingshu.message_store.MessageStore/Append"
-	MessageStore_LookupCommit_FullMethodName     = "/qingshu.message_store.MessageStore/LookupCommit"
-	MessageStore_InspectReceipt_FullMethodName   = "/qingshu.message_store.MessageStore/InspectReceipt"
-	MessageStore_InspectSend_FullMethodName      = "/qingshu.message_store.MessageStore/InspectSend"
-	MessageStore_GetHeads_FullMethodName         = "/qingshu.message_store.MessageStore/GetHeads"
-	MessageStore_ReadRange_FullMethodName        = "/qingshu.message_store.MessageStore/ReadRange"
-	MessageStore_ReadTargets_FullMethodName      = "/qingshu.message_store.MessageStore/ReadTargets"
-	MessageStore_ReadMetadata_FullMethodName     = "/qingshu.message_store.MessageStore/ReadMetadata"
-	MessageStore_ApplyMutation_FullMethodName    = "/qingshu.message_store.MessageStore/ApplyMutation"
-	MessageStore_BatchSummarize_FullMethodName   = "/qingshu.message_store.MessageStore/BatchSummarize"
-	MessageStore_ReadMessageIndex_FullMethodName = "/qingshu.message_store.MessageStore/ReadMessageIndex"
+	MessageStore_StoreUploadChatImage_FullMethodName   = "/qingshu.message_store.MessageStore/StoreUploadChatImage"
+	MessageStore_StoreGetChatImage_FullMethodName      = "/qingshu.message_store.MessageStore/StoreGetChatImage"
+	MessageStore_StoreBeginChatFile_FullMethodName     = "/qingshu.message_store.MessageStore/StoreBeginChatFile"
+	MessageStore_StorePutChatFilePart_FullMethodName   = "/qingshu.message_store.MessageStore/StorePutChatFilePart"
+	MessageStore_StoreGetChatFileStatus_FullMethodName = "/qingshu.message_store.MessageStore/StoreGetChatFileStatus"
+	MessageStore_StoreFinishChatFile_FullMethodName    = "/qingshu.message_store.MessageStore/StoreFinishChatFile"
+	MessageStore_StoreCancelChatFile_FullMethodName    = "/qingshu.message_store.MessageStore/StoreCancelChatFile"
+	MessageStore_StoreReadChatFilePart_FullMethodName  = "/qingshu.message_store.MessageStore/StoreReadChatFilePart"
+	MessageStore_StoreListGroupFiles_FullMethodName    = "/qingshu.message_store.MessageStore/StoreListGroupFiles"
+	MessageStore_CheckThreadRoot_FullMethodName        = "/qingshu.message_store.MessageStore/CheckThreadRoot"
+	MessageStore_StoreListThread_FullMethodName        = "/qingshu.message_store.MessageStore/StoreListThread"
+	MessageStore_Append_FullMethodName                 = "/qingshu.message_store.MessageStore/Append"
+	MessageStore_LookupCommit_FullMethodName           = "/qingshu.message_store.MessageStore/LookupCommit"
+	MessageStore_InspectReceipt_FullMethodName         = "/qingshu.message_store.MessageStore/InspectReceipt"
+	MessageStore_InspectSend_FullMethodName            = "/qingshu.message_store.MessageStore/InspectSend"
+	MessageStore_GetHeads_FullMethodName               = "/qingshu.message_store.MessageStore/GetHeads"
+	MessageStore_ReadRange_FullMethodName              = "/qingshu.message_store.MessageStore/ReadRange"
+	MessageStore_ReadTargets_FullMethodName            = "/qingshu.message_store.MessageStore/ReadTargets"
+	MessageStore_ReadMetadata_FullMethodName           = "/qingshu.message_store.MessageStore/ReadMetadata"
+	MessageStore_ApplyMutation_FullMethodName          = "/qingshu.message_store.MessageStore/ApplyMutation"
+	MessageStore_BatchSummarize_FullMethodName         = "/qingshu.message_store.MessageStore/BatchSummarize"
+	MessageStore_ReadMessageIndex_FullMethodName       = "/qingshu.message_store.MessageStore/ReadMessageIndex"
 )
 
 // MessageStoreClient is the client API for MessageStore service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MessageStoreClient interface {
+	StoreUploadChatImage(ctx context.Context, in *proto.ImageUpload, opts ...grpc.CallOption) (*proto.UploadStatus, error)
+	StoreGetChatImage(ctx context.Context, in *proto.ChatImageQuery, opts ...grpc.CallOption) (*proto1.Avatar, error)
+	StoreBeginChatFile(ctx context.Context, in *proto.FileStart, opts ...grpc.CallOption) (*proto.UploadStatus, error)
+	StorePutChatFilePart(ctx context.Context, in *proto.FileChunk, opts ...grpc.CallOption) (*proto.UploadStatus, error)
+	StoreGetChatFileStatus(ctx context.Context, in *proto.FileUpload, opts ...grpc.CallOption) (*proto.UploadStatus, error)
+	StoreFinishChatFile(ctx context.Context, in *proto.FileUpload, opts ...grpc.CallOption) (*proto.UploadStatus, error)
+	StoreCancelChatFile(ctx context.Context, in *proto.FileUpload, opts ...grpc.CallOption) (*proto.UploadStatus, error)
+	StoreReadChatFilePart(ctx context.Context, in *proto.FilePartQuery, opts ...grpc.CallOption) (*proto.FilePart, error)
+	StoreListGroupFiles(ctx context.Context, in *proto.FileListQuery, opts ...grpc.CallOption) (*proto.GroupFiles, error)
+	CheckThreadRoot(ctx context.Context, in *proto.ThreadQuery, opts ...grpc.CallOption) (*proto1.Empty, error)
+	StoreListThread(ctx context.Context, in *proto.ThreadQuery, opts ...grpc.CallOption) (*proto.ThreadPage, error)
 	Append(ctx context.Context, in *proto.Send, opts ...grpc.CallOption) (*proto.Commit, error)
 	LookupCommit(ctx context.Context, in *proto.Lookup, opts ...grpc.CallOption) (*proto.Commit, error)
 	InspectReceipt(ctx context.Context, in *ReceiptLookup, opts ...grpc.CallOption) (*proto.Commit, error)
@@ -50,7 +73,7 @@ type MessageStoreClient interface {
 	// Up to 100 distinct conversations in request order, all for the caller.
 	BatchSummarize(ctx context.Context, in *SummaryQueries, opts ...grpc.CallOption) (*Summaries, error)
 	// Restricted to the search indexer. This crosses user visibility boundaries.
-	ReadMessageIndex(ctx context.Context, in *proto1.IndexRead, opts ...grpc.CallOption) (*proto1.IndexBatch, error)
+	ReadMessageIndex(ctx context.Context, in *proto2.IndexRead, opts ...grpc.CallOption) (*proto2.IndexBatch, error)
 }
 
 type messageStoreClient struct {
@@ -59,6 +82,116 @@ type messageStoreClient struct {
 
 func NewMessageStoreClient(cc grpc.ClientConnInterface) MessageStoreClient {
 	return &messageStoreClient{cc}
+}
+
+func (c *messageStoreClient) StoreUploadChatImage(ctx context.Context, in *proto.ImageUpload, opts ...grpc.CallOption) (*proto.UploadStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.UploadStatus)
+	err := c.cc.Invoke(ctx, MessageStore_StoreUploadChatImage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageStoreClient) StoreGetChatImage(ctx context.Context, in *proto.ChatImageQuery, opts ...grpc.CallOption) (*proto1.Avatar, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto1.Avatar)
+	err := c.cc.Invoke(ctx, MessageStore_StoreGetChatImage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageStoreClient) StoreBeginChatFile(ctx context.Context, in *proto.FileStart, opts ...grpc.CallOption) (*proto.UploadStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.UploadStatus)
+	err := c.cc.Invoke(ctx, MessageStore_StoreBeginChatFile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageStoreClient) StorePutChatFilePart(ctx context.Context, in *proto.FileChunk, opts ...grpc.CallOption) (*proto.UploadStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.UploadStatus)
+	err := c.cc.Invoke(ctx, MessageStore_StorePutChatFilePart_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageStoreClient) StoreGetChatFileStatus(ctx context.Context, in *proto.FileUpload, opts ...grpc.CallOption) (*proto.UploadStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.UploadStatus)
+	err := c.cc.Invoke(ctx, MessageStore_StoreGetChatFileStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageStoreClient) StoreFinishChatFile(ctx context.Context, in *proto.FileUpload, opts ...grpc.CallOption) (*proto.UploadStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.UploadStatus)
+	err := c.cc.Invoke(ctx, MessageStore_StoreFinishChatFile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageStoreClient) StoreCancelChatFile(ctx context.Context, in *proto.FileUpload, opts ...grpc.CallOption) (*proto.UploadStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.UploadStatus)
+	err := c.cc.Invoke(ctx, MessageStore_StoreCancelChatFile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageStoreClient) StoreReadChatFilePart(ctx context.Context, in *proto.FilePartQuery, opts ...grpc.CallOption) (*proto.FilePart, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.FilePart)
+	err := c.cc.Invoke(ctx, MessageStore_StoreReadChatFilePart_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageStoreClient) StoreListGroupFiles(ctx context.Context, in *proto.FileListQuery, opts ...grpc.CallOption) (*proto.GroupFiles, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.GroupFiles)
+	err := c.cc.Invoke(ctx, MessageStore_StoreListGroupFiles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageStoreClient) CheckThreadRoot(ctx context.Context, in *proto.ThreadQuery, opts ...grpc.CallOption) (*proto1.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto1.Empty)
+	err := c.cc.Invoke(ctx, MessageStore_CheckThreadRoot_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageStoreClient) StoreListThread(ctx context.Context, in *proto.ThreadQuery, opts ...grpc.CallOption) (*proto.ThreadPage, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.ThreadPage)
+	err := c.cc.Invoke(ctx, MessageStore_StoreListThread_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *messageStoreClient) Append(ctx context.Context, in *proto.Send, opts ...grpc.CallOption) (*proto.Commit, error) {
@@ -161,9 +294,9 @@ func (c *messageStoreClient) BatchSummarize(ctx context.Context, in *SummaryQuer
 	return out, nil
 }
 
-func (c *messageStoreClient) ReadMessageIndex(ctx context.Context, in *proto1.IndexRead, opts ...grpc.CallOption) (*proto1.IndexBatch, error) {
+func (c *messageStoreClient) ReadMessageIndex(ctx context.Context, in *proto2.IndexRead, opts ...grpc.CallOption) (*proto2.IndexBatch, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(proto1.IndexBatch)
+	out := new(proto2.IndexBatch)
 	err := c.cc.Invoke(ctx, MessageStore_ReadMessageIndex_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -175,6 +308,17 @@ func (c *messageStoreClient) ReadMessageIndex(ctx context.Context, in *proto1.In
 // All implementations must embed UnimplementedMessageStoreServer
 // for forward compatibility.
 type MessageStoreServer interface {
+	StoreUploadChatImage(context.Context, *proto.ImageUpload) (*proto.UploadStatus, error)
+	StoreGetChatImage(context.Context, *proto.ChatImageQuery) (*proto1.Avatar, error)
+	StoreBeginChatFile(context.Context, *proto.FileStart) (*proto.UploadStatus, error)
+	StorePutChatFilePart(context.Context, *proto.FileChunk) (*proto.UploadStatus, error)
+	StoreGetChatFileStatus(context.Context, *proto.FileUpload) (*proto.UploadStatus, error)
+	StoreFinishChatFile(context.Context, *proto.FileUpload) (*proto.UploadStatus, error)
+	StoreCancelChatFile(context.Context, *proto.FileUpload) (*proto.UploadStatus, error)
+	StoreReadChatFilePart(context.Context, *proto.FilePartQuery) (*proto.FilePart, error)
+	StoreListGroupFiles(context.Context, *proto.FileListQuery) (*proto.GroupFiles, error)
+	CheckThreadRoot(context.Context, *proto.ThreadQuery) (*proto1.Empty, error)
+	StoreListThread(context.Context, *proto.ThreadQuery) (*proto.ThreadPage, error)
 	Append(context.Context, *proto.Send) (*proto.Commit, error)
 	LookupCommit(context.Context, *proto.Lookup) (*proto.Commit, error)
 	InspectReceipt(context.Context, *ReceiptLookup) (*proto.Commit, error)
@@ -187,7 +331,7 @@ type MessageStoreServer interface {
 	// Up to 100 distinct conversations in request order, all for the caller.
 	BatchSummarize(context.Context, *SummaryQueries) (*Summaries, error)
 	// Restricted to the search indexer. This crosses user visibility boundaries.
-	ReadMessageIndex(context.Context, *proto1.IndexRead) (*proto1.IndexBatch, error)
+	ReadMessageIndex(context.Context, *proto2.IndexRead) (*proto2.IndexBatch, error)
 	mustEmbedUnimplementedMessageStoreServer()
 }
 
@@ -198,6 +342,39 @@ type MessageStoreServer interface {
 // pointer dereference when methods are called.
 type UnimplementedMessageStoreServer struct{}
 
+func (UnimplementedMessageStoreServer) StoreUploadChatImage(context.Context, *proto.ImageUpload) (*proto.UploadStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StoreUploadChatImage not implemented")
+}
+func (UnimplementedMessageStoreServer) StoreGetChatImage(context.Context, *proto.ChatImageQuery) (*proto1.Avatar, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StoreGetChatImage not implemented")
+}
+func (UnimplementedMessageStoreServer) StoreBeginChatFile(context.Context, *proto.FileStart) (*proto.UploadStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StoreBeginChatFile not implemented")
+}
+func (UnimplementedMessageStoreServer) StorePutChatFilePart(context.Context, *proto.FileChunk) (*proto.UploadStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StorePutChatFilePart not implemented")
+}
+func (UnimplementedMessageStoreServer) StoreGetChatFileStatus(context.Context, *proto.FileUpload) (*proto.UploadStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StoreGetChatFileStatus not implemented")
+}
+func (UnimplementedMessageStoreServer) StoreFinishChatFile(context.Context, *proto.FileUpload) (*proto.UploadStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StoreFinishChatFile not implemented")
+}
+func (UnimplementedMessageStoreServer) StoreCancelChatFile(context.Context, *proto.FileUpload) (*proto.UploadStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StoreCancelChatFile not implemented")
+}
+func (UnimplementedMessageStoreServer) StoreReadChatFilePart(context.Context, *proto.FilePartQuery) (*proto.FilePart, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StoreReadChatFilePart not implemented")
+}
+func (UnimplementedMessageStoreServer) StoreListGroupFiles(context.Context, *proto.FileListQuery) (*proto.GroupFiles, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StoreListGroupFiles not implemented")
+}
+func (UnimplementedMessageStoreServer) CheckThreadRoot(context.Context, *proto.ThreadQuery) (*proto1.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CheckThreadRoot not implemented")
+}
+func (UnimplementedMessageStoreServer) StoreListThread(context.Context, *proto.ThreadQuery) (*proto.ThreadPage, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StoreListThread not implemented")
+}
 func (UnimplementedMessageStoreServer) Append(context.Context, *proto.Send) (*proto.Commit, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Append not implemented")
 }
@@ -228,7 +405,7 @@ func (UnimplementedMessageStoreServer) ApplyMutation(context.Context, *MutationR
 func (UnimplementedMessageStoreServer) BatchSummarize(context.Context, *SummaryQueries) (*Summaries, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method BatchSummarize not implemented")
 }
-func (UnimplementedMessageStoreServer) ReadMessageIndex(context.Context, *proto1.IndexRead) (*proto1.IndexBatch, error) {
+func (UnimplementedMessageStoreServer) ReadMessageIndex(context.Context, *proto2.IndexRead) (*proto2.IndexBatch, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ReadMessageIndex not implemented")
 }
 func (UnimplementedMessageStoreServer) mustEmbedUnimplementedMessageStoreServer() {}
@@ -250,6 +427,204 @@ func RegisterMessageStoreServer(s grpc.ServiceRegistrar, srv MessageStoreServer)
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&MessageStore_ServiceDesc, srv)
+}
+
+func _MessageStore_StoreUploadChatImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.ImageUpload)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageStoreServer).StoreUploadChatImage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessageStore_StoreUploadChatImage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageStoreServer).StoreUploadChatImage(ctx, req.(*proto.ImageUpload))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MessageStore_StoreGetChatImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.ChatImageQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageStoreServer).StoreGetChatImage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessageStore_StoreGetChatImage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageStoreServer).StoreGetChatImage(ctx, req.(*proto.ChatImageQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MessageStore_StoreBeginChatFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.FileStart)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageStoreServer).StoreBeginChatFile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessageStore_StoreBeginChatFile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageStoreServer).StoreBeginChatFile(ctx, req.(*proto.FileStart))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MessageStore_StorePutChatFilePart_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.FileChunk)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageStoreServer).StorePutChatFilePart(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessageStore_StorePutChatFilePart_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageStoreServer).StorePutChatFilePart(ctx, req.(*proto.FileChunk))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MessageStore_StoreGetChatFileStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.FileUpload)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageStoreServer).StoreGetChatFileStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessageStore_StoreGetChatFileStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageStoreServer).StoreGetChatFileStatus(ctx, req.(*proto.FileUpload))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MessageStore_StoreFinishChatFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.FileUpload)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageStoreServer).StoreFinishChatFile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessageStore_StoreFinishChatFile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageStoreServer).StoreFinishChatFile(ctx, req.(*proto.FileUpload))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MessageStore_StoreCancelChatFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.FileUpload)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageStoreServer).StoreCancelChatFile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessageStore_StoreCancelChatFile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageStoreServer).StoreCancelChatFile(ctx, req.(*proto.FileUpload))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MessageStore_StoreReadChatFilePart_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.FilePartQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageStoreServer).StoreReadChatFilePart(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessageStore_StoreReadChatFilePart_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageStoreServer).StoreReadChatFilePart(ctx, req.(*proto.FilePartQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MessageStore_StoreListGroupFiles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.FileListQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageStoreServer).StoreListGroupFiles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessageStore_StoreListGroupFiles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageStoreServer).StoreListGroupFiles(ctx, req.(*proto.FileListQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MessageStore_CheckThreadRoot_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.ThreadQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageStoreServer).CheckThreadRoot(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessageStore_CheckThreadRoot_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageStoreServer).CheckThreadRoot(ctx, req.(*proto.ThreadQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MessageStore_StoreListThread_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.ThreadQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageStoreServer).StoreListThread(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessageStore_StoreListThread_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageStoreServer).StoreListThread(ctx, req.(*proto.ThreadQuery))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _MessageStore_Append_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -433,7 +808,7 @@ func _MessageStore_BatchSummarize_Handler(srv interface{}, ctx context.Context, 
 }
 
 func _MessageStore_ReadMessageIndex_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(proto1.IndexRead)
+	in := new(proto2.IndexRead)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -445,7 +820,7 @@ func _MessageStore_ReadMessageIndex_Handler(srv interface{}, ctx context.Context
 		FullMethod: MessageStore_ReadMessageIndex_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MessageStoreServer).ReadMessageIndex(ctx, req.(*proto1.IndexRead))
+		return srv.(MessageStoreServer).ReadMessageIndex(ctx, req.(*proto2.IndexRead))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -457,6 +832,50 @@ var MessageStore_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "qingshu.message_store.MessageStore",
 	HandlerType: (*MessageStoreServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "StoreUploadChatImage",
+			Handler:    _MessageStore_StoreUploadChatImage_Handler,
+		},
+		{
+			MethodName: "StoreGetChatImage",
+			Handler:    _MessageStore_StoreGetChatImage_Handler,
+		},
+		{
+			MethodName: "StoreBeginChatFile",
+			Handler:    _MessageStore_StoreBeginChatFile_Handler,
+		},
+		{
+			MethodName: "StorePutChatFilePart",
+			Handler:    _MessageStore_StorePutChatFilePart_Handler,
+		},
+		{
+			MethodName: "StoreGetChatFileStatus",
+			Handler:    _MessageStore_StoreGetChatFileStatus_Handler,
+		},
+		{
+			MethodName: "StoreFinishChatFile",
+			Handler:    _MessageStore_StoreFinishChatFile_Handler,
+		},
+		{
+			MethodName: "StoreCancelChatFile",
+			Handler:    _MessageStore_StoreCancelChatFile_Handler,
+		},
+		{
+			MethodName: "StoreReadChatFilePart",
+			Handler:    _MessageStore_StoreReadChatFilePart_Handler,
+		},
+		{
+			MethodName: "StoreListGroupFiles",
+			Handler:    _MessageStore_StoreListGroupFiles_Handler,
+		},
+		{
+			MethodName: "CheckThreadRoot",
+			Handler:    _MessageStore_CheckThreadRoot_Handler,
+		},
+		{
+			MethodName: "StoreListThread",
+			Handler:    _MessageStore_StoreListThread_Handler,
+		},
 		{
 			MethodName: "Append",
 			Handler:    _MessageStore_Append_Handler,

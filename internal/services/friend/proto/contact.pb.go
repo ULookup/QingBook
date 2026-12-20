@@ -583,11 +583,12 @@ func (x *Report) GetReason() string {
 }
 
 type Relations struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Friends       []string               `protobuf:"bytes,1,rep,name=friends,proto3" json:"friends,omitempty"`
-	Restricted    []string               `protobuf:"bytes,2,rep,name=restricted,proto3" json:"restricted,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Friends          []string               `protobuf:"bytes,1,rep,name=friends,proto3" json:"friends,omitempty"`
+	Restricted       []string               `protobuf:"bytes,2,rep,name=restricted,proto3" json:"restricted,omitempty"`
+	BlockGenerations map[string]int64       `protobuf:"bytes,3,rep,name=block_generations,json=blockGenerations,proto3" json:"block_generations,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Relations) Reset() {
@@ -630,6 +631,13 @@ func (x *Relations) GetFriends() []string {
 func (x *Relations) GetRestricted() []string {
 	if x != nil {
 		return x.Restricted
+	}
+	return nil
+}
+
+func (x *Relations) GetBlockGenerations() map[string]int64 {
+	if x != nil {
+		return x.BlockGenerations
 	}
 	return nil
 }
@@ -788,12 +796,16 @@ const file_services_friend_proto_contact_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1f\n" +
 	"\vgreeting_id\x18\x02 \x01(\tR\n" +
 	"greetingId\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason\"E\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"\xe8\x01\n" +
 	"\tRelations\x12\x18\n" +
 	"\afriends\x18\x01 \x03(\tR\afriends\x12\x1e\n" +
 	"\n" +
 	"restricted\x18\x02 \x03(\tR\n" +
-	"restricted\"S\n" +
+	"restricted\x12\\\n" +
+	"\x11block_generations\x18\x03 \x03(\v2/.qingshu.friend.Relations.BlockGenerationsEntryR\x10blockGenerations\x1aC\n" +
+	"\x15BlockGenerationsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01\"S\n" +
 	"\bEvidence\x12\x16\n" +
 	"\x06reason\x18\x01 \x01(\tR\x06reason\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1b\n" +
@@ -813,7 +825,7 @@ func file_services_friend_proto_contact_proto_rawDescGZIP() []byte {
 	return file_services_friend_proto_contact_proto_rawDescData
 }
 
-var file_services_friend_proto_contact_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_services_friend_proto_contact_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_services_friend_proto_contact_proto_goTypes = []any{
 	(*Contact)(nil),        // 0: qingshu.friend.Contact
 	(*Contacts)(nil),       // 1: qingshu.friend.Contacts
@@ -826,15 +838,17 @@ var file_services_friend_proto_contact_proto_goTypes = []any{
 	(*Relations)(nil),      // 8: qingshu.friend.Relations
 	(*Evidence)(nil),       // 9: qingshu.friend.Evidence
 	(*DirectReads)(nil),    // 10: qingshu.friend.DirectReads
+	nil,                    // 11: qingshu.friend.Relations.BlockGenerationsEntry
 }
 var file_services_friend_proto_contact_proto_depIdxs = []int32{
-	0, // 0: qingshu.friend.Contacts.contacts:type_name -> qingshu.friend.Contact
-	0, // 1: qingshu.friend.GreetingCheck.existing:type_name -> qingshu.friend.Contact
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	0,  // 0: qingshu.friend.Contacts.contacts:type_name -> qingshu.friend.Contact
+	0,  // 1: qingshu.friend.GreetingCheck.existing:type_name -> qingshu.friend.Contact
+	11, // 2: qingshu.friend.Relations.block_generations:type_name -> qingshu.friend.Relations.BlockGenerationsEntry
+	3,  // [3:3] is the sub-list for method output_type
+	3,  // [3:3] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_services_friend_proto_contact_proto_init() }
@@ -848,7 +862,7 @@ func file_services_friend_proto_contact_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_services_friend_proto_contact_proto_rawDesc), len(file_services_friend_proto_contact_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

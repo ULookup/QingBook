@@ -23,12 +23,15 @@ const (
 )
 
 type CandidateQuery struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Cursor        string                 `protobuf:"bytes,1,opt,name=cursor,proto3" json:"cursor,omitempty"`
-	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
-	Scene         string                 `protobuf:"bytes,3,opt,name=scene,proto3" json:"scene,omitempty"` // space, or empty for the default Space feed
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Cursor         string                 `protobuf:"bytes,1,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	Limit          int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	Generation     int64                  `protobuf:"varint,4,opt,name=generation,proto3" json:"generation,omitempty"`
+	PolicyVersion  int64                  `protobuf:"varint,5,opt,name=policy_version,json=policyVersion,proto3" json:"policy_version,omitempty"`
+	ReducedAuthors []string               `protobuf:"bytes,6,rep,name=reduced_authors,json=reducedAuthors,proto3" json:"reduced_authors,omitempty"`
+	Scene          string                 `protobuf:"bytes,3,opt,name=scene,proto3" json:"scene,omitempty"` // space, or empty for the default Space feed
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CandidateQuery) Reset() {
@@ -75,6 +78,27 @@ func (x *CandidateQuery) GetLimit() int32 {
 	return 0
 }
 
+func (x *CandidateQuery) GetGeneration() int64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
+func (x *CandidateQuery) GetPolicyVersion() int64 {
+	if x != nil {
+		return x.PolicyVersion
+	}
+	return 0
+}
+
+func (x *CandidateQuery) GetReducedAuthors() []string {
+	if x != nil {
+		return x.ReducedAuthors
+	}
+	return nil
+}
+
 func (x *CandidateQuery) GetScene() string {
 	if x != nil {
 		return x.Scene
@@ -86,6 +110,7 @@ type Candidate struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PostId        string                 `protobuf:"bytes,1,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
 	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	ReasonCode    string                 `protobuf:"bytes,4,opt,name=reason_code,json=reasonCode,proto3" json:"reason_code,omitempty"`
 	Cursor        string                 `protobuf:"bytes,3,opt,name=cursor,proto3" json:"cursor,omitempty"` // resume directly after this hit when Space fills a page
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -135,6 +160,13 @@ func (x *Candidate) GetVersion() int64 {
 	return 0
 }
 
+func (x *Candidate) GetReasonCode() string {
+	if x != nil {
+		return x.ReasonCode
+	}
+	return ""
+}
+
 func (x *Candidate) GetCursor() string {
 	if x != nil {
 		return x.Cursor
@@ -150,6 +182,7 @@ type Candidates struct {
 	// Retained across replicas and pages. Neither identifies a user or grants access.
 	RequestId       string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	StrategyVersion string `protobuf:"bytes,5,opt,name=strategy_version,json=strategyVersion,proto3" json:"strategy_version,omitempty"`
+	PolicyVersion   int64  `protobuf:"varint,6,opt,name=policy_version,json=policyVersion,proto3" json:"policy_version,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -219,10 +252,18 @@ func (x *Candidates) GetStrategyVersion() string {
 	return ""
 }
 
+func (x *Candidates) GetPolicyVersion() int64 {
+	if x != nil {
+		return x.PolicyVersion
+	}
+	return 0
+}
+
 type Feedback struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PostId        string                 `protobuf:"bytes,1,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
 	Action        string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`
+	Generation    int64                  `protobuf:"varint,4,opt,name=generation,proto3" json:"generation,omitempty"`
 	OccurredAt    int64                  `protobuf:"varint,3,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"` // server-side receipt time, stable across retries
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -272,9 +313,69 @@ func (x *Feedback) GetAction() string {
 	return ""
 }
 
+func (x *Feedback) GetGeneration() int64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
 func (x *Feedback) GetOccurredAt() int64 {
 	if x != nil {
 		return x.OccurredAt
+	}
+	return 0
+}
+
+// Field 1 retains the previous Int64Value receipt format.
+type FeedbackReceipt struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OccurredAt    int64                  `protobuf:"varint,1,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	Generation    int64                  `protobuf:"varint,2,opt,name=generation,proto3" json:"generation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FeedbackReceipt) Reset() {
+	*x = FeedbackReceipt{}
+	mi := &file_services_recommendation_proto_service_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FeedbackReceipt) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FeedbackReceipt) ProtoMessage() {}
+
+func (x *FeedbackReceipt) ProtoReflect() protoreflect.Message {
+	mi := &file_services_recommendation_proto_service_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FeedbackReceipt.ProtoReflect.Descriptor instead.
+func (*FeedbackReceipt) Descriptor() ([]byte, []int) {
+	return file_services_recommendation_proto_service_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *FeedbackReceipt) GetOccurredAt() int64 {
+	if x != nil {
+		return x.OccurredAt
+	}
+	return 0
+}
+
+func (x *FeedbackReceipt) GetGeneration() int64 {
+	if x != nil {
+		return x.Generation
 	}
 	return 0
 }
@@ -283,15 +384,22 @@ var File_services_recommendation_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_recommendation_proto_service_proto_rawDesc = "" +
 	"\n" +
-	"+services/recommendation/proto/service.proto\x12\x16qingshu.recommendation\x1a\x15rpc/proto/types.proto\"T\n" +
+	"+services/recommendation/proto/service.proto\x12\x16qingshu.recommendation\x1a\x15rpc/proto/types.proto\"\xc4\x01\n" +
 	"\x0eCandidateQuery\x12\x16\n" +
 	"\x06cursor\x18\x01 \x01(\tR\x06cursor\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x14\n" +
-	"\x05scene\x18\x03 \x01(\tR\x05scene\"V\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x04 \x01(\x03R\n" +
+	"generation\x12%\n" +
+	"\x0epolicy_version\x18\x05 \x01(\x03R\rpolicyVersion\x12'\n" +
+	"\x0freduced_authors\x18\x06 \x03(\tR\x0ereducedAuthors\x12\x14\n" +
+	"\x05scene\x18\x03 \x01(\tR\x05scene\"w\n" +
 	"\tCandidate\x12\x17\n" +
 	"\apost_id\x18\x01 \x01(\tR\x06postId\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\x03R\aversion\x12\x16\n" +
-	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\xcc\x01\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\x12\x1f\n" +
+	"\vreason_code\x18\x04 \x01(\tR\n" +
+	"reasonCode\x12\x16\n" +
+	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\xf3\x01\n" +
 	"\n" +
 	"Candidates\x12A\n" +
 	"\n" +
@@ -302,12 +410,22 @@ const file_services_recommendation_proto_service_proto_rawDesc = "" +
 	"cold_start\x18\x03 \x01(\bR\tcoldStart\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x04 \x01(\tR\trequestId\x12)\n" +
-	"\x10strategy_version\x18\x05 \x01(\tR\x0fstrategyVersion\"\\\n" +
+	"\x10strategy_version\x18\x05 \x01(\tR\x0fstrategyVersion\x12%\n" +
+	"\x0epolicy_version\x18\x06 \x01(\x03R\rpolicyVersion\"|\n" +
 	"\bFeedback\x12\x17\n" +
 	"\apost_id\x18\x01 \x01(\tR\x06postId\x12\x16\n" +
-	"\x06action\x18\x02 \x01(\tR\x06action\x12\x1f\n" +
+	"\x06action\x18\x02 \x01(\tR\x06action\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x04 \x01(\x03R\n" +
+	"generation\x12\x1f\n" +
 	"\voccurred_at\x18\x03 \x01(\x03R\n" +
-	"occurredAt2\xb8\x01\n" +
+	"occurredAt\"R\n" +
+	"\x0fFeedbackReceipt\x12\x1f\n" +
+	"\voccurred_at\x18\x01 \x01(\x03R\n" +
+	"occurredAt\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x02 \x01(\x03R\n" +
+	"generation2\xb8\x01\n" +
 	"\x0eRecommendation\x12[\n" +
 	"\rGetCandidates\x12&.qingshu.recommendation.CandidateQuery\x1a\".qingshu.recommendation.Candidates\x12I\n" +
 	"\x0eRecordFeedback\x12 .qingshu.recommendation.Feedback\x1a\x15.qingshu.common.EmptyBBZ@qingbook/internal/services/recommendation/proto;recommendationpbb\x06proto3"
@@ -324,20 +442,21 @@ func file_services_recommendation_proto_service_proto_rawDescGZIP() []byte {
 	return file_services_recommendation_proto_service_proto_rawDescData
 }
 
-var file_services_recommendation_proto_service_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_services_recommendation_proto_service_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_services_recommendation_proto_service_proto_goTypes = []any{
-	(*CandidateQuery)(nil), // 0: qingshu.recommendation.CandidateQuery
-	(*Candidate)(nil),      // 1: qingshu.recommendation.Candidate
-	(*Candidates)(nil),     // 2: qingshu.recommendation.Candidates
-	(*Feedback)(nil),       // 3: qingshu.recommendation.Feedback
-	(*proto.Empty)(nil),    // 4: qingshu.common.Empty
+	(*CandidateQuery)(nil),  // 0: qingshu.recommendation.CandidateQuery
+	(*Candidate)(nil),       // 1: qingshu.recommendation.Candidate
+	(*Candidates)(nil),      // 2: qingshu.recommendation.Candidates
+	(*Feedback)(nil),        // 3: qingshu.recommendation.Feedback
+	(*FeedbackReceipt)(nil), // 4: qingshu.recommendation.FeedbackReceipt
+	(*proto.Empty)(nil),     // 5: qingshu.common.Empty
 }
 var file_services_recommendation_proto_service_proto_depIdxs = []int32{
 	1, // 0: qingshu.recommendation.Candidates.candidates:type_name -> qingshu.recommendation.Candidate
 	0, // 1: qingshu.recommendation.Recommendation.GetCandidates:input_type -> qingshu.recommendation.CandidateQuery
 	3, // 2: qingshu.recommendation.Recommendation.RecordFeedback:input_type -> qingshu.recommendation.Feedback
 	2, // 3: qingshu.recommendation.Recommendation.GetCandidates:output_type -> qingshu.recommendation.Candidates
-	4, // 4: qingshu.recommendation.Recommendation.RecordFeedback:output_type -> qingshu.common.Empty
+	5, // 4: qingshu.recommendation.Recommendation.RecordFeedback:output_type -> qingshu.common.Empty
 	3, // [3:5] is the sub-list for method output_type
 	1, // [1:3] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
@@ -356,7 +475,7 @@ func file_services_recommendation_proto_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_services_recommendation_proto_service_proto_rawDesc), len(file_services_recommendation_proto_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

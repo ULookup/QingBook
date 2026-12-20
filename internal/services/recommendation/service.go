@@ -83,7 +83,7 @@ func (s *Service) RecordFeedback(ctx context.Context, r *recommendationpb.Feedba
 		return nil, p.Invalid
 	}
 	return &commonpb.Empty{}, s.DB.Write(ctx, func(tx *gorm.DB) error {
-		pref := &Preference{UID: uid, PostID: r.PostId}
+		pref := &Preference{UID: p.RankingActor(uid, r.Generation), PostID: r.PostId}
 		if err := p.InsertOnce(tx, pref); err != nil {
 			return err
 		}

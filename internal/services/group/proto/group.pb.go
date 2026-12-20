@@ -81,6 +81,7 @@ type Create struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	OperationId   string                 `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	EntryOnly     bool                   `protobuf:"varint,3,opt,name=entry_only,json=entryOnly,proto3" json:"entry_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -127,6 +128,13 @@ func (x *Create) GetOperationId() string {
 		return x.OperationId
 	}
 	return ""
+}
+
+func (x *Create) GetEntryOnly() bool {
+	if x != nil {
+		return x.EntryOnly
+	}
+	return false
 }
 
 type Member struct {
@@ -218,6 +226,7 @@ type GroupInfo struct {
 	Invited        bool                   `protobuf:"varint,9,opt,name=invited,proto3" json:"invited,omitempty"`
 	Applied        bool                   `protobuf:"varint,10,opt,name=applied,proto3" json:"applied,omitempty"`
 	Ai             *GroupAI               `protobuf:"bytes,11,opt,name=ai,proto3" json:"ai,omitempty"`
+	EntryOnly      bool                   `protobuf:"varint,12,opt,name=entry_only,json=entryOnly,proto3" json:"entry_only,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -329,6 +338,13 @@ func (x *GroupInfo) GetAi() *GroupAI {
 	return nil
 }
 
+func (x *GroupInfo) GetEntryOnly() bool {
+	if x != nil {
+		return x.EntryOnly
+	}
+	return false
+}
+
 type Groups struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Groups        []*GroupInfo           `protobuf:"bytes,1,rep,name=groups,proto3" json:"groups,omitempty"`
@@ -382,6 +398,11 @@ type MemberChange struct {
 	MembershipEpoch int64                  `protobuf:"varint,5,opt,name=membership_epoch,json=membershipEpoch,proto3" json:"membership_epoch,omitempty"`
 	OperationId     string                 `protobuf:"bytes,6,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
 	Announcement    string                 `protobuf:"bytes,7,opt,name=announcement,proto3" json:"announcement,omitempty"`
+	RequireAck      bool                   `protobuf:"varint,8,opt,name=require_ack,json=requireAck,proto3" json:"require_ack,omitempty"`
+	AckDeadline     int64                  `protobuf:"varint,9,opt,name=ack_deadline,json=ackDeadline,proto3" json:"ack_deadline,omitempty"`
+	ReplaceAck      bool                   `protobuf:"varint,10,opt,name=replace_ack,json=replaceAck,proto3" json:"replace_ack,omitempty"`
+	JoinRequestId   string                 `protobuf:"bytes,11,opt,name=join_request_id,json=joinRequestId,proto3" json:"join_request_id,omitempty"`
+	EntryOnly       bool                   `protobuf:"varint,12,opt,name=entry_only,json=entryOnly,proto3" json:"entry_only,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -463,6 +484,41 @@ func (x *MemberChange) GetAnnouncement() string {
 		return x.Announcement
 	}
 	return ""
+}
+
+func (x *MemberChange) GetRequireAck() bool {
+	if x != nil {
+		return x.RequireAck
+	}
+	return false
+}
+
+func (x *MemberChange) GetAckDeadline() int64 {
+	if x != nil {
+		return x.AckDeadline
+	}
+	return 0
+}
+
+func (x *MemberChange) GetReplaceAck() bool {
+	if x != nil {
+		return x.ReplaceAck
+	}
+	return false
+}
+
+func (x *MemberChange) GetJoinRequestId() string {
+	if x != nil {
+		return x.JoinRequestId
+	}
+	return ""
+}
+
+func (x *MemberChange) GetEntryOnly() bool {
+	if x != nil {
+		return x.EntryOnly
+	}
+	return false
 }
 
 type AuditItem struct {
@@ -905,16 +961,18 @@ var File_services_group_proto_group_proto protoreflect.FileDescriptor
 
 const file_services_group_proto_group_proto_rawDesc = "" +
 	"\n" +
-	" services/group/proto/group.proto\x12\rqingshu.group\x1a\x1dservices/group/proto/ai.proto\x1a\x1crpc/proto/conversation.proto\"?\n" +
+	" services/group/proto/group.proto\x12\rqingshu.group\x1a\x1dservices/group/proto/ai.proto\x1a\x1crpc/proto/conversation.proto\"^\n" +
 	"\x06Create\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12!\n" +
-	"\foperation_id\x18\x02 \x01(\tR\voperationId\"\x9a\x01\n" +
+	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x1d\n" +
+	"\n" +
+	"entry_only\x18\x03 \x01(\bR\tentryOnly\"\x9a\x01\n" +
 	"\x06Member\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12)\n" +
 	"\x10membership_epoch\x18\x02 \x01(\x03R\x0fmembershipEpoch\x12\"\n" +
 	"\rjoined_at_seq\x18\x03 \x01(\x03R\vjoinedAtSeq\x12\x12\n" +
 	"\x04role\x18\x04 \x01(\tR\x04role\x12\x14\n" +
-	"\x05muted\x18\x05 \x01(\bR\x05muted\"\xff\x02\n" +
+	"\x05muted\x18\x05 \x01(\bR\x05muted\"\x9e\x03\n" +
 	"\tGroupInfo\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -929,9 +987,11 @@ const file_services_group_proto_group_proto_rawDesc = "" +
 	"\ainvited\x18\t \x01(\bR\ainvited\x12\x18\n" +
 	"\aapplied\x18\n" +
 	" \x01(\bR\aapplied\x12&\n" +
-	"\x02ai\x18\v \x01(\v2\x16.qingshu.group.GroupAIR\x02ai\":\n" +
+	"\x02ai\x18\v \x01(\v2\x16.qingshu.group.GroupAIR\x02ai\x12\x1d\n" +
+	"\n" +
+	"entry_only\x18\f \x01(\bR\tentryOnly\":\n" +
 	"\x06Groups\x120\n" +
-	"\x06groups\x18\x01 \x03(\v2\x18.qingshu.group.GroupInfoR\x06groups\"\x85\x02\n" +
+	"\x06groups\x18\x01 \x03(\v2\x18.qingshu.group.GroupInfoR\x06groups\"\xb1\x03\n" +
 	"\fMemberChange\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x16\n" +
@@ -939,7 +999,16 @@ const file_services_group_proto_group_proto_rawDesc = "" +
 	"\x10expected_version\x18\x04 \x01(\x03R\x0fexpectedVersion\x12)\n" +
 	"\x10membership_epoch\x18\x05 \x01(\x03R\x0fmembershipEpoch\x12!\n" +
 	"\foperation_id\x18\x06 \x01(\tR\voperationId\x12\"\n" +
-	"\fannouncement\x18\a \x01(\tR\fannouncement\"\xb4\x01\n" +
+	"\fannouncement\x18\a \x01(\tR\fannouncement\x12\x1f\n" +
+	"\vrequire_ack\x18\b \x01(\bR\n" +
+	"requireAck\x12!\n" +
+	"\fack_deadline\x18\t \x01(\x03R\vackDeadline\x12\x1f\n" +
+	"\vreplace_ack\x18\n" +
+	" \x01(\bR\n" +
+	"replaceAck\x12&\n" +
+	"\x0fjoin_request_id\x18\v \x01(\tR\rjoinRequestId\x12\x1d\n" +
+	"\n" +
+	"entry_only\x18\f \x01(\bR\tentryOnly\"\xb4\x01\n" +
 	"\tAuditItem\x12\x16\n" +
 	"\x06action\x18\x01 \x01(\tR\x06action\x12\x1f\n" +
 	"\voperator_id\x18\x02 \x01(\tR\n" +

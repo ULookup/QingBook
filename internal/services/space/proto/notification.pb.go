@@ -22,21 +22,27 @@ const (
 )
 
 type Notification struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	NotificationId string                 `protobuf:"bytes,1,opt,name=notification_id,json=notificationId,proto3" json:"notification_id,omitempty"`
-	Kind           string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
-	ActorId        string                 `protobuf:"bytes,3,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
-	PostId         string                 `protobuf:"bytes,4,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
-	CommentId      string                 `protobuf:"bytes,5,opt,name=comment_id,json=commentId,proto3" json:"comment_id,omitempty"`
-	ScheduleId     string                 `protobuf:"bytes,6,opt,name=schedule_id,json=scheduleId,proto3" json:"schedule_id,omitempty"`
-	ReportId       string                 `protobuf:"bytes,7,opt,name=report_id,json=reportId,proto3" json:"report_id,omitempty"`
-	CreatedAt      int64                  `protobuf:"varint,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	Read           bool                   `protobuf:"varint,9,opt,name=read,proto3" json:"read,omitempty"`
-	Unavailable    bool                   `protobuf:"varint,10,opt,name=unavailable,proto3" json:"unavailable,omitempty"`
-	Version        int64                  `protobuf:"varint,11,opt,name=version,proto3" json:"version,omitempty"`
-	ApplicationId  string                 `protobuf:"bytes,12,opt,name=application_id,json=applicationId,proto3" json:"application_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	NotificationId  string                 `protobuf:"bytes,1,opt,name=notification_id,json=notificationId,proto3" json:"notification_id,omitempty"`
+	Kind            string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	ActorId         string                 `protobuf:"bytes,3,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
+	PostId          string                 `protobuf:"bytes,4,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
+	CommentId       string                 `protobuf:"bytes,5,opt,name=comment_id,json=commentId,proto3" json:"comment_id,omitempty"`
+	ScheduleId      string                 `protobuf:"bytes,6,opt,name=schedule_id,json=scheduleId,proto3" json:"schedule_id,omitempty"`
+	ReportId        string                 `protobuf:"bytes,7,opt,name=report_id,json=reportId,proto3" json:"report_id,omitempty"`
+	CreatedAt       int64                  `protobuf:"varint,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Read            bool                   `protobuf:"varint,9,opt,name=read,proto3" json:"read,omitempty"`
+	Unavailable     bool                   `protobuf:"varint,10,opt,name=unavailable,proto3" json:"unavailable,omitempty"`
+	Version         int64                  `protobuf:"varint,11,opt,name=version,proto3" json:"version,omitempty"`
+	ApplicationId   string                 `protobuf:"bytes,12,opt,name=application_id,json=applicationId,proto3" json:"application_id,omitempty"`
+	ConversationId  string                 `protobuf:"bytes,13,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	MessageId       string                 `protobuf:"bytes,14,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	MembershipEpoch int64                  `protobuf:"varint,15,opt,name=membership_epoch,json=membershipEpoch,proto3" json:"membership_epoch,omitempty"`
+	LaterItemId     string                 `protobuf:"bytes,16,opt,name=later_item_id,json=laterItemId,proto3" json:"later_item_id,omitempty"`
+	OfferId         string                 `protobuf:"bytes,17,opt,name=offer_id,json=offerId,proto3" json:"offer_id,omitempty"` // seat_offer only, valid until expires_at
+	ExpiresAt       int64                  `protobuf:"varint,18,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Notification) Reset() {
@@ -151,6 +157,48 @@ func (x *Notification) GetApplicationId() string {
 		return x.ApplicationId
 	}
 	return ""
+}
+
+func (x *Notification) GetConversationId() string {
+	if x != nil {
+		return x.ConversationId
+	}
+	return ""
+}
+
+func (x *Notification) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
+
+func (x *Notification) GetMembershipEpoch() int64 {
+	if x != nil {
+		return x.MembershipEpoch
+	}
+	return 0
+}
+
+func (x *Notification) GetLaterItemId() string {
+	if x != nil {
+		return x.LaterItemId
+	}
+	return ""
+}
+
+func (x *Notification) GetOfferId() string {
+	if x != nil {
+		return x.OfferId
+	}
+	return ""
+}
+
+func (x *Notification) GetExpiresAt() int64 {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return 0
 }
 
 type NotificationQuery struct {
@@ -373,7 +421,7 @@ var File_services_space_proto_notification_proto protoreflect.FileDescriptor
 
 const file_services_space_proto_notification_proto_rawDesc = "" +
 	"\n" +
-	"'services/space/proto/notification.proto\x12\rqingshu.space\"\xf2\x02\n" +
+	"'services/space/proto/notification.proto\x12\rqingshu.space\"\xc3\x04\n" +
 	"\fNotification\x12'\n" +
 	"\x0fnotification_id\x18\x01 \x01(\tR\x0enotificationId\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x19\n" +
@@ -390,7 +438,15 @@ const file_services_space_proto_notification_proto_rawDesc = "" +
 	"\vunavailable\x18\n" +
 	" \x01(\bR\vunavailable\x12\x18\n" +
 	"\aversion\x18\v \x01(\x03R\aversion\x12%\n" +
-	"\x0eapplication_id\x18\f \x01(\tR\rapplicationId\"b\n" +
+	"\x0eapplication_id\x18\f \x01(\tR\rapplicationId\x12'\n" +
+	"\x0fconversation_id\x18\r \x01(\tR\x0econversationId\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x0e \x01(\tR\tmessageId\x12)\n" +
+	"\x10membership_epoch\x18\x0f \x01(\x03R\x0fmembershipEpoch\x12\"\n" +
+	"\rlater_item_id\x18\x10 \x01(\tR\vlaterItemId\x12\x19\n" +
+	"\boffer_id\x18\x11 \x01(\tR\aofferId\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x12 \x01(\x03R\texpiresAt\"b\n" +
 	"\x11NotificationQuery\x12\x16\n" +
 	"\x06cursor\x18\x01 \x01(\tR\x06cursor\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1f\n" +

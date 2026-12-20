@@ -19,15 +19,16 @@ import (
 )
 
 type Config struct {
-	Role        string
-	Domain      string
-	HTTPAddr    string
-	AdminAddr   string
-	GRPCAddr    string
-	Origin      string
-	TrustedHops int
-	Timeout     time.Duration
-	Targets     map[string]string
+	Role         string
+	Domain       string
+	HTTPAddr     string
+	AdminAddr    string
+	GRPCAddr     string
+	Origin       string
+	TrustedHops  int
+	PauseSharing bool
+	Timeout      time.Duration
+	Targets      map[string]string
 
 	DataDir             string
 	DSN                 string
@@ -47,6 +48,7 @@ type Config struct {
 	ESPrefix            string
 	IndexToken          string
 	ReconcileInterval   time.Duration
+	ClamdSocket         string
 	S3Endpoint          string
 	S3Access            string
 	S3Secret            string
@@ -148,6 +150,8 @@ func readConfig(role string, migrateOnly bool) (Config, error) {
 	}
 	c := Config{
 		Role:                role,
+		ClamdSocket:         env("CLAMD_SOCKET", ""),
+		PauseSharing:        flag("PAUSE_SHARING", false),
 		Domain:              env("DOMAIN", ""),
 		HTTPAddr:            env("HTTP_ADDR", host+":8080"),
 		AdminAddr:           env("ADMIN_ADDR", host+":9090"),

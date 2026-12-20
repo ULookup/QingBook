@@ -1,0 +1,140 @@
+syntax = "proto3";
+
+package qingshu.calendar;
+
+option go_package = "qingbook/internal/services/calendar/proto;calendarpb";
+
+import "services/calendar/proto/schedule.proto";
+
+message ActivityList {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string cursor = 3;
+  int32 limit = 4;
+  string filter = 5; // all, organized, joined, available
+}
+
+message ActivityTemplate {
+  string source_id = 1;
+  int64 source_version = 2;
+  string title = 3;
+  string location = 4;
+  string description = 5;
+  int64 duration_ms = 6;
+}
+
+message CopyRequest {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string operation_id = 3;
+  string source_id = 4;
+  int64 source_version = 5;
+  Appointment appointment = 6;
+  int32 capacity = 7;
+  int64 signup_deadline = 8;
+  bool enable_feedback = 9;
+}
+
+message WaitlistRequest {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string operation_id = 3;
+  string activity_id = 4;
+  int64 expected_version = 5;
+  bool enabled = 6;
+  int64 queue_version = 7;
+}
+
+message OfferDecision {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string operation_id = 3;
+  string activity_id = 4;
+  int64 expected_version = 5;
+  string offer_id = 6;
+  int64 round = 7;
+  bool accept = 8;
+  Preferences preferences = 9;
+  bool allow_conflicts = 10;
+}
+
+message SelfReport {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string operation_id = 3;
+  string activity_id = 4;
+  int64 expected_version = 5;
+  int64 round = 6;
+  int64 report_version = 7;
+  bool enabled = 8;
+  string answer = 9; // yes, unsure, no, clear
+}
+
+message ParticipationSummary {
+  int64 version = 1;
+  int64 round = 2;
+  string phase = 3; // upcoming, checkin, feedback, closed
+  bool eligible = 4;
+  bool checked = 5;
+  string answer = 6;
+  int64 report_version = 7;
+  bool organizer = 8;
+  int32 self_checkins = 9;
+  bool suppressed = 10;
+  map<string, int32> feedback = 11;
+}
+
+message TaskDraft {
+  string title = 1;
+  string description = 2;
+}
+
+message TaskPublish {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string operation_id = 3;
+  string activity_id = 4;
+  int64 expected_version = 5;
+  repeated TaskDraft items = 6; // explicitly selected and optionally edited
+  string preview_id = 7; // optional, operation_id of the private task plan
+}
+
+// Internal. Only the assistant stages grounded suggestions.
+message TaskSuggestions {
+  string operation_id = 1;
+  string request_digest = 2;
+  string conversation_id = 3;
+  int64 membership_epoch = 4;
+  string activity_id = 5;
+  int64 expected_version = 6;
+  int64 group_version = 7;
+  repeated string message_ids = 8;
+  repeated TaskDraft items = 9;
+}
+
+message TaskUpdate {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string operation_id = 3;
+  string activity_id = 4;
+  int64 expected_version = 5;
+  string task_id = 6;
+  int64 task_version = 7;
+  string action = 8; // claim, release, complete, remove
+  TaskDraft fields = 9;
+}
+
+message ActivityTask {
+  string task_id = 1;
+  TaskDraft fields = 2;
+  int64 version = 3;
+  string state = 4;
+  string claimant_id = 5;
+}
+
+message ActivityTasks {
+  repeated ActivityTask items = 1;
+  int64 version = 2;
+  bool frozen = 3;
+  bool organizer = 4;
+}

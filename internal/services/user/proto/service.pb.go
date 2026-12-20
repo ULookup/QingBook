@@ -11,6 +11,7 @@ import (
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	proto "qingbook/internal/rpc/proto"
 	reflect "reflect"
+	sync "sync"
 	unsafe "unsafe"
 )
 
@@ -21,12 +22,77 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type BusinessCapabilities struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Revision      int32                  `protobuf:"varint,1,opt,name=revision,proto3" json:"revision,omitempty"`
+	Supported     []string               `protobuf:"bytes,2,rep,name=supported,proto3" json:"supported,omitempty"`
+	Paused        []string               `protobuf:"bytes,3,rep,name=paused,proto3" json:"paused,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BusinessCapabilities) Reset() {
+	*x = BusinessCapabilities{}
+	mi := &file_services_user_proto_service_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BusinessCapabilities) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BusinessCapabilities) ProtoMessage() {}
+
+func (x *BusinessCapabilities) ProtoReflect() protoreflect.Message {
+	mi := &file_services_user_proto_service_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BusinessCapabilities.ProtoReflect.Descriptor instead.
+func (*BusinessCapabilities) Descriptor() ([]byte, []int) {
+	return file_services_user_proto_service_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *BusinessCapabilities) GetRevision() int32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *BusinessCapabilities) GetSupported() []string {
+	if x != nil {
+		return x.Supported
+	}
+	return nil
+}
+
+func (x *BusinessCapabilities) GetPaused() []string {
+	if x != nil {
+		return x.Paused
+	}
+	return nil
+}
+
 var File_services_user_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_user_proto_service_proto_rawDesc = "" +
 	"\n" +
-	"!services/user/proto/service.proto\x12\fqingshu.user\x1a\x16rpc/proto/access.proto\x1a\x15rpc/proto/types.proto\x1a!services/user/proto/profile.proto2\xdf\x02\n" +
-	"\x04User\x12E\n" +
+	"!services/user/proto/service.proto\x12\fqingshu.user\x1a\x16rpc/proto/access.proto\x1a\x15rpc/proto/types.proto\x1a!services/user/proto/profile.proto\"h\n" +
+	"\x14BusinessCapabilities\x12\x1a\n" +
+	"\brevision\x18\x01 \x01(\x05R\brevision\x12\x1c\n" +
+	"\tsupported\x18\x02 \x03(\tR\tsupported\x12\x16\n" +
+	"\x06paused\x18\x03 \x03(\tR\x06paused2\xbb\x03\n" +
+	"\x04User\x12Z\n" +
+	"\x17GetBusinessCapabilities\x12\x15.qingshu.common.Empty\x1a\".qingshu.user.BusinessCapabilities\"\x04\xc8\xf3\x18\x02\x12E\n" +
 	"\n" +
 	"GetProfile\x12\x1a.qingshu.user.ProfileQuery\x1a\x15.qingshu.user.Profile\"\x04\xc8\xf3\x18\x02\x12B\n" +
 	"\rBatchProfiles\x12\x13.qingshu.common.IDs\x1a\x16.qingshu.user.Profiles\"\x04\xc8\xf3\x18\x02\x12C\n" +
@@ -34,28 +100,45 @@ const file_services_user_proto_service_proto_rawDesc = "" +
 	"\fUploadAvatar\x12\x16.qingshu.common.Avatar\x1a\x16.qingshu.user.AvatarID\"\x04\xc8\xf3\x18\x02\x12A\n" +
 	"\tGetAvatar\x12\x16.qingshu.common.UserID\x1a\x16.qingshu.common.Avatar\"\x04\xc8\xf3\x18\x02B.Z,qingbook/internal/services/user/proto;userpbb\x06proto3"
 
+var (
+	file_services_user_proto_service_proto_rawDescOnce sync.Once
+	file_services_user_proto_service_proto_rawDescData []byte
+)
+
+func file_services_user_proto_service_proto_rawDescGZIP() []byte {
+	file_services_user_proto_service_proto_rawDescOnce.Do(func() {
+		file_services_user_proto_service_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_services_user_proto_service_proto_rawDesc), len(file_services_user_proto_service_proto_rawDesc)))
+	})
+	return file_services_user_proto_service_proto_rawDescData
+}
+
+var file_services_user_proto_service_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_services_user_proto_service_proto_goTypes = []any{
-	(*ProfileQuery)(nil), // 0: qingshu.user.ProfileQuery
-	(*proto.IDs)(nil),    // 1: qingshu.common.IDs
-	(*Profile)(nil),      // 2: qingshu.user.Profile
-	(*proto.Avatar)(nil), // 3: qingshu.common.Avatar
-	(*proto.UserID)(nil), // 4: qingshu.common.UserID
-	(*Profiles)(nil),     // 5: qingshu.user.Profiles
-	(*AvatarID)(nil),     // 6: qingshu.user.AvatarID
+	(*BusinessCapabilities)(nil), // 0: qingshu.user.BusinessCapabilities
+	(*proto.Empty)(nil),          // 1: qingshu.common.Empty
+	(*ProfileQuery)(nil),         // 2: qingshu.user.ProfileQuery
+	(*proto.IDs)(nil),            // 3: qingshu.common.IDs
+	(*Profile)(nil),              // 4: qingshu.user.Profile
+	(*proto.Avatar)(nil),         // 5: qingshu.common.Avatar
+	(*proto.UserID)(nil),         // 6: qingshu.common.UserID
+	(*Profiles)(nil),             // 7: qingshu.user.Profiles
+	(*AvatarID)(nil),             // 8: qingshu.user.AvatarID
 }
 var file_services_user_proto_service_proto_depIdxs = []int32{
-	0, // 0: qingshu.user.User.GetProfile:input_type -> qingshu.user.ProfileQuery
-	1, // 1: qingshu.user.User.BatchProfiles:input_type -> qingshu.common.IDs
-	2, // 2: qingshu.user.User.UpdateProfile:input_type -> qingshu.user.Profile
-	3, // 3: qingshu.user.User.UploadAvatar:input_type -> qingshu.common.Avatar
-	4, // 4: qingshu.user.User.GetAvatar:input_type -> qingshu.common.UserID
-	2, // 5: qingshu.user.User.GetProfile:output_type -> qingshu.user.Profile
-	5, // 6: qingshu.user.User.BatchProfiles:output_type -> qingshu.user.Profiles
-	2, // 7: qingshu.user.User.UpdateProfile:output_type -> qingshu.user.Profile
-	6, // 8: qingshu.user.User.UploadAvatar:output_type -> qingshu.user.AvatarID
-	3, // 9: qingshu.user.User.GetAvatar:output_type -> qingshu.common.Avatar
-	5, // [5:10] is the sub-list for method output_type
-	0, // [0:5] is the sub-list for method input_type
+	1, // 0: qingshu.user.User.GetBusinessCapabilities:input_type -> qingshu.common.Empty
+	2, // 1: qingshu.user.User.GetProfile:input_type -> qingshu.user.ProfileQuery
+	3, // 2: qingshu.user.User.BatchProfiles:input_type -> qingshu.common.IDs
+	4, // 3: qingshu.user.User.UpdateProfile:input_type -> qingshu.user.Profile
+	5, // 4: qingshu.user.User.UploadAvatar:input_type -> qingshu.common.Avatar
+	6, // 5: qingshu.user.User.GetAvatar:input_type -> qingshu.common.UserID
+	0, // 6: qingshu.user.User.GetBusinessCapabilities:output_type -> qingshu.user.BusinessCapabilities
+	4, // 7: qingshu.user.User.GetProfile:output_type -> qingshu.user.Profile
+	7, // 8: qingshu.user.User.BatchProfiles:output_type -> qingshu.user.Profiles
+	4, // 9: qingshu.user.User.UpdateProfile:output_type -> qingshu.user.Profile
+	8, // 10: qingshu.user.User.UploadAvatar:output_type -> qingshu.user.AvatarID
+	5, // 11: qingshu.user.User.GetAvatar:output_type -> qingshu.common.Avatar
+	6, // [6:12] is the sub-list for method output_type
+	0, // [0:6] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -73,12 +156,13 @@ func file_services_user_proto_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_services_user_proto_service_proto_rawDesc), len(file_services_user_proto_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   0,
+			NumMessages:   1,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_services_user_proto_service_proto_goTypes,
 		DependencyIndexes: file_services_user_proto_service_proto_depIdxs,
+		MessageInfos:      file_services_user_proto_service_proto_msgTypes,
 	}.Build()
 	File_services_user_proto_service_proto = out.File
 	file_services_user_proto_service_proto_goTypes = nil

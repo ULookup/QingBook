@@ -66,16 +66,101 @@ func (x *NoticeRefs) GetItems() []*proto.Notification {
 	return nil
 }
 
+type SeatOfferLink struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	NotificationId  string                 `protobuf:"bytes,1,opt,name=notification_id,json=notificationId,proto3" json:"notification_id,omitempty"`
+	ConversationId  string                 `protobuf:"bytes,2,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	MembershipEpoch int64                  `protobuf:"varint,3,opt,name=membership_epoch,json=membershipEpoch,proto3" json:"membership_epoch,omitempty"`
+	ActivityId      string                 `protobuf:"bytes,4,opt,name=activity_id,json=activityId,proto3" json:"activity_id,omitempty"`
+	OfferId         string                 `protobuf:"bytes,5,opt,name=offer_id,json=offerId,proto3" json:"offer_id,omitempty"`
+	ExpiresAt       int64                  `protobuf:"varint,6,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SeatOfferLink) Reset() {
+	*x = SeatOfferLink{}
+	mi := &file_services_calendar_proto_notice_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SeatOfferLink) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SeatOfferLink) ProtoMessage() {}
+
+func (x *SeatOfferLink) ProtoReflect() protoreflect.Message {
+	mi := &file_services_calendar_proto_notice_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SeatOfferLink.ProtoReflect.Descriptor instead.
+func (*SeatOfferLink) Descriptor() ([]byte, []int) {
+	return file_services_calendar_proto_notice_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *SeatOfferLink) GetNotificationId() string {
+	if x != nil {
+		return x.NotificationId
+	}
+	return ""
+}
+
+func (x *SeatOfferLink) GetConversationId() string {
+	if x != nil {
+		return x.ConversationId
+	}
+	return ""
+}
+
+func (x *SeatOfferLink) GetMembershipEpoch() int64 {
+	if x != nil {
+		return x.MembershipEpoch
+	}
+	return 0
+}
+
+func (x *SeatOfferLink) GetActivityId() string {
+	if x != nil {
+		return x.ActivityId
+	}
+	return ""
+}
+
+func (x *SeatOfferLink) GetOfferId() string {
+	if x != nil {
+		return x.OfferId
+	}
+	return ""
+}
+
+func (x *SeatOfferLink) GetExpiresAt() int64 {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return 0
+}
+
 type NoticeAccess struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	VisibleIds    []string               `protobuf:"bytes,1,rep,name=visible_ids,json=visibleIds,proto3" json:"visible_ids,omitempty"`
+	OfferLinks    []*SeatOfferLink       `protobuf:"bytes,2,rep,name=offer_links,json=offerLinks,proto3" json:"offer_links,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *NoticeAccess) Reset() {
 	*x = NoticeAccess{}
-	mi := &file_services_calendar_proto_notice_proto_msgTypes[1]
+	mi := &file_services_calendar_proto_notice_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -87,7 +172,7 @@ func (x *NoticeAccess) String() string {
 func (*NoticeAccess) ProtoMessage() {}
 
 func (x *NoticeAccess) ProtoReflect() protoreflect.Message {
-	mi := &file_services_calendar_proto_notice_proto_msgTypes[1]
+	mi := &file_services_calendar_proto_notice_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -100,12 +185,19 @@ func (x *NoticeAccess) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NoticeAccess.ProtoReflect.Descriptor instead.
 func (*NoticeAccess) Descriptor() ([]byte, []int) {
-	return file_services_calendar_proto_notice_proto_rawDescGZIP(), []int{1}
+	return file_services_calendar_proto_notice_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *NoticeAccess) GetVisibleIds() []string {
 	if x != nil {
 		return x.VisibleIds
+	}
+	return nil
+}
+
+func (x *NoticeAccess) GetOfferLinks() []*SeatOfferLink {
+	if x != nil {
+		return x.OfferLinks
 	}
 	return nil
 }
@@ -117,10 +209,21 @@ const file_services_calendar_proto_notice_proto_rawDesc = "" +
 	"$services/calendar/proto/notice.proto\x12\x10qingshu.calendar\x1a'services/space/proto/notification.proto\"?\n" +
 	"\n" +
 	"NoticeRefs\x121\n" +
-	"\x05items\x18\x01 \x03(\v2\x1b.qingshu.space.NotificationR\x05items\"/\n" +
+	"\x05items\x18\x01 \x03(\v2\x1b.qingshu.space.NotificationR\x05items\"\xe7\x01\n" +
+	"\rSeatOfferLink\x12'\n" +
+	"\x0fnotification_id\x18\x01 \x01(\tR\x0enotificationId\x12'\n" +
+	"\x0fconversation_id\x18\x02 \x01(\tR\x0econversationId\x12)\n" +
+	"\x10membership_epoch\x18\x03 \x01(\x03R\x0fmembershipEpoch\x12\x1f\n" +
+	"\vactivity_id\x18\x04 \x01(\tR\n" +
+	"activityId\x12\x19\n" +
+	"\boffer_id\x18\x05 \x01(\tR\aofferId\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x06 \x01(\x03R\texpiresAt\"q\n" +
 	"\fNoticeAccess\x12\x1f\n" +
 	"\vvisible_ids\x18\x01 \x03(\tR\n" +
-	"visibleIdsB6Z4qingbook/internal/services/calendar/proto;calendarpbb\x06proto3"
+	"visibleIds\x12@\n" +
+	"\voffer_links\x18\x02 \x03(\v2\x1f.qingshu.calendar.SeatOfferLinkR\n" +
+	"offerLinksB6Z4qingbook/internal/services/calendar/proto;calendarpbb\x06proto3"
 
 var (
 	file_services_calendar_proto_notice_proto_rawDescOnce sync.Once
@@ -134,19 +237,21 @@ func file_services_calendar_proto_notice_proto_rawDescGZIP() []byte {
 	return file_services_calendar_proto_notice_proto_rawDescData
 }
 
-var file_services_calendar_proto_notice_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_services_calendar_proto_notice_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_services_calendar_proto_notice_proto_goTypes = []any{
 	(*NoticeRefs)(nil),         // 0: qingshu.calendar.NoticeRefs
-	(*NoticeAccess)(nil),       // 1: qingshu.calendar.NoticeAccess
-	(*proto.Notification)(nil), // 2: qingshu.space.Notification
+	(*SeatOfferLink)(nil),      // 1: qingshu.calendar.SeatOfferLink
+	(*NoticeAccess)(nil),       // 2: qingshu.calendar.NoticeAccess
+	(*proto.Notification)(nil), // 3: qingshu.space.Notification
 }
 var file_services_calendar_proto_notice_proto_depIdxs = []int32{
-	2, // 0: qingshu.calendar.NoticeRefs.items:type_name -> qingshu.space.Notification
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	3, // 0: qingshu.calendar.NoticeRefs.items:type_name -> qingshu.space.Notification
+	1, // 1: qingshu.calendar.NoticeAccess.offer_links:type_name -> qingshu.calendar.SeatOfferLink
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_services_calendar_proto_notice_proto_init() }
@@ -160,7 +265,7 @@ func file_services_calendar_proto_notice_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_services_calendar_proto_notice_proto_rawDesc), len(file_services_calendar_proto_notice_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

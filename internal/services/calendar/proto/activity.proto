@@ -13,6 +13,9 @@ message ActivityWrite {
   Appointment appointment = 4;
   string activity_id = 5;
   int64 expected_version = 6;
+  int32 capacity = 7;
+  int64 signup_deadline = 8;
+  bool enable_feedback = 9;
 }
 
 message ActivityQuery {

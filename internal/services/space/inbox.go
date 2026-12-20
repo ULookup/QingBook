@@ -11,6 +11,8 @@ import (
 	p "qingbook/internal/platform"
 	commonpb "qingbook/internal/rpc/proto"
 	calendarpb "qingbook/internal/services/calendar/proto"
+	conversationpb "qingbook/internal/services/conversation/proto"
+	grouppb "qingbook/internal/services/group/proto"
 	spacepb "qingbook/internal/services/space/proto"
 )
 
@@ -60,6 +62,20 @@ func (s *Service) Project(ctx context.Context, e p.Event) error {
 	}
 	if e.Kind != "notification.requested" && !(e.Kind == "contact.changed" && e.Notice == "friend_request") {
 		return nil
+	}
+	// Only reminders require a second audience check. Do it before opening
+	// the inbox transaction, and let the consumer retry on dependency errors.
+	if e.Notice == "announcement_ack" && e.Change == "announcement_nudge" {
+		pending, err := s.Group.FilterAnnouncementNudges(ctx, &grouppb.AnnouncementNudgeBatch{
+			ConversationId: e.Reference, Version: e.Version, UserIds: e.Users,
+		})
+		if err != nil {
+			return err
+		}
+		e.Users = pending.UserIds
+		if len(e.Users) == 0 {
+			return nil
+		}
 	}
 	return s.DB.Write(ctx, func(tx *gorm.DB) error {
 		if e.Notice == "friend_request" {
@@ -112,6 +128,8 @@ func (s *Service) ListNotifications(ctx context.Context, r *spacepb.Notification
 	}
 	out := new(spacepb.Notifications)
 	var actors, posts, comments []string
+	acks := new(grouppb.AnnouncementRefs)
+	personal := new(conversationpb.ReminderRefs)
 	refs := new(calendarpb.NoticeRefs)
 	for _, row := range rows {
 		if len(out.Notifications) == limit {
@@ -126,6 +144,14 @@ func (s *Service) ListNotifications(ctx context.Context, r *spacepb.Notification
 			actors = append(actors, n.ActorId)
 		}
 		switch n.Kind {
+		case "announcement_ack":
+			n.ConversationId = ref
+			acks.Items = append(acks.Items, &grouppb.AnnouncementRef{ConversationId: ref, Version: row.Version, NotificationId: row.NoticeID})
+		case "later_reminder", "thread_reply":
+			personal.Items = append(personal.Items, &conversationpb.ReminderRef{ItemId: ref, Version: row.Version, NotificationId: row.NoticeID})
+		case "seat_offer":
+			n.OfferId = ref
+			refs.Items = append(refs.Items, n)
 		case "activity_updated", "activity_cancelled", "activity_rescheduled", "reminder":
 			n.ScheduleId = ref
 			refs.Items = append(refs.Items, n)
@@ -164,8 +190,41 @@ func (s *Service) ListNotifications(ctx context.Context, r *spacepb.Notification
 			return nil, err
 		}
 	}
+	offers := map[string]*calendarpb.SeatOfferLink{}
+	for _, link := range calendar.GetOfferLinks() {
+		offers[link.NotificationId] = link
+	}
+	var allowed *grouppb.AnnouncementAccess
+	if len(acks.Items) > 0 {
+		allowed, err = s.Group.CheckAnnouncementNotices(ctx, acks)
+		if err != nil {
+			return nil, err
+		}
+	}
+	links := map[string]*conversationpb.ReminderLink{}
+	if len(personal.Items) > 0 {
+		ok, e := s.Conversation.CheckReminderLinks(ctx, personal)
+		if e != nil {
+			return nil, e
+		}
+		for _, v := range ok.Links {
+			links[v.NotificationId] = v
+		}
+	}
 	for i, n := range out.Notifications {
-		if rel.restricted[n.ActorId] || n.PostId != "" && visible[n.PostId] == nil ||
+		offer := offers[n.NotificationId]
+		if offer != nil {
+			n.ScheduleId, n.ConversationId, n.MembershipEpoch = offer.ActivityId, offer.ConversationId, offer.MembershipEpoch
+			n.OfferId, n.ExpiresAt = offer.OfferId, offer.ExpiresAt
+		}
+		link := links[n.NotificationId]
+		if link != nil {
+			n.ConversationId, n.MembershipEpoch, n.MessageId, n.LaterItemId = link.ConversationId, link.MembershipEpoch, link.MessageId, link.ItemId
+		}
+		if n.Kind == "seat_offer" && offer == nil ||
+			(n.Kind == "thread_reply" || n.Kind == "later_reminder") && link == nil ||
+			n.Kind == "announcement_ack" && !slices.Contains(allowed.GetVisibleIds(), n.NotificationId) ||
+			rel.restricted[n.ActorId] || n.PostId != "" && visible[n.PostId] == nil ||
 			n.CommentId != "" && !slices.Contains(available, n.CommentId) ||
 			n.ScheduleId != "" && !slices.Contains(calendar.GetVisibleIds(), n.NotificationId) {
 			out.Notifications[i] = &spacepb.Notification{NotificationId: n.NotificationId, Kind: n.Kind, Read: n.Read, CreatedAt: n.CreatedAt, Unavailable: true}

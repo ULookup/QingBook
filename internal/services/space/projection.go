@@ -90,11 +90,15 @@ func projectInteraction(ctx context.Context, tx *gorm.DB, id string, favorite, l
 	if err != nil || !e.Post.Active {
 		return err
 	}
-	uid := p.UID(ctx)
+	head, err := lockRank(tx, p.UID(ctx))
+	if err != nil {
+		return err
+	}
+	uid := p.RankingActor(p.UID(ctx), head.Generation)
 	actor := PublicInteraction{UID: uid, PostID: id, PublicSince: e.Post.PublicSince}
 	// Version one has always been public. On an edited post only the
 	// action just taken can be newly attributed to this public period.
-	if e.Version == 1 {
+	if e.Version == 1 && head.Generation == 0 {
 		actor.Liked, actor.Favorited = liked, saved
 	} else {
 		var prev PublicInteraction

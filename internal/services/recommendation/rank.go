@@ -89,7 +89,16 @@ func rank(pool []Feature, preferences []Preference, now int64) []*recommendation
 		}
 		pick = max(pick, 0)
 		post := ranked[pick].post
-		out = append(out, &recommendationpb.Candidate{PostId: post.PostID, Version: post.Version})
+		reason := "recent"
+		switch {
+		case explore && ranked[pick].explore:
+			reason = "explore"
+		case affinity[post.Author] > 0:
+			reason = "author_interaction"
+		case post.LikeCount > 0 || post.CommentCount > 0:
+			reason = "popular"
+		}
+		out = append(out, &recommendationpb.Candidate{PostId: post.PostID, Version: post.Version, ReasonCode: reason})
 		last = post.Author
 		ranked = slices.Delete(ranked, pick, pick+1)
 	}

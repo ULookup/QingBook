@@ -10,6 +10,7 @@ import "rpc/proto/conversation.proto";
 message Create {
   string name = 1;
   string operation_id = 2;
+  bool entry_only = 3;
 }
 
 message Member {
@@ -32,6 +33,7 @@ message GroupInfo {
   bool invited = 9;
   bool applied = 10;
   GroupAI ai = 11;
+  bool entry_only = 12;
 }
 
 message Groups { repeated GroupInfo groups = 1; }
@@ -44,6 +46,11 @@ message MemberChange {
   int64 membership_epoch = 5;
   string operation_id = 6;
   string announcement = 7;
+  bool require_ack = 8;
+  int64 ack_deadline = 9;
+  bool replace_ack = 10;
+  string join_request_id = 11;
+  bool entry_only = 12;
 }
 
 message AuditItem {

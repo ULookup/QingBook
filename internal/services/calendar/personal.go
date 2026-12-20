@@ -144,6 +144,9 @@ func (s *Service) writePersonal(ctx context.Context, tx *gorm.DB, live membershi
 		if x.ConversationId != "" || x.OrganizerId != p.UID(ctx) || x.Status != "active" {
 			return p.Missing
 		}
+		if err = rejectWeekly(tx, x.ScheduleId); err != nil {
+			return err
+		}
 		if r.ExpectedVersion != x.Version {
 			return p.Conflict
 		}
@@ -178,6 +181,9 @@ func (s *Service) DeleteSchedule(ctx context.Context, r *calendarpb.ScheduleDele
 			}
 			if x.ConversationId != "" || x.OrganizerId != p.UID(ctx) || x.Status != "active" {
 				return p.Missing
+			}
+			if err = rejectWeekly(tx, x.ScheduleId); err != nil {
+				return err
 			}
 			if r.ExpectedVersion != x.Version {
 				return p.Conflict

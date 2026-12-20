@@ -205,6 +205,12 @@ type Item struct {
 	MentionedMe      bool                   `protobuf:"varint,17,opt,name=mentioned_me,json=mentionedMe,proto3" json:"mentioned_me,omitempty"`
 	ReplyRetryable   bool                   `protobuf:"varint,18,opt,name=reply_retryable,json=replyRetryable,proto3" json:"reply_retryable,omitempty"`
 	Activity         *ActivityCard          `protobuf:"bytes,19,opt,name=activity,proto3" json:"activity,omitempty"`
+	ThreadRootId     string                 `protobuf:"bytes,20,opt,name=thread_root_id,json=threadRootId,proto3" json:"thread_root_id,omitempty"`
+	Width            int32                  `protobuf:"varint,21,opt,name=width,proto3" json:"width,omitempty"`
+	Height           int32                  `protobuf:"varint,22,opt,name=height,proto3" json:"height,omitempty"`
+	FileName         string                 `protobuf:"bytes,23,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
+	FileSize         int64                  `protobuf:"varint,24,opt,name=file_size,json=fileSize,proto3" json:"file_size,omitempty"`
+	MeetupId         string                 `protobuf:"bytes,32,opt,name=meetup_id,json=meetupId,proto3" json:"meetup_id,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -370,6 +376,48 @@ func (x *Item) GetActivity() *ActivityCard {
 		return x.Activity
 	}
 	return nil
+}
+
+func (x *Item) GetThreadRootId() string {
+	if x != nil {
+		return x.ThreadRootId
+	}
+	return ""
+}
+
+func (x *Item) GetWidth() int32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *Item) GetHeight() int32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
+func (x *Item) GetFileName() string {
+	if x != nil {
+		return x.FileName
+	}
+	return ""
+}
+
+func (x *Item) GetFileSize() int64 {
+	if x != nil {
+		return x.FileSize
+	}
+	return 0
+}
+
+func (x *Item) GetMeetupId() string {
+	if x != nil {
+		return x.MeetupId
+	}
+	return ""
 }
 
 type EventRef struct {
@@ -854,7 +902,7 @@ const file_services_message_proto_timeline_proto_rawDesc = "" +
 	"\x05limit\x18\x06 \x01(\x05R\x05limit\x12\x14\n" +
 	"\x05query\x18\a \x01(\tR\x05query\x12\x1b\n" +
 	"\tfrom_time\x18\b \x01(\x03R\bfromTime\x12\x17\n" +
-	"\ato_time\x18\t \x01(\x03R\x06toTime\"\xdd\x05\n" +
+	"\ato_time\x18\t \x01(\x03R\x06toTime\"\x88\a\n" +
 	"\x04Item\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x01 \x01(\tR\tmessageId\x12\x10\n" +
@@ -879,7 +927,13 @@ const file_services_message_proto_timeline_proto_rawDesc = "" +
 	"\rclient_msg_id\x18\x10 \x01(\tR\vclientMsgId\x12!\n" +
 	"\fmentioned_me\x18\x11 \x01(\bR\vmentionedMe\x12'\n" +
 	"\x0freply_retryable\x18\x12 \x01(\bR\x0ereplyRetryable\x129\n" +
-	"\bactivity\x18\x13 \x01(\v2\x1d.qingshu.message.ActivityCardR\bactivity\x1a<\n" +
+	"\bactivity\x18\x13 \x01(\v2\x1d.qingshu.message.ActivityCardR\bactivity\x12$\n" +
+	"\x0ethread_root_id\x18\x14 \x01(\tR\fthreadRootId\x12\x14\n" +
+	"\x05width\x18\x15 \x01(\x05R\x05width\x12\x16\n" +
+	"\x06height\x18\x16 \x01(\x05R\x06height\x12\x1b\n" +
+	"\tfile_name\x18\x17 \x01(\tR\bfileName\x12\x1b\n" +
+	"\tfile_size\x18\x18 \x01(\x03R\bfileSize\x12\x1b\n" +
+	"\tmeetup_id\x18  \x01(\tR\bmeetupId\x1a<\n" +
 	"\x0eReactionsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\"O\n" +

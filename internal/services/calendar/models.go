@@ -7,6 +7,8 @@ var Models = []any{
 	&Plan{},
 	&Poll{},
 	&PollVoter{},
+	&ActivityPolicy{}, &Ticket{}, &Report{}, &FeedbackResult{}, &Task{},
+	&Weekly{}, &Occurrence{}, &WeeklyPreview{},
 }
 
 type Owner struct {

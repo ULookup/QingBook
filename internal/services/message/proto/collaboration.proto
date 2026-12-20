@@ -1,0 +1,6 @@
+syntax = "proto3";
+package qingshu.message;
+option go_package = "qingbook/internal/services/message/proto;messagepb";
+
+
+message MeetupCard { string conversation_id = 1; string meetup_id = 2; int64 direct_generation = 3; }

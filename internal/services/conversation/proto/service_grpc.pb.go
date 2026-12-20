@@ -21,14 +21,21 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Conversation_DeleteForMe_FullMethodName       = "/qingshu.conversation.Conversation/DeleteForMe"
-	Conversation_ClearBadge_FullMethodName        = "/qingshu.conversation.Conversation/ClearBadge"
-	Conversation_SetConversation_FullMethodName   = "/qingshu.conversation.Conversation/SetConversation"
-	Conversation_SyncOverview_FullMethodName      = "/qingshu.conversation.Conversation/SyncOverview"
-	Conversation_PullChanges_FullMethodName       = "/qingshu.conversation.Conversation/PullChanges"
-	Conversation_GetGroupUnread_FullMethodName    = "/qingshu.conversation.Conversation/GetGroupUnread"
-	Conversation_BatchHidden_FullMethodName       = "/qingshu.conversation.Conversation/BatchHidden"
-	Conversation_BatchViewerHidden_FullMethodName = "/qingshu.conversation.Conversation/BatchViewerHidden"
+	Conversation_DeleteForMe_FullMethodName         = "/qingshu.conversation.Conversation/DeleteForMe"
+	Conversation_ClearBadge_FullMethodName          = "/qingshu.conversation.Conversation/ClearBadge"
+	Conversation_SetConversation_FullMethodName     = "/qingshu.conversation.Conversation/SetConversation"
+	Conversation_SyncOverview_FullMethodName        = "/qingshu.conversation.Conversation/SyncOverview"
+	Conversation_PullChanges_FullMethodName         = "/qingshu.conversation.Conversation/PullChanges"
+	Conversation_GetGroupUnread_FullMethodName      = "/qingshu.conversation.Conversation/GetGroupUnread"
+	Conversation_BatchHidden_FullMethodName         = "/qingshu.conversation.Conversation/BatchHidden"
+	Conversation_BatchViewerHidden_FullMethodName   = "/qingshu.conversation.Conversation/BatchViewerHidden"
+	Conversation_SaveForLater_FullMethodName        = "/qingshu.conversation.Conversation/SaveForLater"
+	Conversation_SetLaterItem_FullMethodName        = "/qingshu.conversation.Conversation/SetLaterItem"
+	Conversation_ListLaterItems_FullMethodName      = "/qingshu.conversation.Conversation/ListLaterItems"
+	Conversation_LocateLaterItem_FullMethodName     = "/qingshu.conversation.Conversation/LocateLaterItem"
+	Conversation_SetThreadPreference_FullMethodName = "/qingshu.conversation.Conversation/SetThreadPreference"
+	Conversation_GetThreadPreference_FullMethodName = "/qingshu.conversation.Conversation/GetThreadPreference"
+	Conversation_CheckReminderLinks_FullMethodName  = "/qingshu.conversation.Conversation/CheckReminderLinks"
 )
 
 // ConversationClient is the client API for Conversation service.
@@ -43,6 +50,13 @@ type ConversationClient interface {
 	GetGroupUnread(ctx context.Context, in *proto.Scope, opts ...grpc.CallOption) (*GroupUnread, error)
 	BatchHidden(ctx context.Context, in *proto1.Targets, opts ...grpc.CallOption) (*Hidden, error)
 	BatchViewerHidden(ctx context.Context, in *ViewerTargets, opts ...grpc.CallOption) (*ViewerMask, error)
+	SaveForLater(ctx context.Context, in *LaterWrite, opts ...grpc.CallOption) (*LaterItem, error)
+	SetLaterItem(ctx context.Context, in *LaterChange, opts ...grpc.CallOption) (*LaterItem, error)
+	ListLaterItems(ctx context.Context, in *LaterQuery, opts ...grpc.CallOption) (*LaterItems, error)
+	LocateLaterItem(ctx context.Context, in *LaterID, opts ...grpc.CallOption) (*LaterItem, error)
+	SetThreadPreference(ctx context.Context, in *ThreadSetting, opts ...grpc.CallOption) (*ThreadPreference, error)
+	GetThreadPreference(ctx context.Context, in *ThreadSetting, opts ...grpc.CallOption) (*ThreadPreference, error)
+	CheckReminderLinks(ctx context.Context, in *ReminderRefs, opts ...grpc.CallOption) (*ReminderLinks, error)
 }
 
 type conversationClient struct {
@@ -133,6 +147,76 @@ func (c *conversationClient) BatchViewerHidden(ctx context.Context, in *ViewerTa
 	return out, nil
 }
 
+func (c *conversationClient) SaveForLater(ctx context.Context, in *LaterWrite, opts ...grpc.CallOption) (*LaterItem, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LaterItem)
+	err := c.cc.Invoke(ctx, Conversation_SaveForLater_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *conversationClient) SetLaterItem(ctx context.Context, in *LaterChange, opts ...grpc.CallOption) (*LaterItem, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LaterItem)
+	err := c.cc.Invoke(ctx, Conversation_SetLaterItem_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *conversationClient) ListLaterItems(ctx context.Context, in *LaterQuery, opts ...grpc.CallOption) (*LaterItems, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LaterItems)
+	err := c.cc.Invoke(ctx, Conversation_ListLaterItems_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *conversationClient) LocateLaterItem(ctx context.Context, in *LaterID, opts ...grpc.CallOption) (*LaterItem, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LaterItem)
+	err := c.cc.Invoke(ctx, Conversation_LocateLaterItem_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *conversationClient) SetThreadPreference(ctx context.Context, in *ThreadSetting, opts ...grpc.CallOption) (*ThreadPreference, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThreadPreference)
+	err := c.cc.Invoke(ctx, Conversation_SetThreadPreference_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *conversationClient) GetThreadPreference(ctx context.Context, in *ThreadSetting, opts ...grpc.CallOption) (*ThreadPreference, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThreadPreference)
+	err := c.cc.Invoke(ctx, Conversation_GetThreadPreference_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *conversationClient) CheckReminderLinks(ctx context.Context, in *ReminderRefs, opts ...grpc.CallOption) (*ReminderLinks, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReminderLinks)
+	err := c.cc.Invoke(ctx, Conversation_CheckReminderLinks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ConversationServer is the server API for Conversation service.
 // All implementations must embed UnimplementedConversationServer
 // for forward compatibility.
@@ -145,6 +229,13 @@ type ConversationServer interface {
 	GetGroupUnread(context.Context, *proto.Scope) (*GroupUnread, error)
 	BatchHidden(context.Context, *proto1.Targets) (*Hidden, error)
 	BatchViewerHidden(context.Context, *ViewerTargets) (*ViewerMask, error)
+	SaveForLater(context.Context, *LaterWrite) (*LaterItem, error)
+	SetLaterItem(context.Context, *LaterChange) (*LaterItem, error)
+	ListLaterItems(context.Context, *LaterQuery) (*LaterItems, error)
+	LocateLaterItem(context.Context, *LaterID) (*LaterItem, error)
+	SetThreadPreference(context.Context, *ThreadSetting) (*ThreadPreference, error)
+	GetThreadPreference(context.Context, *ThreadSetting) (*ThreadPreference, error)
+	CheckReminderLinks(context.Context, *ReminderRefs) (*ReminderLinks, error)
 	mustEmbedUnimplementedConversationServer()
 }
 
@@ -178,6 +269,27 @@ func (UnimplementedConversationServer) BatchHidden(context.Context, *proto1.Targ
 }
 func (UnimplementedConversationServer) BatchViewerHidden(context.Context, *ViewerTargets) (*ViewerMask, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method BatchViewerHidden not implemented")
+}
+func (UnimplementedConversationServer) SaveForLater(context.Context, *LaterWrite) (*LaterItem, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SaveForLater not implemented")
+}
+func (UnimplementedConversationServer) SetLaterItem(context.Context, *LaterChange) (*LaterItem, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetLaterItem not implemented")
+}
+func (UnimplementedConversationServer) ListLaterItems(context.Context, *LaterQuery) (*LaterItems, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListLaterItems not implemented")
+}
+func (UnimplementedConversationServer) LocateLaterItem(context.Context, *LaterID) (*LaterItem, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method LocateLaterItem not implemented")
+}
+func (UnimplementedConversationServer) SetThreadPreference(context.Context, *ThreadSetting) (*ThreadPreference, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetThreadPreference not implemented")
+}
+func (UnimplementedConversationServer) GetThreadPreference(context.Context, *ThreadSetting) (*ThreadPreference, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetThreadPreference not implemented")
+}
+func (UnimplementedConversationServer) CheckReminderLinks(context.Context, *ReminderRefs) (*ReminderLinks, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CheckReminderLinks not implemented")
 }
 func (UnimplementedConversationServer) mustEmbedUnimplementedConversationServer() {}
 func (UnimplementedConversationServer) testEmbeddedByValue()                      {}
@@ -344,6 +456,132 @@ func _Conversation_BatchViewerHidden_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Conversation_SaveForLater_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LaterWrite)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConversationServer).SaveForLater(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Conversation_SaveForLater_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConversationServer).SaveForLater(ctx, req.(*LaterWrite))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Conversation_SetLaterItem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LaterChange)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConversationServer).SetLaterItem(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Conversation_SetLaterItem_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConversationServer).SetLaterItem(ctx, req.(*LaterChange))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Conversation_ListLaterItems_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LaterQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConversationServer).ListLaterItems(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Conversation_ListLaterItems_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConversationServer).ListLaterItems(ctx, req.(*LaterQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Conversation_LocateLaterItem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LaterID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConversationServer).LocateLaterItem(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Conversation_LocateLaterItem_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConversationServer).LocateLaterItem(ctx, req.(*LaterID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Conversation_SetThreadPreference_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThreadSetting)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConversationServer).SetThreadPreference(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Conversation_SetThreadPreference_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConversationServer).SetThreadPreference(ctx, req.(*ThreadSetting))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Conversation_GetThreadPreference_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThreadSetting)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConversationServer).GetThreadPreference(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Conversation_GetThreadPreference_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConversationServer).GetThreadPreference(ctx, req.(*ThreadSetting))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Conversation_CheckReminderLinks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReminderRefs)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConversationServer).CheckReminderLinks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Conversation_CheckReminderLinks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConversationServer).CheckReminderLinks(ctx, req.(*ReminderRefs))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Conversation_ServiceDesc is the grpc.ServiceDesc for Conversation service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -382,6 +620,34 @@ var Conversation_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "BatchViewerHidden",
 			Handler:    _Conversation_BatchViewerHidden_Handler,
+		},
+		{
+			MethodName: "SaveForLater",
+			Handler:    _Conversation_SaveForLater_Handler,
+		},
+		{
+			MethodName: "SetLaterItem",
+			Handler:    _Conversation_SetLaterItem_Handler,
+		},
+		{
+			MethodName: "ListLaterItems",
+			Handler:    _Conversation_ListLaterItems_Handler,
+		},
+		{
+			MethodName: "LocateLaterItem",
+			Handler:    _Conversation_LocateLaterItem_Handler,
+		},
+		{
+			MethodName: "SetThreadPreference",
+			Handler:    _Conversation_SetThreadPreference_Handler,
+		},
+		{
+			MethodName: "GetThreadPreference",
+			Handler:    _Conversation_GetThreadPreference_Handler,
+		},
+		{
+			MethodName: "CheckReminderLinks",
+			Handler:    _Conversation_CheckReminderLinks_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

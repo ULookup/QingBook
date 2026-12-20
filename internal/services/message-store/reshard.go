@@ -21,6 +21,9 @@ type Report struct {
 	Segments      int64
 	Failures      int64
 	Commands      int64
+	Uploads       int64
+	Parts         int64
+	Replies       int64
 }
 
 type copyFailure struct {
@@ -203,6 +206,7 @@ func (j copyJob) countTargets(expected Report) error {
 			{TimelineHead{}, &counts.Conversations}, {Message{}, &counts.Messages},
 			{ConversationEvent{}, &counts.Events}, {Reaction{}, &counts.Reactions},
 			{ArchiveSegment{}, &counts.Segments}, {SendFailure{}, &counts.Failures},
+			{ChatUpload{}, &counts.Uploads}, {ChatPart{}, &counts.Parts}, {ThreadReply{}, &counts.Replies},
 		} {
 			var n int64
 			if err := sh.On(sh.DB.WithContext(j.ctx), t.model).Count(&n).Error; err != nil {

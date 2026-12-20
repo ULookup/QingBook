@@ -4,12 +4,25 @@ package qingshu.message_store;
 
 option go_package = "qingbook/internal/services/message-store/proto;messagestorepb";
 
+import "services/message/proto/media.proto";
+import "rpc/proto/types.proto";
 import "services/message-store/proto/store.proto";
 import "services/message/proto/message.proto";
 import "services/message/proto/timeline.proto";
 import "services/search/proto/index.proto";
 
 service MessageStore {
+  rpc StoreUploadChatImage(qingshu.message.ImageUpload) returns (qingshu.message.UploadStatus);
+  rpc StoreGetChatImage(qingshu.message.ChatImageQuery) returns (qingshu.common.Avatar);
+  rpc StoreBeginChatFile(qingshu.message.FileStart) returns (qingshu.message.UploadStatus);
+  rpc StorePutChatFilePart(qingshu.message.FileChunk) returns (qingshu.message.UploadStatus);
+  rpc StoreGetChatFileStatus(qingshu.message.FileUpload) returns (qingshu.message.UploadStatus);
+  rpc StoreFinishChatFile(qingshu.message.FileUpload) returns (qingshu.message.UploadStatus);
+  rpc StoreCancelChatFile(qingshu.message.FileUpload) returns (qingshu.message.UploadStatus);
+  rpc StoreReadChatFilePart(qingshu.message.FilePartQuery) returns (qingshu.message.FilePart);
+  rpc StoreListGroupFiles(qingshu.message.FileListQuery) returns (qingshu.message.GroupFiles);
+  rpc CheckThreadRoot(qingshu.message.ThreadQuery) returns (qingshu.common.Empty);
+  rpc StoreListThread(qingshu.message.ThreadQuery) returns (qingshu.message.ThreadPage);
   rpc Append(qingshu.message.Send) returns (qingshu.message.Commit);
   rpc LookupCommit(qingshu.message.Lookup) returns (qingshu.message.Commit);
   rpc InspectReceipt(ReceiptLookup) returns (qingshu.message.Commit);

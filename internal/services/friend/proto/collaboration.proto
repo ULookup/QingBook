@@ -1,0 +1,24 @@
+syntax = "proto3";
+package qingshu.friend;
+option go_package = "qingbook/internal/services/friend/proto;friendpb";
+
+
+message LabelWrite {
+  string operation_id = 1;
+  string peer_id = 2;
+  string alias = 3;
+  repeated string group_ids = 4;
+  int64 label_version = 5;
+  int64 relation_version = 6;
+}
+message ContactLabel { string peer_id = 1; string alias = 2; repeated string group_ids = 3; int64 version = 4; }
+message ContactGroup { string group_id = 1; string name = 2; int64 version = 3; }
+message GroupEdit {
+  string operation_id = 1;
+  string action = 2;
+  string group_id = 3;
+  string name = 4;
+  int64 expected_version = 5;
+}
+message LabelQuery { string group_id = 1; string cursor = 2; int32 limit = 3; }
+message Labels { repeated ContactLabel labels = 1; repeated ContactGroup groups = 2; string next = 3; }

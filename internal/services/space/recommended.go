@@ -7,7 +7,7 @@ import (
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
-	"google.golang.org/protobuf/types/known/wrapperspb"
+
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -97,13 +97,17 @@ func (s *Service) RecordRecommendationFeedback(ctx context.Context, r *spacepb.R
 	}
 	// Reserve one operation across all actions. Positive feedback is retried
 	// outside the transaction with the original timestamp on every replay.
-	receipt := new(wrapperspb.Int64Value)
+	receipt := new(recommendationpb.FeedbackReceipt)
 	err = s.DB.Write(ctx, func(tx *gorm.DB) error {
 		return s.DB.Command(ctx, tx, "recommendation_feedback", r.OperationId, r, receipt, func() error {
 			if err := p.TakeQuota(tx, "recommendation_feedback:"+p.UID(ctx), time.Minute, 600); err != nil {
 				return err
 			}
-			receipt.Value = p.Now()
+			head, err := lockRank(tx, p.UID(ctx))
+			if err != nil {
+				return err
+			}
+			receipt.OccurredAt, receipt.Generation = p.Now(), head.Generation
 			if exclusion {
 				return setExclusion(ctx, tx, r.PostId, r.Action == "not_interested")
 			}
@@ -117,7 +121,7 @@ func (s *Service) RecordRecommendationFeedback(ctx context.Context, r *spacepb.R
 		return nil, p.Unavailable
 	}
 	return s.Recommendation.RecordFeedback(ctx, &recommendationpb.Feedback{
-		PostId: r.PostId, Action: r.Action, OccurredAt: receipt.Value,
+		PostId: r.PostId, Action: r.Action, OccurredAt: receipt.OccurredAt, Generation: receipt.Generation,
 	})
 }
 
@@ -141,22 +145,26 @@ func (s *Service) recommended(ctx context.Context, r *spacepb.FeedQuery) (*space
 	if r.Limit < 0 || r.AuthorId != "" {
 		return nil, p.Invalid
 	}
+	head, reduced, err := s.rankingSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
 	limit := p.Limit(r.Limit)
 	if s.Recommendation == nil {
 		if r.Cursor != "" {
 			return nil, p.Unavailable
 		}
-		return s.latestOriginals(ctx, limit)
+		return s.latestOriginals(ctx, limit, head, reduced)
 	}
-	out := &spacepb.Posts{Mode: "recommended"}
-	query := &recommendationpb.CandidateQuery{Cursor: r.Cursor, Limit: int32(limit), Scene: "space"}
+	out := &spacepb.Posts{Mode: "recommended", PolicyVersion: head.Version}
+	query := &recommendationpb.CandidateQuery{Cursor: r.Cursor, Limit: int32(limit), Scene: "space", Generation: head.Generation, PolicyVersion: head.Version, ReducedAuthors: reduced}
 	for pass := 0; pass < 8; pass++ {
 		lookup, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
 		page, err := s.Recommendation.GetCandidates(lookup, query)
 		cancel()
 		if err != nil {
 			if query.Cursor == "" && p.RPCUnavailable(ctx, err) {
-				return s.latestOriginals(ctx, limit)
+				return s.latestOriginals(ctx, limit, head, reduced)
 			}
 			return nil, err
 		}
@@ -169,7 +177,7 @@ func (s *Service) recommended(ctx context.Context, r *spacepb.FeedQuery) (*space
 			)
 		}
 		if query.Cursor == "" && page.ColdStart {
-			return s.latestOriginals(ctx, limit)
+			return s.latestOriginals(ctx, limit, head, reduced)
 		}
 		ids := make([]string, 0, len(page.Candidates))
 		for _, candidate := range page.Candidates {
@@ -185,6 +193,7 @@ func (s *Service) recommended(ctx context.Context, r *spacepb.FeedQuery) (*space
 				p.Count("recommendation_candidate_filtered")
 				continue
 			}
+			x.ReasonCode = candidate.ReasonCode
 			out.Posts = append(out.Posts, x.Post)
 			if len(out.Posts) == limit {
 				out.Next = candidate.Cursor
@@ -204,9 +213,11 @@ func (s *Service) recommended(ctx context.Context, r *spacepb.FeedQuery) (*space
 
 // A first-page outage or uninitialized projection may show a single, clearly
 // marked chronological page. Never mix a fallback with an existing ranking.
-func (s *Service) latestOriginals(ctx context.Context, limit int) (*spacepb.Posts, error) {
+func (s *Service) latestOriginals(ctx context.Context, limit int, head RankHead, reduced []string) (*spacepb.Posts, error) {
 	p.Count("recommendation_fallback")
-	out := &spacepb.Posts{Mode: "latest"}
+	out := &spacepb.Posts{Mode: "latest", PolicyVersion: head.Version}
+	seen := map[string]bool{}
+	var tail []*spacepb.Post
 	var ids []string
 	err := s.DB.WithContext(ctx).Model(&Post{}).
 		Where(p.Fields{"visibility": "public", "deleted": false, "parent_id": ""}).
@@ -222,6 +233,15 @@ func (s *Service) latestOriginals(ctx context.Context, limit int) (*spacepb.Post
 		}
 		for _, id := range batch {
 			if x := all[id]; recommendable(x, p.UID(ctx)) {
+				x.ReasonCode = "latest"
+				if slices.Contains(reduced, x.AuthorId) {
+					if seen[x.AuthorId] {
+						continue
+					}
+					seen[x.AuthorId] = true
+					tail = append(tail, x.Post)
+					continue
+				}
 				out.Posts = append(out.Posts, x.Post)
 				if len(out.Posts) == limit {
 					return out, nil
@@ -229,5 +249,6 @@ func (s *Service) latestOriginals(ctx context.Context, limit int) (*spacepb.Post
 			}
 		}
 	}
+	out.Posts = append(out.Posts, tail[:min(len(tail), limit-len(out.Posts))]...)
 	return out, nil
 }

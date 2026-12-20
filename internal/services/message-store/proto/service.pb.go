@@ -9,6 +9,7 @@ package messagestorepb
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	proto2 "qingbook/internal/rpc/proto"
 	proto "qingbook/internal/services/message/proto"
 	proto1 "qingbook/internal/services/search/proto"
 	reflect "reflect"
@@ -26,8 +27,19 @@ var File_services_message_store_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_message_store_proto_service_proto_rawDesc = "" +
 	"\n" +
-	"*services/message-store/proto/service.proto\x12\x15qingshu.message_store\x1a(services/message-store/proto/store.proto\x1a$services/message/proto/message.proto\x1a%services/message/proto/timeline.proto\x1a!services/search/proto/index.proto2\xbe\x06\n" +
-	"\fMessageStore\x128\n" +
+	"*services/message-store/proto/service.proto\x12\x15qingshu.message_store\x1a\"services/message/proto/media.proto\x1a\x15rpc/proto/types.proto\x1a(services/message-store/proto/store.proto\x1a$services/message/proto/message.proto\x1a%services/message/proto/timeline.proto\x1a!services/search/proto/index.proto2\xbf\r\n" +
+	"\fMessageStore\x12S\n" +
+	"\x14StoreUploadChatImage\x12\x1c.qingshu.message.ImageUpload\x1a\x1d.qingshu.message.UploadStatus\x12L\n" +
+	"\x11StoreGetChatImage\x12\x1f.qingshu.message.ChatImageQuery\x1a\x16.qingshu.common.Avatar\x12O\n" +
+	"\x12StoreBeginChatFile\x12\x1a.qingshu.message.FileStart\x1a\x1d.qingshu.message.UploadStatus\x12Q\n" +
+	"\x14StorePutChatFilePart\x12\x1a.qingshu.message.FileChunk\x1a\x1d.qingshu.message.UploadStatus\x12T\n" +
+	"\x16StoreGetChatFileStatus\x12\x1b.qingshu.message.FileUpload\x1a\x1d.qingshu.message.UploadStatus\x12Q\n" +
+	"\x13StoreFinishChatFile\x12\x1b.qingshu.message.FileUpload\x1a\x1d.qingshu.message.UploadStatus\x12Q\n" +
+	"\x13StoreCancelChatFile\x12\x1b.qingshu.message.FileUpload\x1a\x1d.qingshu.message.UploadStatus\x12R\n" +
+	"\x15StoreReadChatFilePart\x12\x1e.qingshu.message.FilePartQuery\x1a\x19.qingshu.message.FilePart\x12R\n" +
+	"\x13StoreListGroupFiles\x12\x1e.qingshu.message.FileListQuery\x1a\x1b.qingshu.message.GroupFiles\x12F\n" +
+	"\x0fCheckThreadRoot\x12\x1c.qingshu.message.ThreadQuery\x1a\x15.qingshu.common.Empty\x12L\n" +
+	"\x0fStoreListThread\x12\x1c.qingshu.message.ThreadQuery\x1a\x1b.qingshu.message.ThreadPage\x128\n" +
 	"\x06Append\x12\x15.qingshu.message.Send\x1a\x17.qingshu.message.Commit\x12@\n" +
 	"\fLookupCommit\x12\x17.qingshu.message.Lookup\x1a\x17.qingshu.message.Commit\x12O\n" +
 	"\x0eInspectReceipt\x12$.qingshu.message_store.ReceiptLookup\x1a\x17.qingshu.message.Commit\x12=\n" +
@@ -41,48 +53,84 @@ const file_services_message_store_proto_service_proto_rawDesc = "" +
 	"\x10ReadMessageIndex\x12\x19.qingshu.search.IndexRead\x1a\x1a.qingshu.search.IndexBatchB?Z=qingbook/internal/services/message-store/proto;messagestorepbb\x06proto3"
 
 var file_services_message_store_proto_service_proto_goTypes = []any{
-	(*proto.Send)(nil),           // 0: qingshu.message.Send
-	(*proto.Lookup)(nil),         // 1: qingshu.message.Lookup
-	(*ReceiptLookup)(nil),        // 2: qingshu.message_store.ReceiptLookup
-	(*Conversations)(nil),        // 3: qingshu.message_store.Conversations
-	(*RangeRequest)(nil),         // 4: qingshu.message_store.RangeRequest
-	(*proto.Targets)(nil),        // 5: qingshu.message.Targets
-	(*MutationRequest)(nil),      // 6: qingshu.message_store.MutationRequest
-	(*SummaryQueries)(nil),       // 7: qingshu.message_store.SummaryQueries
-	(*proto1.IndexRead)(nil),     // 8: qingshu.search.IndexRead
-	(*proto.Commit)(nil),         // 9: qingshu.message.Commit
-	(*Heads)(nil),                // 10: qingshu.message_store.Heads
-	(*proto.Timeline)(nil),       // 11: qingshu.message.Timeline
-	(*proto.Visible)(nil),        // 12: qingshu.message.Visible
-	(*proto.MutationResult)(nil), // 13: qingshu.message.MutationResult
-	(*Summaries)(nil),            // 14: qingshu.message_store.Summaries
-	(*proto1.IndexBatch)(nil),    // 15: qingshu.search.IndexBatch
+	(*proto.ImageUpload)(nil),    // 0: qingshu.message.ImageUpload
+	(*proto.ChatImageQuery)(nil), // 1: qingshu.message.ChatImageQuery
+	(*proto.FileStart)(nil),      // 2: qingshu.message.FileStart
+	(*proto.FileChunk)(nil),      // 3: qingshu.message.FileChunk
+	(*proto.FileUpload)(nil),     // 4: qingshu.message.FileUpload
+	(*proto.FilePartQuery)(nil),  // 5: qingshu.message.FilePartQuery
+	(*proto.FileListQuery)(nil),  // 6: qingshu.message.FileListQuery
+	(*proto.ThreadQuery)(nil),    // 7: qingshu.message.ThreadQuery
+	(*proto.Send)(nil),           // 8: qingshu.message.Send
+	(*proto.Lookup)(nil),         // 9: qingshu.message.Lookup
+	(*ReceiptLookup)(nil),        // 10: qingshu.message_store.ReceiptLookup
+	(*Conversations)(nil),        // 11: qingshu.message_store.Conversations
+	(*RangeRequest)(nil),         // 12: qingshu.message_store.RangeRequest
+	(*proto.Targets)(nil),        // 13: qingshu.message.Targets
+	(*MutationRequest)(nil),      // 14: qingshu.message_store.MutationRequest
+	(*SummaryQueries)(nil),       // 15: qingshu.message_store.SummaryQueries
+	(*proto1.IndexRead)(nil),     // 16: qingshu.search.IndexRead
+	(*proto.UploadStatus)(nil),   // 17: qingshu.message.UploadStatus
+	(*proto2.Avatar)(nil),        // 18: qingshu.common.Avatar
+	(*proto.FilePart)(nil),       // 19: qingshu.message.FilePart
+	(*proto.GroupFiles)(nil),     // 20: qingshu.message.GroupFiles
+	(*proto2.Empty)(nil),         // 21: qingshu.common.Empty
+	(*proto.ThreadPage)(nil),     // 22: qingshu.message.ThreadPage
+	(*proto.Commit)(nil),         // 23: qingshu.message.Commit
+	(*Heads)(nil),                // 24: qingshu.message_store.Heads
+	(*proto.Timeline)(nil),       // 25: qingshu.message.Timeline
+	(*proto.Visible)(nil),        // 26: qingshu.message.Visible
+	(*proto.MutationResult)(nil), // 27: qingshu.message.MutationResult
+	(*Summaries)(nil),            // 28: qingshu.message_store.Summaries
+	(*proto1.IndexBatch)(nil),    // 29: qingshu.search.IndexBatch
 }
 var file_services_message_store_proto_service_proto_depIdxs = []int32{
-	0,  // 0: qingshu.message_store.MessageStore.Append:input_type -> qingshu.message.Send
-	1,  // 1: qingshu.message_store.MessageStore.LookupCommit:input_type -> qingshu.message.Lookup
-	2,  // 2: qingshu.message_store.MessageStore.InspectReceipt:input_type -> qingshu.message_store.ReceiptLookup
-	0,  // 3: qingshu.message_store.MessageStore.InspectSend:input_type -> qingshu.message.Send
-	3,  // 4: qingshu.message_store.MessageStore.GetHeads:input_type -> qingshu.message_store.Conversations
-	4,  // 5: qingshu.message_store.MessageStore.ReadRange:input_type -> qingshu.message_store.RangeRequest
-	5,  // 6: qingshu.message_store.MessageStore.ReadTargets:input_type -> qingshu.message.Targets
-	5,  // 7: qingshu.message_store.MessageStore.ReadMetadata:input_type -> qingshu.message.Targets
-	6,  // 8: qingshu.message_store.MessageStore.ApplyMutation:input_type -> qingshu.message_store.MutationRequest
-	7,  // 9: qingshu.message_store.MessageStore.BatchSummarize:input_type -> qingshu.message_store.SummaryQueries
-	8,  // 10: qingshu.message_store.MessageStore.ReadMessageIndex:input_type -> qingshu.search.IndexRead
-	9,  // 11: qingshu.message_store.MessageStore.Append:output_type -> qingshu.message.Commit
-	9,  // 12: qingshu.message_store.MessageStore.LookupCommit:output_type -> qingshu.message.Commit
-	9,  // 13: qingshu.message_store.MessageStore.InspectReceipt:output_type -> qingshu.message.Commit
-	9,  // 14: qingshu.message_store.MessageStore.InspectSend:output_type -> qingshu.message.Commit
-	10, // 15: qingshu.message_store.MessageStore.GetHeads:output_type -> qingshu.message_store.Heads
-	11, // 16: qingshu.message_store.MessageStore.ReadRange:output_type -> qingshu.message.Timeline
-	12, // 17: qingshu.message_store.MessageStore.ReadTargets:output_type -> qingshu.message.Visible
-	12, // 18: qingshu.message_store.MessageStore.ReadMetadata:output_type -> qingshu.message.Visible
-	13, // 19: qingshu.message_store.MessageStore.ApplyMutation:output_type -> qingshu.message.MutationResult
-	14, // 20: qingshu.message_store.MessageStore.BatchSummarize:output_type -> qingshu.message_store.Summaries
-	15, // 21: qingshu.message_store.MessageStore.ReadMessageIndex:output_type -> qingshu.search.IndexBatch
-	11, // [11:22] is the sub-list for method output_type
-	0,  // [0:11] is the sub-list for method input_type
+	0,  // 0: qingshu.message_store.MessageStore.StoreUploadChatImage:input_type -> qingshu.message.ImageUpload
+	1,  // 1: qingshu.message_store.MessageStore.StoreGetChatImage:input_type -> qingshu.message.ChatImageQuery
+	2,  // 2: qingshu.message_store.MessageStore.StoreBeginChatFile:input_type -> qingshu.message.FileStart
+	3,  // 3: qingshu.message_store.MessageStore.StorePutChatFilePart:input_type -> qingshu.message.FileChunk
+	4,  // 4: qingshu.message_store.MessageStore.StoreGetChatFileStatus:input_type -> qingshu.message.FileUpload
+	4,  // 5: qingshu.message_store.MessageStore.StoreFinishChatFile:input_type -> qingshu.message.FileUpload
+	4,  // 6: qingshu.message_store.MessageStore.StoreCancelChatFile:input_type -> qingshu.message.FileUpload
+	5,  // 7: qingshu.message_store.MessageStore.StoreReadChatFilePart:input_type -> qingshu.message.FilePartQuery
+	6,  // 8: qingshu.message_store.MessageStore.StoreListGroupFiles:input_type -> qingshu.message.FileListQuery
+	7,  // 9: qingshu.message_store.MessageStore.CheckThreadRoot:input_type -> qingshu.message.ThreadQuery
+	7,  // 10: qingshu.message_store.MessageStore.StoreListThread:input_type -> qingshu.message.ThreadQuery
+	8,  // 11: qingshu.message_store.MessageStore.Append:input_type -> qingshu.message.Send
+	9,  // 12: qingshu.message_store.MessageStore.LookupCommit:input_type -> qingshu.message.Lookup
+	10, // 13: qingshu.message_store.MessageStore.InspectReceipt:input_type -> qingshu.message_store.ReceiptLookup
+	8,  // 14: qingshu.message_store.MessageStore.InspectSend:input_type -> qingshu.message.Send
+	11, // 15: qingshu.message_store.MessageStore.GetHeads:input_type -> qingshu.message_store.Conversations
+	12, // 16: qingshu.message_store.MessageStore.ReadRange:input_type -> qingshu.message_store.RangeRequest
+	13, // 17: qingshu.message_store.MessageStore.ReadTargets:input_type -> qingshu.message.Targets
+	13, // 18: qingshu.message_store.MessageStore.ReadMetadata:input_type -> qingshu.message.Targets
+	14, // 19: qingshu.message_store.MessageStore.ApplyMutation:input_type -> qingshu.message_store.MutationRequest
+	15, // 20: qingshu.message_store.MessageStore.BatchSummarize:input_type -> qingshu.message_store.SummaryQueries
+	16, // 21: qingshu.message_store.MessageStore.ReadMessageIndex:input_type -> qingshu.search.IndexRead
+	17, // 22: qingshu.message_store.MessageStore.StoreUploadChatImage:output_type -> qingshu.message.UploadStatus
+	18, // 23: qingshu.message_store.MessageStore.StoreGetChatImage:output_type -> qingshu.common.Avatar
+	17, // 24: qingshu.message_store.MessageStore.StoreBeginChatFile:output_type -> qingshu.message.UploadStatus
+	17, // 25: qingshu.message_store.MessageStore.StorePutChatFilePart:output_type -> qingshu.message.UploadStatus
+	17, // 26: qingshu.message_store.MessageStore.StoreGetChatFileStatus:output_type -> qingshu.message.UploadStatus
+	17, // 27: qingshu.message_store.MessageStore.StoreFinishChatFile:output_type -> qingshu.message.UploadStatus
+	17, // 28: qingshu.message_store.MessageStore.StoreCancelChatFile:output_type -> qingshu.message.UploadStatus
+	19, // 29: qingshu.message_store.MessageStore.StoreReadChatFilePart:output_type -> qingshu.message.FilePart
+	20, // 30: qingshu.message_store.MessageStore.StoreListGroupFiles:output_type -> qingshu.message.GroupFiles
+	21, // 31: qingshu.message_store.MessageStore.CheckThreadRoot:output_type -> qingshu.common.Empty
+	22, // 32: qingshu.message_store.MessageStore.StoreListThread:output_type -> qingshu.message.ThreadPage
+	23, // 33: qingshu.message_store.MessageStore.Append:output_type -> qingshu.message.Commit
+	23, // 34: qingshu.message_store.MessageStore.LookupCommit:output_type -> qingshu.message.Commit
+	23, // 35: qingshu.message_store.MessageStore.InspectReceipt:output_type -> qingshu.message.Commit
+	23, // 36: qingshu.message_store.MessageStore.InspectSend:output_type -> qingshu.message.Commit
+	24, // 37: qingshu.message_store.MessageStore.GetHeads:output_type -> qingshu.message_store.Heads
+	25, // 38: qingshu.message_store.MessageStore.ReadRange:output_type -> qingshu.message.Timeline
+	26, // 39: qingshu.message_store.MessageStore.ReadTargets:output_type -> qingshu.message.Visible
+	26, // 40: qingshu.message_store.MessageStore.ReadMetadata:output_type -> qingshu.message.Visible
+	27, // 41: qingshu.message_store.MessageStore.ApplyMutation:output_type -> qingshu.message.MutationResult
+	28, // 42: qingshu.message_store.MessageStore.BatchSummarize:output_type -> qingshu.message_store.Summaries
+	29, // 43: qingshu.message_store.MessageStore.ReadMessageIndex:output_type -> qingshu.search.IndexBatch
+	22, // [22:44] is the sub-list for method output_type
+	0,  // [0:22] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

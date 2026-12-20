@@ -59,6 +59,21 @@ message Schedule {
   int64 membership_epoch = 14;
   repeated string conflict_ids = 15;
   string publish_error = 16;
+  int32 capacity = 17;
+  int64 signup_deadline = 18;
+  int64 round = 19;
+  int32 joined_count = 20;
+  int32 reserved_count = 21;
+  int32 waiting_count = 22;
+  string my_queue = 23;
+  int64 queue_version = 24;
+  int32 ahead = 25;
+  string offer_id = 26;
+  int64 expires_at = 27;
+  bool enable_feedback = 28;
+  string series_id = 29;
+  int32 ordinal = 30;
+  bool single_override = 31;
 }
 
 message Schedules { repeated Schedule schedules = 1; string next = 2; }

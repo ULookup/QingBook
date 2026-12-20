@@ -25,6 +25,7 @@ message Grant {
   int64 member_version = 7;
   bool pending = 8;
   string role = 9;
+  int64 direct_generation = 10;
 }
 
 message Grants { repeated Grant grants = 1; }

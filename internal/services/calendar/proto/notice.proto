@@ -8,4 +8,16 @@ import "services/space/proto/notification.proto";
 
 message NoticeRefs { repeated qingshu.space.Notification items = 1; }
 
-message NoticeAccess { repeated string visible_ids = 1; }
+message SeatOfferLink {
+  string notification_id = 1;
+  string conversation_id = 2;
+  int64 membership_epoch = 3;
+  string activity_id = 4;
+  string offer_id = 5;
+  int64 expires_at = 6;
+}
+
+message NoticeAccess {
+  repeated string visible_ids = 1;
+  repeated SeatOfferLink offer_links = 2;
+}

@@ -4,12 +4,26 @@ package qingshu.message;
 
 option go_package = "qingbook/internal/services/message/proto;messagepb";
 
+import "services/message/proto/media.proto";
+import "rpc/proto/types.proto";
 import "rpc/proto/access.proto";
 import "services/message/proto/context.proto";
 import "services/message/proto/message.proto";
 import "services/message/proto/timeline.proto";
 
+import "services/message/proto/collaboration.proto";
+
 service Message {
+  rpc UploadChatImage(ImageUpload) returns (UploadStatus) { option (qingshu.common.access) = SESSION; }
+  rpc GetChatImage(ChatImageQuery) returns (qingshu.common.Avatar) { option (qingshu.common.access) = SESSION; }
+  rpc BeginChatFile(FileStart) returns (UploadStatus) { option (qingshu.common.access) = SESSION; }
+  rpc PutChatFilePart(FileChunk) returns (UploadStatus) { option (qingshu.common.access) = SESSION; }
+  rpc GetChatFileStatus(FileUpload) returns (UploadStatus) { option (qingshu.common.access) = SESSION; }
+  rpc FinishChatFile(FileUpload) returns (UploadStatus) { option (qingshu.common.access) = SESSION; }
+  rpc CancelChatFile(FileUpload) returns (UploadStatus) { option (qingshu.common.access) = SESSION; }
+  rpc ReadChatFilePart(FilePartQuery) returns (FilePart) { option (qingshu.common.access) = SESSION; }
+  rpc ListGroupFiles(FileListQuery) returns (GroupFiles) { option (qingshu.common.access) = SESSION; }
+  rpc ListThread(ThreadQuery) returns (ThreadPage) { option (qingshu.common.access) = SESSION; }
   rpc SendMessage(Send) returns (Commit) { option (qingshu.common.access) = SESSION; }
   // ACKs a Kafka command. ACCEPTED has no server sequence or message ID.
   rpc EnqueueMessage(Send) returns (Commit) { option (qingshu.common.access) = SESSION; }
@@ -24,4 +38,5 @@ service Message {
   rpc PublishActivityCard(PublishCard) returns (Commit);
   rpc CheckVisible(Targets) returns (Visible);
   rpc BatchCheckVisible(ViewerBatch) returns (ViewDecisions);
+  rpc PublishMeetupCard(MeetupCard) returns (Commit);
 }

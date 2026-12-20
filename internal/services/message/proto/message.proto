@@ -24,6 +24,9 @@ message Send {
   string reply_to = 6;
   repeated string mention_ids = 7;
   ActivityCard activity = 8; // Internal only. SendMessage rejects this field.
+  string upload_id = 9;
+  string thread_root_id = 10;
+  string meetup_id = 32; // Internal only.
 }
 
 message Lookup {

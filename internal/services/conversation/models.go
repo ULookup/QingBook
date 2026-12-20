@@ -7,6 +7,7 @@ var Models = []any{
 	&Setting{},
 	&ProcessedEvent{},
 	&ConversationIndex{},
+	&Later{}, &Subscription{}, &ThreadAlert{},
 }
 
 type UserHead struct {

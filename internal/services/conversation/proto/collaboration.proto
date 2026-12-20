@@ -1,0 +1,40 @@
+syntax = "proto3";
+package qingshu.conversation;
+option go_package = "qingbook/internal/services/conversation/proto;conversationpb";
+
+
+message LaterWrite {
+  string operation_id = 1;
+  string conversation_id = 2;
+  int64 membership_epoch = 3;
+  string message_id = 4;
+  int64 remind_at = 5;
+}
+message LaterChange { string operation_id = 1; string item_id = 2; string action = 3; int64 remind_at = 4; int64 expected_version = 5; }
+message LaterID { string item_id = 1; }
+message LaterQuery { string state = 1; string cursor = 2; int32 limit = 3; }
+message LaterItem {
+  string item_id = 1;
+  string conversation_id = 2;
+  int64 membership_epoch = 3;
+  string message_id = 4;
+  int64 seq = 5;
+  string state = 6;
+  int64 remind_at = 7;
+  int64 version = 8;
+  int64 saved_at = 9;
+}
+message LaterItems { repeated LaterItem items = 1; string next = 2; }
+message ThreadSetting {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string root_mid = 3;
+  string mode = 4;
+  string operation_id = 5;
+  int64 expected_version = 6;
+}
+message ThreadPreference { string mode = 1; int64 version = 2; }
+message ReminderRef { string notification_id = 1; string item_id = 2; int64 version = 3; }
+message ReminderRefs { repeated ReminderRef items = 1; }
+message ReminderLink { string notification_id = 1; string conversation_id = 2; int64 membership_epoch = 3; string message_id = 4; string item_id = 5; }
+message ReminderLinks { repeated ReminderLink links = 1; }

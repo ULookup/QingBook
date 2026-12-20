@@ -100,9 +100,12 @@ func (s *Service) BatchRelations(ctx context.Context, r *commonpb.IDs) (*friendp
 	if len(r.UserIds) == 0 || len(r.UserIds) > 2000 {
 		return nil, p.Invalid
 	}
-	out := new(friendpb.Relations)
+	out := &friendpb.Relations{BlockGenerations: map[string]int64{}}
 	err := s.each(ctx, r.UserIds, func(x *pair) {
 		id := x.other(p.UID(ctx))
+		if x.BlockGeneration > 0 {
+			out.BlockGenerations[id] = x.BlockGeneration
+		}
 		if x.Friends {
 			out.Friends = append(out.Friends, id)
 		}

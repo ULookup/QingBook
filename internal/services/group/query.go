@@ -42,6 +42,11 @@ func groupInfo(tx *gorm.DB, cid, uid string) (*grouppb.GroupInfo, error) {
 		out.Invited, out.Applied = req == "invite", req == "apply"
 		return out, err
 	}
+	rule, err := policy(tx, cid)
+	if err != nil {
+		return nil, err
+	}
+	out.EntryOnly = rule.EntryOnly
 	out.Announcement = group.Announcement
 	if out.Ai, err = readAI(tx, cid, me); err != nil {
 		return nil, err

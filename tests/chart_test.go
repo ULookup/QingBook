@@ -145,7 +145,8 @@ func TestChartAssistantBoundaries(t *testing.T) {
 	slices.Sort(methods)
 	check(t, methods, []string{
 		"Auth/CheckDraftOrigin", "Auth/CheckSession", "Calendar/CheckActivityEdit", "Calendar/CheckAvailability",
-		"Calendar/CreateConfirmedSchedule", "Calendar/GetActivity", "Calendar/GetPlan", "Calendar/GetSchedule", "Calendar/StageEvent",
+		"Calendar/CreateConfirmedSchedule", "Calendar/GetActivity", "Calendar/GetPlan", "Calendar/GetSchedule",
+		"Calendar/ListActivityTasks", "Calendar/StageActivityTasks", "Calendar/StageEvent",
 		"ConfigCenter/ReadModelConfig", "Friend/CheckDirectAccess", "Friend/CheckGreeting", "Friend/SendGreeting",
 		"Group/CheckGroupAccess", "Group/GetGroupAI", "Message/CheckVisible", "Message/GetGroupContext",
 		"Message/GetGroupSources", "Space/GetPost", "Space/GetSpaceAISources",

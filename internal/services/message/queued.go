@@ -50,7 +50,7 @@ func (s *Service) CheckQueued(batch []QueuedCheck, timeout time.Duration) error 
 	var individual, valid []int
 	for i := range batch {
 		item := &batch[i]
-		if item.Err = validateSend(item.Request); item.Err != nil {
+		if item.Err = validateSend(item.Request, true); item.Err != nil {
 			continue
 		}
 		valid = append(valid, i)

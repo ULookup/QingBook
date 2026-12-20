@@ -5,11 +5,15 @@ package qingshu.calendar;
 option go_package = "qingbook/internal/services/calendar/proto;calendarpb";
 
 import "services/calendar/proto/activity.proto";
+import "services/calendar/proto/collaboration.proto";
+import "services/calendar/proto/weekly.proto";
 import "services/calendar/proto/notice.proto";
 import "services/calendar/proto/planning.proto";
 import "services/calendar/proto/schedule.proto";
 import "rpc/proto/access.proto";
 import "rpc/proto/types.proto";
+
+import "services/calendar/proto/meetup.proto";
 
 service Calendar {
   rpc CreateSchedule(ScheduleWrite) returns (ScheduleResult) { option (qingshu.common.access) = SESSION; }
@@ -37,9 +41,36 @@ service Calendar {
   rpc ReinvitePollMember(PollReinvite) returns (TimePoll) { option (qingshu.common.access) = SESSION; }
   rpc CloseTimePoll(PollQuery) returns (TimePoll) { option (qingshu.common.access) = SESSION; }
   rpc PlanPollActivity(PollActivity) returns (PlanPreview) { option (qingshu.common.access) = SESSION; }
+  rpc ListGroupActivities(ActivityList) returns (Schedules) { option (qingshu.common.access) = SESSION; }
+  rpc ListManagedHistory(ActivityList) returns (Schedules) { option (qingshu.common.access) = SESSION; }
+  rpc GetActivityTemplate(ActivityQuery) returns (ActivityTemplate) { option (qingshu.common.access) = SESSION; }
+  rpc CopyActivity(CopyRequest) returns (Schedule) { option (qingshu.common.access) = SESSION; }
+  rpc SetWaitlist(WaitlistRequest) returns (Schedule) { option (qingshu.common.access) = SESSION; }
+  rpc DecideSeatOffer(OfferDecision) returns (ScheduleResult) { option (qingshu.common.access) = SESSION; }
+  rpc SetActivityCheckin(SelfReport) returns (ParticipationSummary) { option (qingshu.common.access) = SESSION; }
+  rpc SetActivityFeedback(SelfReport) returns (ParticipationSummary) { option (qingshu.common.access) = SESSION; }
+  rpc GetActivityParticipationSummary(ActivityQuery) returns (ParticipationSummary) { option (qingshu.common.access) = SESSION; }
+  rpc ListActivityTasks(ActivityQuery) returns (ActivityTasks) { option (qingshu.common.access) = SESSION; }
+  rpc PublishActivityTasks(TaskPublish) returns (ActivityTasks) { option (qingshu.common.access) = SESSION; }
+  rpc EditActivityTask(TaskUpdate) returns (ActivityTasks) { option (qingshu.common.access) = SESSION; }
+  rpc ChangeTaskState(TaskUpdate) returns (ActivityTasks) { option (qingshu.common.access) = SESSION; }
+  rpc PreviewWeeklySeries(WeeklyDraft) returns (WeeklySeries) { option (qingshu.common.access) = SESSION; }
+  rpc CommitWeeklySeries(WeeklyDecision) returns (WeeklySeries) { option (qingshu.common.access) = SESSION; }
+  rpc GetWeeklySeries(WeeklyQuery) returns (WeeklySeries) { option (qingshu.common.access) = SESSION; }
+  rpc StageActivityTasks(TaskSuggestions) returns (PlanPreview);
   rpc StageEvent(EventDraft) returns (PlanPreview);
   rpc CheckActivityEdit(ActivityQuery) returns (Schedule);
   rpc CheckAvailability(CalendarQuery) returns (Availability);
   rpc CheckNotices(NoticeRefs) returns (NoticeAccess);
   rpc CreateConfirmedSchedule(ScheduleWrite) returns (ScheduleResult);
+  rpc CreateMeetup(MeetupCreate) returns (Meetup) { option (qingshu.common.access) = SESSION; }
+  rpc GetMeetup(MeetupID) returns (Meetup) { option (qingshu.common.access) = SESSION; }
+  rpc ChooseMeetup(MeetupChoice) returns (Meetup) { option (qingshu.common.access) = SESSION; }
+  rpc CancelMeetup(MeetupChoice) returns (Meetup) { option (qingshu.common.access) = SESSION; }
+  rpc SaveMeetup(MeetupSave) returns (ScheduleResult) { option (qingshu.common.access) = SESSION; }
+  rpc AddAlbumPhoto(AlbumTarget) returns (AlbumPhoto) { option (qingshu.common.access) = SESSION; }
+  rpc RemoveAlbumPhoto(AlbumTarget) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc ListAlbumPhotos(AlbumQuery) returns (AlbumPhotos) { option (qingshu.common.access) = SESSION; }
+  rpc GetAlbumImage(AlbumTarget) returns (qingshu.common.Avatar) { option (qingshu.common.access) = SESSION; }
+  rpc GetAlbumSource(AlbumTarget) returns (AlbumPhoto);
 }
