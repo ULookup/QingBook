@@ -32,9 +32,9 @@ internal/services/space/
 | [Space](../internal/services/space/proto/service.proto) | [post](../internal/services/space/proto/post.proto)、[comment](../internal/services/space/proto/comment.proto)、[notification](../internal/services/space/proto/notification.proto)、[report](../internal/services/space/proto/report.proto) | 帖子、评论、站内通知和举报 |
 | [Calendar](../internal/services/calendar/proto/service.proto) | [schedule](../internal/services/calendar/proto/schedule.proto)、[activity](../internal/services/calendar/proto/activity.proto)、[notice](../internal/services/calendar/proto/notice.proto) | 个人日程、群活动和通知可见性 |
 | [Assistant](../internal/services/assistant/proto/service.proto) | [chat](../internal/services/assistant/proto/chat.proto)、[memory](../internal/services/assistant/proto/memory.proto)、[completion](../internal/services/assistant/proto/completion.proto) | 对话、工具确认、长期记忆和群补全 |
+| [ConfigCenter](../internal/services/config-center/proto/service.proto) | [model](../internal/services/config-center/proto/model.proto) | 内部模型配置快照 |
 | [Recommendation](../internal/services/recommendation/proto/service.proto) | 同文件的 `CandidateQuery`、`Candidates`、`Feedback` | Space 内部获取有序候选和记录曝光、打开 |
 | [Search](../internal/services/search/proto/service.proto) | [index](../internal/services/search/proto/index.proto) | 内部候选 ID、版本、会话覆盖进度及限权批量索引源 |
-| [ConfigCenter](../internal/services/config-center/proto/service.proto) | [model](../internal/services/config-center/proto/model.proto) | 内部模型配置快照 |
 
 [共享协议](../internal/rpc/proto)只包含[网关权限](../internal/rpc/proto/access.proto)、[基础类型](../internal/rpc/proto/types.proto)和[会话类型](../internal/rpc/proto/conversation.proto)。网关、推送、投影及提醒等进程使用现有服务的协议。
 

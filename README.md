@@ -10,7 +10,7 @@
 | --- | --- |
 | [即时通讯](docs/server.md#消息个人设置与回执) | 单聊与群聊、引用回复、提及、表情回应、撤回、已读回执和历史搜索 |
 | [多端同步](docs/server.md#同步与故障处理) | 多设备登录、会话列表、离线消息补拉、未读计数和跨设备阅读进度同步 |
-| [生活空间](docs/modules.md#生活空间) | 图文动态、个性化推荐和公开帖搜索、评论、转发、收藏、可见范围设置和内容举报 |
+| [生活空间](docs/modules.md#生活空间) | 图文动态、评论、转发、收藏、可见范围设置和内容举报 |
 | [日程与活动](docs/modules.md#个人日程与群活动) | 个人日历、日程冲突检测、群活动报名和站内提醒 |
 | [AI 助手](docs/modules.md#助手上下文和记忆) | 独立对话、个人记忆、日程建议和群聊输入补全 |
 
@@ -91,7 +91,7 @@ HTTP 和 WebSocket 使用相同的 JSON 命令格式。客户端收到会话变�
 | --- | --- |
 | 本地体验 | `make run` 使用 SQLite 和 Redis，适合单机运行和客户端接入。 |
 | 多服务部署 | 在 Linux 上执行 `make stack`，通过 Docker Compose 启动双网关、独立服务、MySQL、Redis、Kafka、NATS 和 MinIO。网关端口为 `18080` 和 `18081`，使用 `make down` 停止服务并保留数据卷。 |
-| 检索加速 | 多服务部署默认启用独立推荐服务。可选用 [Elasticsearch](docs/operations.md#推荐与搜索) 加速历史消息和公开帖搜索，关闭时保留数据库查询。 |
+| [推荐与搜索](docs/operations.md#推荐与搜索) | 多服务部署默认启用独立帖子推荐服务。公开帖和历史消息搜索默认使用业务库，可选用 Elasticsearch 加速。 |
 | Kubernetes | 使用 [Helm Chart](deploy/chart) 分别部署和扩缩容各服务，参阅 [Kubernetes 与 Istio 配置](docs/operations.md#kubernetes-与-istio)。 |
 
 Compose 随附的凭据仅供本地使用。对外部署前请配置独立凭据、HTTPS 和 WSS，并将管理端口限制在内网。环境变量、数据库初始化、监控与备份要求见[部署与运维指南](docs/operations.md)。

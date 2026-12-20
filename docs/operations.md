@@ -17,13 +17,13 @@
 | `message-store` | 会话头、消息、事件、撤回、回应、幂等结果和归档索引。依赖私有对象存储 |
 | `conversation` | 个人变更、设置、隐藏和会话投影，概览读取所属域最新状态 |
 | `receipt` | 账号在每次成员身份下的实际阅读区间、阅读版本和名单快照 |
-| `space` | 帖子与私有图片、互动、通知、举报和审核。依赖 Auth、Friend、Calendar、Recommendation 及私有对象存储，可选 Search |
-| `recommendation` | 独立推荐库、排序、偏好和分页快照。仅 Space 调用，消费空间推荐主题 |
-| `search` | 可选。通过只读账号访问 Elasticsearch，只向 Space 和 Message 返回候选及覆盖范围 |
+| `space` | 帖子与私有图片、互动、通知、举报和审核。依赖 Auth、Friend、Calendar 及私有对象存储 |
 | `calendar` | 个人日程、活动状态、群卡发布和参与关系。依赖 Group 和 Message，进程内重试待发布卡片 |
 | `assistant` | 助手会话、记忆、草稿版本及确认记录。通过 ConfigCenter 读取外部模型配置，依赖 Auth、Group、Message、Calendar 的受限 RPC |
 | `config-center` | 模型配置加密快照和变更审计。私有管理接口发布，只有 Assistant 有内部读取权限 |
 | `push` | 消费 `qs-push`，按当前成员展开候选人，合并会话上界后只发布在线提示 |
+| `recommendation` | 独立推荐库、排序、偏好和分页快照。仅 Space 调用，消费空间推荐主题 |
+| `search` | 可选。通过只读账号访问 Elasticsearch，只向 Space 和 Message 返回候选及覆盖范围 |
 
 另有八个可独立构建的后台入口，其中异步写入和检索索引按需部署。
 
