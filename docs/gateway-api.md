@@ -24,7 +24,7 @@
 | [阅读回执](#阅读回执) | 3 | 上报实际查看、读取已读区间、读者名单 |
 | [生活空间与通知](#生活空间与通知) | 34 | [动态、推荐与搜索](#动态与互动)、[评论与回复](#评论与回复)、[站内通知与举报](#站内通知与举报)、[关注与偏好](#关注与推荐偏好)、[相册导出](#相册导出到空间)、[招募](#公开招募) |
 | [日程与群活动](#日程与群活动) | 50 | [个人安排与冲突检查](#个人安排)、[发布活动与报名](#群活动)、[活动草稿与约时间](#活动草稿与约时间)、站内提醒、[约见](#双人约见卡)、[周计划](#每周重复安排)、[复制](#群活动列表与复制)、[候补](#名额与候补)、[反馈](#自愿签到与反馈)、[分工](#筹备任务)、[相册](#活动相册) |
-| [助手与群补全](#助手与群补全) | 29 | [对话与记忆](#对话与记忆)、[流式问答与停止](#流式问答与停止)、[操作确认](#操作预览与确认)、[群输入补全](#群输入补全)、[群聊分析与历史](#群聊分析与历史)、[表达与生活空间](#表达与生活空间)、[活动选段](#活动选段与时间解析)、[任务草案](#筹备任务草案) |
+| [助手与群补全](#助手与群补全) | 29 | [对话与记忆](#对话与记忆)、[查找助手历史](#查找助手历史)、[流式问答与停止](#流式问答与停止)、[操作确认](#操作预览与确认)、[群输入补全](#群输入补全)、[群聊分析与历史](#群聊分析与历史)、[表达与生活空间](#表达与生活空间)、[活动选段](#活动选段与时间解析)、[任务草案](#筹备任务草案) |
 
 ## HTTP 报文
 
@@ -126,7 +126,7 @@ HTTP 200 成功响应中，`code` 表示命令执行结果，`payload.status` �
 | `calendar.changed` | 本人日历 | 按当前页面刷新 `ListSchedules` 或约时间投票 |
 | `group_ai.changed` | `conversation_id` | 重新读取 `GetGroupAI`，丢弃旧授权下的建议 |
 | `assistant.changed` | 本人助手 | 按页面刷新线程、AI 历史、待回应或操作状态 |
-| `assistant.authorization` | `revision` | 本人个人 AI 授权版本有变化。丢弃旧版本的临时预览，调用 `GetPersonalAI` 获取当前设置。此版本独立于 `PullChanges` 的个人版本 |
+| `assistant.authorization` | `revision` | 本人个人 AI 授权或接受的用途说明有变化。调用 `GetPersonalAI` 读取当前设置，授权版本升高时丢弃旧版本的临时预览。只更新说明时 `revision` 可不变，此版本独立于 `PullChanges` 的个人版本 |
 | `contact_label.changed` | 本人私有标签 | 刷新 `ListContactLabels`，重建本人搜索索引 |
 | `announcement.changed` | `conversation_id` | 重查公告、本人回执和管理进度 |
 | `join_link.changed` | `conversation_id` | 管理端刷新 `ListJoinLinks` |
@@ -1023,7 +1023,7 @@ Schedules { schedules:Schedule[], next }
 
 ## 助手与群补全
 
-模型默认关闭。使用[配置中心](modules.md#启用外部模型)启用，客户端不持有模型服务凭据。普通命令一次返回完整结果。仅在已登录的 WebSocket 连接上显式选择流式命令时，服务端才会发送中间事件。
+外部模型默认关闭，由服务端在[配置中心](modules.md#启用外部模型)启用并保管凭据。启用后，服务端默认提供只读工具并发、滚动摘要、历史查找、跨会话检索和行程重排，沿用个人与群各自的授权。普通命令一次返回完整结果。已登录的 WebSocket 连接调用流式命令时默认收到进度，无需额外请求字段。
 
 - 个人问答与群聊中可能调用模型的命令包括 `AskAssistant`、`AskAssistantStream`、`CompleteGroup`、`SummarizeGroup`、`AskGroup`、`AskGroupStream`、`TranslateMessage`、`ListGroupRequests`。
 - 日程与表达中可能调用模型的命令包括 `PreviewEvent`、`ParseTimeConstraints`、`PreviewActivityTasks`、`RewriteDraft`、`CheckPostPrivacy`、`SummarizeComments`、`DraftSpaceGreeting`。
@@ -1052,12 +1052,12 @@ Schedules { schedules:Schedule[], next }
 
 **继续对话**　追问时沿用原 `thread_id`，为新问题生成新的 `operation_id`，`text` 只写本次问题。客户端无需先拉取历史，也不要在请求里附加 `messages` 或把旧问答拼进 `text`。调用 `GetAssistantHistory` 翻页只影响界面展示，不会改变模型本轮能看到的内容。
 
-服务端默认从本人同一线程最近 24 小时内选取最多 12 轮已完成问答，一问一答算一轮。通过授权检查的问答按时间从早到晚提供给模型。整次模型请求默认上限 24 KiB，包含工具定义和结果等内容。空间不足时按整轮裁剪，实际带入的轮数可能更少。以上为服务端可调默认值。
+普通问答默认从本人同一线程最近 24 小时内选取最多 12 轮已完成问答，一问一答算一轮。通过授权检查的问答按时间从早到晚提供给模型。个人授权适用第 2 版用途说明时，服务端还可从同一时间范围内更早的 32 轮中选取最多 6 条合格的用户原话作为滚动摘要。每次模型请求默认上限 24 KiB，包含工具定义和结果。空间不足时按完整条目裁剪。
 
 | operation | 请求 payload | 成功 payload | 使用说明 |
 | --- | --- | --- | --- |
 | `GetPersonalAI` | `{}` | `PersonalAI` | 读取本人账号的个人 AI 授权。默认关闭，首次版本为 `"0"` |
-| `SetPersonalAI` | `operation_id, enabled:bool, expected_version:int64` | `PersonalAI` | 传最近读取的 `version`。授权状态改变时版本递增。原样重试返回当前设置，版本冲突时重新读取 |
+| `SetPersonalAI` | `operation_id, enabled:bool, expected_version:int64, notice_version?:int32` | `PersonalAI` | `expected_version` 传最近读取的 `version`。从关闭切换到开启时，省略 `notice_version` 使用当前说明版本。原样重试返回当前设置，版本冲突时重新读取 |
 | `StartAssistantThread` | `{}` | `AssistantThread` | 返回新 `thread_id`。首问成功后才出现在列表。切换时按线程归属处理迟到的旧回答 |
 | `AskAssistant` | `thread_id, operation_id, text?, time_zone?, allow_calendar_read?:bool, reanswer_of?` | `AssistantTurn` | 新问题必填 1～4096 字符。时区默认 `Asia/Shanghai`，本轮日历忙闲授权默认 `false` |
 | `ListAssistantThreads` | `cursor?, limit?:int32` | `AssistantThreads` | 按最近可见轮次时间倒序列出本人的线程，不传 `after_revision` |
@@ -1065,7 +1065,7 @@ Schedules { schedules:Schedule[], next }
 | `ClearAssistantHistory` | `thread_id, operation_id` | `Empty` | 清空线程历史和未完成草稿，使在途生成失效，移除本线程贡献的偏好来源。确认提交中可返回 `AI_BUSY`。已创建日程和已确认结果编号保留 |
 
 ```text
-PersonalAI { enabled:bool, version:int64, usage_notice }
+PersonalAI { enabled:bool, version:int64, usage_notice, notice_version:int32, accepted_notice_version:int32 }
 AssistantTurn {
   thread_id, operation_id, question, answer, created_at:int64, expires_at:int64,
   action:AssistantAction, tools:string[]
@@ -1075,19 +1075,45 @@ AssistantThreads { threads:AssistantThread[], next }
 AssistantThread { thread_id, updated_at:int64 }
 ```
 
-**个人授权**　向用户展示 `usage_notice` 后再由本人决定是否开启。设置跨设备、跨线程生效，独立于群和生活空间的 AI 授权。关闭时仍可提问。开启后，助手可从此后的个人对话中记住本人表达的稳定偏好，在新线程按相关性使用。适合提取的原话和相关偏好可能交给模型服务商。群聊、评论、私聊和草稿不作为个人偏好来源。
+**个人授权**　本人阅读 `usage_notice` 后决定是否开启。设置跨设备、跨线程生效，独立于群和生活空间的 AI 授权。关闭时仍可提问。开启后，助手可从此后的个人对话中记住本人表达的稳定偏好，在新线程按相关性使用。问题、相关偏好及必要原文可能交给模型服务商。群聊、评论、私聊和草稿不作为个人偏好来源。
+
+| 字段 | 含义 |
+| --- | --- |
+| `version` | 授权开关版本，JSON 十进制字符串。仅在开启与关闭之间切换时递增 |
+| `notice_version` | 当前 `usage_notice` 的版本，JSON 整数，当前为 `2`。设置时省略或传 `0` 表示未指定。负数或超过当前版本返回 `INVALID_ARGUMENT` |
+| `accepted_notice_version` | 本人已接受的版本，JSON 整数。关闭时为 `0`，`1` 允许既有偏好用途，`2` 还允许滚动摘要和按明确请求查找助手历史 |
+
+已开启的第 1 版授权不会因服务升级或重复提交 `enabled=true` 自动扩大。本人接受新说明后，可用新操作号调用同一个 `SetPersonalAI`，传 `enabled=true`、原 `expected_version` 和 `notice_version=2`。此时 `version` 保持不变，有效偏好保留。提交较低的说明版本不会降低已有授权。
 
 - 例如，在一个线程说“我平时不吃辣”后，换到新线程问“今晚吃什么？”时可使用这条偏好。可在对话中更正偏好，或明确提出“忘掉我的口味”“忘掉所有记忆”。指代不清时，助手可能先要求说明具体偏好。
-- 识别到“这次别参考我的偏好”等本轮拒用要求时，服务端跳过偏好检索和学习，也不携带近期问答。此操作只影响本轮，账号授权和已保存的偏好保持原状。要持续停用并清除偏好，请关闭个人 AI 授权。
+- 识别到“这次别参考我的偏好”等本轮拒用要求时，服务端跳过偏好检索和学习，不携带近期问答或摘要，也不查找助手历史。此操作只影响本轮，账号授权和已保存的偏好保持原状。要持续停用并清除偏好，请关闭个人 AI 授权。
 - 每账号最多保留 200 条自动记忆，最近一次有效来源满 180 天后失效。清空线程时，只有在其他线程还有独立有效来源的偏好才会保留。关闭授权会清除自动记忆，重新开启不会恢复旧偏好。授权发生变化、明确遗忘或更正后，旧问答保留在历史中，不再自动带入后续对话。仍有独立有效来源的其他偏好继续按需使用。需删除问答时另调 `ClearAssistantHistory`。
 - 旧客户端的 `use_memory` 不再控制授权。非空 `excluded_memories` 返回 `INVALID_ARGUMENT`。旧手动记忆不导入新库。`SaveMemory`、`ListMemories`、`DeleteMemory`、`GetTurnMemories` 已下线，网关返回 `INVALID_ARGUMENT`。历史、操作回执和重放都隐藏旧记忆卡片、相关工具名及记忆字段。
 
-**线程与重答**　`AskAssistant` 与 `AskAssistantStream` 使用相同的上下文规则。可使用 `StartAssistantThread` 返回的编号，也可由客户端指定新 `thread_id`。新线程不带入其他线程的原问答或操作，已授权的长期偏好仍可按需使用。历史长期保存，可跨设备读取，`expires_at="0"`。
+**线程与重答**　`AskAssistant` 与 `AskAssistantStream` 使用相同的上下文规则。可使用 `StartAssistantThread` 返回的编号，也可指定新 `thread_id`。新线程不会自动带入其他线程的原问答、摘要或操作，已授权的长期偏好仍可按需使用。历史长期保存，可跨设备读取，`expires_at="0"`。
 
 - 关闭个人 AI 授权后，仍可在同一线程接着讨论关闭后产生的普通问答。涉及日历忙闲的轮次需要本轮也允许读取日历。重答只选取原问题之前的历史，排除原回答和后续追问。
 - 同一线程同一时刻只允许一个新问题。`operation_id` 在本人不同线程间也要唯一。切换线程时，迟到的回答和确认卡仍归属原线程。清空后提新问题要换操作号。清空前已完成或当时在途的操作不会因重试重新创建。
 - 重答使用新 `operation_id`，`reanswer_of` 填同线程的原操作编号。可编辑 `text`，省略则复用原问题。原问题依赖的偏好已失效，或原问题早于最近一次授权变更、遗忘或更正时，复用可能返回 `AI_CONTEXT_STALE`。重答保留原问答，不增加独立的偏好来源。
-- `allow_calendar_read=true` 仅授权本轮查询本人最长 14 天区间的忙闲。工具名可能包括 `current_time`、`check_availability`、`prepare_schedule`。日程需[单独确认](#操作预览与确认)。
+- `allow_calendar_read=true` 仅授权本轮查询本人日历，每个时段最长 14 天。独立时段可并行查询，同一批重复时段合并读取。`tools` 按调用顺序列出 `current_time`、`check_availability`、`prepare_schedule`，名称可重复，不能据此推算实际读取次数。日程草案单独生成，写入需[单独确认](#操作预览与确认)。
+
+### 查找助手历史
+
+回看已有问答用 `GetAssistantHistory`，无需开启个人 AI 授权。需要助手查找原话或依据历史重排行程时，用 `AskAssistant` 或 `AskAssistantStream`，在 `text` 中明确写出范围和主题。`thread_id` 始终是接收回答的线程。`search_history` 是内部工具，网关不接受工具参数或指定来源账号的字段。
+
+| 本次 `text` | 查找范围 |
+| --- | --- |
+| “第二天去哪？” | 普通追问。新会话不会自动查其他线程 |
+| “查本次会话前面说的杭州行程” | 仅查当前线程 |
+| “请查其他助手会话里的杭州行程” | 仅查本人的其他助手线程，排除当前线程 |
+| “帮我找回上次杭州计划” | 范围不明确，先询问要查哪个范围 |
+
+- 查找要求个人授权已开启且 `accepted_notice_version=2`。只查用途生效后符合条件的问答，升级前的历史可回看，不回填。个人助手无法检索私聊、群消息或其他账号。查询群消息用[群聊分析与历史](#群聊分析与历史)中的 `AskGroup` 或 `AskGroupStream`。
+- 以请求时区计算最近 30 个自然日，含当天，可在问题中用“昨天”“上周”等缩小范围。服务端按关键词在有限候选中查找，不保证穷尽全部记录。每账号每分钟额外限制 6 次查找请求，超限返回 `RATE_LIMITED`。
+- 查找时不附带普通问答的近期上下文、摘要或长期偏好，也不调用日历。结果沿用 `AssistantTurn`，`answer` 以文字标明日期、本人原话或助手当时的回复，至多引用 3 条。`tools=[]`、`action=null`。缺少授权、范围不明、没有足够依据或只检查了部分记录时，`OK` 也可能只返回说明或澄清问题。
+- 明确要求重排时，建议中的地点必须有原文依据，助手旧建议只作备选。重排不会查询天气、核实开放时间或创建日程。下方[流式示例](#流式问答与停止)展示完整报文。
+- 查找结果可跨设备回看和按原操作号重放。关闭授权后，已完成的记录仍可读。查找结果不会自动进入下轮上下文，复用原查找问题重答会返回 `AI_CONTEXT_STALE`。要重新查找，请用新操作号明确提出问题。
+- 清空来源线程会使依赖它的整条查找结果失效，包括曾交给模型但未在答案中引用的来源。进行中的查找可能返回 `AI_CONTEXT_STALE`。在其他线程回看或重放已完成的结果时，`answer` 改为“相关历史已不可用。”，请以最新响应为准。
 
 ### 流式问答与停止
 
@@ -1095,7 +1121,7 @@ AssistantThread { thread_id, updated_at:int64 }
 
 | operation | 请求 payload | 成功 payload | 使用说明 |
 | --- | --- | --- | --- |
-| `AskAssistantStream` | 同 `AskAssistant` | `AssistantTurn` | 预览个人回答正文。工具调用时可能先清除已显示的本轮正文 |
+| `AskAssistantStream` | 同 `AskAssistant` | `AssistantTurn` | 默认发送执行进度。普通回答可预览正文，工具调用可能清除本轮预览。历史查找只发进度和终帧 |
 | `AskGroupStream` | 同 `AskGroup` | `AIRecord` | 只显示查找和核验进度。服务端核对群身份、授权和可见来源后一次返回带出处的结果 |
 | `CancelAIStream` | `target_request_id, operation_id` | `{accepted:bool}` | 按表中字段名传入原请求编号和操作编号。仅原连接可以停止。停止命令使用自己的 `request_id` |
 
@@ -1105,17 +1131,43 @@ AssistantThread { thread_id, updated_at:int64 }
 | --- | --- | --- |
 | `delta` | `{"text":"片段"}` | 在原线程的同一条回复中追加纯文本，保留换行和空格。首段通过检查后即发送，其余片段可能以约 50 毫秒的间隔合并 |
 | `reset` | `{}` | 清除本轮已显示的正文，保留用户问题。后续 `delta` 从空文本重新追加，序号继续递增 |
-| `progress` | `{"stage":"tool"}` 等 | 个人问答用 `tool` 表示正在处理工具。群问答用 `searching` 表示查找可见消息，`verifying` 表示核验依据 |
+| `progress` | `{"stage":"thinking"}` 等 | 表示当前阶段，不追加到回复正文。与 `delta`、`reset` 共用同一请求的序号 |
+
+**进度阶段**　`payload.stage` 取下表中的字符串。阶段可以跳过或重复，不能据此判断最终是否成功。群问答只使用 `searching` 和 `verifying`。事件不包含模型推理内容、工具参数或检索原文，也不写入问答历史。
+
+| `stage` | 含义 | 发送时机 |
+| --- | --- | --- |
+| `thinking` | 正在思考 | 个人问答开始准备上下文，或工具返回后进入下一轮推理 |
+| `searching` | 正在查找资料 | 开始一次助手历史查找，或检索当前群内可见消息 |
+| `verifying` | 正在核对依据 | 根据查到的助手历史片段或群消息核验回答 |
+| `checking_calendar` | 正在查询日历 | 本批日历查询通过校验，并行查询多个时段也只发一次 |
+| `preparing_schedule` | 正在准备日程草案 | 开始准备待确认内容，尚未写入日历 |
+| `tool` | 正在使用工具 | 处理当前时间等其他只读工具 |
+| `writing` | 正在撰写回复 | 每轮首段非空白正文之前。`reset` 后新一轮可再次发送 |
+
+例如，查询两个时段的忙闲时可依次收到 `thinking → checking_calendar → thinking → writing → delta → OK`。工具参数未通过整批校验时，该批次不会发送执行进度，终帧可返回 `TOOL_REJECTED`。
 
 **最终响应**　带 `code`，不带 `event`。仅在 `OK` 时用完整 `payload` 替换预览，启用引用、链接和日程确认操作。错误、授权失效、清空线程或断线时丢弃临时预览。预览不进入历史，其他设备只能查询完成后的结果。通知和复核有传播时间，已发送的片段无法撤回。
 
-以下每行是一条独立的 WS 文本消息，第一行为请求，随后是两段正文和一个成功终帧。
+**普通问答**　以下每行是一条独立的 WS 文本消息。第一行为请求，随后是两条进度、两段正文和一个成功终帧。
 
 ```jsonl
 {"protocol_version":1,"request_id":"ask-1","operation":"AskAssistantStream","payload":{"thread_id":"t1","operation_id":"op1","text":"今晚吃什么？"}}
-{"protocol_version":1,"request_id":"ask-1","trace_id":"a66c6397fa2a31c9397d48fa32039b50","operation":"AskAssistantStream","event":"delta","seq":1,"payload":{"text":"试试番茄鸡蛋面，"}}
-{"protocol_version":1,"request_id":"ask-1","trace_id":"a66c6397fa2a31c9397d48fa32039b50","operation":"AskAssistantStream","event":"delta","seq":2,"payload":{"text":"加一把青菜。"}}
+{"protocol_version":1,"request_id":"ask-1","trace_id":"a66c6397fa2a31c9397d48fa32039b50","operation":"AskAssistantStream","event":"progress","seq":1,"payload":{"stage":"thinking"}}
+{"protocol_version":1,"request_id":"ask-1","trace_id":"a66c6397fa2a31c9397d48fa32039b50","operation":"AskAssistantStream","event":"progress","seq":2,"payload":{"stage":"writing"}}
+{"protocol_version":1,"request_id":"ask-1","trace_id":"a66c6397fa2a31c9397d48fa32039b50","operation":"AskAssistantStream","event":"delta","seq":3,"payload":{"text":"试试番茄鸡蛋面，"}}
+{"protocol_version":1,"request_id":"ask-1","trace_id":"a66c6397fa2a31c9397d48fa32039b50","operation":"AskAssistantStream","event":"delta","seq":4,"payload":{"text":"加一把青菜。"}}
 {"protocol_version":1,"request_id":"ask-1","trace_id":"a66c6397fa2a31c9397d48fa32039b50","operation":"AskAssistantStream","code":"OK","payload":{"thread_id":"t1","operation_id":"op1","question":"今晚吃什么？","answer":"试试番茄鸡蛋面，加一把青菜。","created_at":"1797724800000","expires_at":"0","tools":[],"action":null}}
+```
+
+**查找后重排行程**　假设本人两天前在另一助手线程说过“杭州第二天定在植物园，雨天改去博物馆”。以下请求明确指定跨会话查找并提供雨天条件。服务端核验依据后一次返回建议和原话，中间没有 `delta`。
+
+```jsonl
+{"protocol_version":1,"request_id":"ask-3","operation":"AskAssistantStream","payload":{"thread_id":"t3","operation_id":"op3","text":"帮我找回其他助手会话里的杭州行程。第二天会下雨，按雨天重排一下，下午别排太满。"}}
+{"protocol_version":1,"request_id":"ask-3","trace_id":"624bf453b0ea4c19a16486cb759d79fc","operation":"AskAssistantStream","event":"progress","seq":1,"payload":{"stage":"thinking"}}
+{"protocol_version":1,"request_id":"ask-3","trace_id":"624bf453b0ea4c19a16486cb759d79fc","operation":"AskAssistantStream","event":"progress","seq":2,"payload":{"stage":"searching"}}
+{"protocol_version":1,"request_id":"ask-3","trace_id":"624bf453b0ea4c19a16486cb759d79fc","operation":"AskAssistantStream","event":"progress","seq":3,"payload":{"stage":"verifying"}}
+{"protocol_version":1,"request_id":"ask-3","trace_id":"624bf453b0ea4c19a16486cb759d79fc","operation":"AskAssistantStream","code":"OK","payload":{"thread_id":"t3","operation_id":"op3","question":"帮我找回其他助手会话里的杭州行程。第二天会下雨，按雨天重排一下，下午别排太满。","answer":"重排建议\n上午可以去博物馆。\n下午留空休息。\n出发前请核对开放时间和预约要求。\n\n历史依据\n2026-12-18 你说过『杭州第二天定在植物园，雨天改去博物馆。』","created_at":"1797724800000","expires_at":"0","tools":[],"action":null}}
 ```
 
 **停止与恢复**　两条命令分别按自己的 `request_id` 收尾。停止被接受时，网关先发送 `accepted=true` 的回执，再发送原请求的终帧。若原请求已结束，停止命令会返回 `accepted=false`。下例演示成功停止一条在途请求。
