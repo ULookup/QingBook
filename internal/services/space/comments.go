@@ -101,6 +101,9 @@ func (s *Service) CreateComment(ctx context.Context, r *spacepb.CommentWrite) (*
 			} else {
 				recipients[post.AuthorId] = "comment"
 			}
+			if err := projectPost(ctx, tx, r.PostId, false); err != nil {
+				return err
+			}
 			return s.notify(ctx, tx, r.PostId, ref.CommentId, recipients)
 		})
 	})
@@ -117,7 +120,7 @@ func (s *Service) CreateComment(ctx context.Context, r *spacepb.CommentWrite) (*
 	return c, err
 }
 
-func deleteComment(tx *gorm.DB, c *spacepb.Comment) error {
+func deleteComment(ctx context.Context, tx *gorm.DB, c *spacepb.Comment) error {
 	if c.Deleted {
 		return nil
 	}
@@ -125,7 +128,10 @@ func deleteComment(tx *gorm.DB, c *spacepb.Comment) error {
 	if err != nil {
 		return err
 	}
-	return tx.Model(&Post{}).Where(p.Fields{"post_id": c.PostId}).Update("comment_count", field.NewInt64("", "comment_count").Sub(1)).Error
+	if err = tx.Model(&Post{}).Where(p.Fields{"post_id": c.PostId}).Update("comment_count", field.NewInt64("", "comment_count").Sub(1)).Error; err != nil {
+		return err
+	}
+	return projectPost(ctx, tx, c.PostId, false)
 }
 
 func (s *Service) DeleteComment(ctx context.Context, r *spacepb.CommentDelete) (*commonpb.Empty, error) {
@@ -145,7 +151,7 @@ func (s *Service) DeleteComment(ctx context.Context, r *spacepb.CommentDelete) (
 			if c.AuthorId != p.UID(ctx) && post.AuthorId != p.UID(ctx) {
 				return p.Forbidden
 			}
-			return deleteComment(tx, c)
+			return deleteComment(ctx, tx, c)
 		})
 	})
 }

@@ -46,10 +46,28 @@ message Post {
 }
 
 message FeedQuery {
-  string feed = 1; // public, friends, author, favorites
+  string feed = 1; // public, friends, author, favorites, recommended
   string author_id = 2;
   string cursor = 3;
   int32 limit = 4;
 }
 
-message Posts { repeated Post posts = 1; string next = 2; }
+message Posts {
+  repeated Post posts = 1;
+  string next = 2;
+  string mode = 3; // recommended or latest on the recommended feed
+}
+
+message PostSearch {
+  string query = 1;
+  string cursor = 2;
+  int32 limit = 3;
+  int64 from_time = 4;
+  int64 to_time = 5;
+}
+
+message RecommendationFeedback {
+  string post_id = 1;
+  string action = 2;
+  string operation_id = 3;
+}

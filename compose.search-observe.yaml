@@ -1,0 +1,4 @@
+services:
+  prometheus:
+    volumes:
+      - ./deploy/observe/search-targets.yml:/etc/prometheus/targets/search.yml:ro

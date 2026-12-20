@@ -9,7 +9,7 @@ from pathlib import Path
 # The disabled resources differ by suite. Tooling such as Helm or nats-server
 # is mandatory, so a missing executable must never silently waive its tests.
 DELEGATED = {
-    "race": {"mysql", "replication", "async", "ingress"},
+    "race": {"mysql", "replication", "async", "ingress", "elasticsearch"},
     "sync": {"local", "async", "ingress"},
     "async": {"local", "ingress"},
     "cluster": {"local"},
@@ -19,6 +19,7 @@ REQUIRED = {
     "race": {"TestAnonymousCommandBoundary", "TestNATSInterestReconnect"},
     "mysql": {"TestMySQLBatchSummary", "TestMySQLConcurrentFirstAppend"},
     "kafka": {"TestKafkaWriteDelivery"},
+    "elasticsearch": {"TestElasticsearch", "TestElasticsearchBridge", "TestElasticsearchAutomaticRepair"},
     "replication": {"TestMySQLMonitor", "TestMySQLReshard"},
     "sync": {"TestTwoGatewaysAndRevocation", "TestAnonymousCommandBoundary"},
     "async": {"TestTwoGatewaysAndRevocation", "TestAsyncWrites"},

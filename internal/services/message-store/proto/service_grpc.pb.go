@@ -12,6 +12,7 @@ import (
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "qingbook/internal/services/message/proto"
+	proto1 "qingbook/internal/services/search/proto"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -20,16 +21,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MessageStore_Append_FullMethodName         = "/qingshu.message_store.MessageStore/Append"
-	MessageStore_LookupCommit_FullMethodName   = "/qingshu.message_store.MessageStore/LookupCommit"
-	MessageStore_InspectReceipt_FullMethodName = "/qingshu.message_store.MessageStore/InspectReceipt"
-	MessageStore_InspectSend_FullMethodName    = "/qingshu.message_store.MessageStore/InspectSend"
-	MessageStore_GetHeads_FullMethodName       = "/qingshu.message_store.MessageStore/GetHeads"
-	MessageStore_ReadRange_FullMethodName      = "/qingshu.message_store.MessageStore/ReadRange"
-	MessageStore_ReadTargets_FullMethodName    = "/qingshu.message_store.MessageStore/ReadTargets"
-	MessageStore_ReadMetadata_FullMethodName   = "/qingshu.message_store.MessageStore/ReadMetadata"
-	MessageStore_ApplyMutation_FullMethodName  = "/qingshu.message_store.MessageStore/ApplyMutation"
-	MessageStore_BatchSummarize_FullMethodName = "/qingshu.message_store.MessageStore/BatchSummarize"
+	MessageStore_Append_FullMethodName           = "/qingshu.message_store.MessageStore/Append"
+	MessageStore_LookupCommit_FullMethodName     = "/qingshu.message_store.MessageStore/LookupCommit"
+	MessageStore_InspectReceipt_FullMethodName   = "/qingshu.message_store.MessageStore/InspectReceipt"
+	MessageStore_InspectSend_FullMethodName      = "/qingshu.message_store.MessageStore/InspectSend"
+	MessageStore_GetHeads_FullMethodName         = "/qingshu.message_store.MessageStore/GetHeads"
+	MessageStore_ReadRange_FullMethodName        = "/qingshu.message_store.MessageStore/ReadRange"
+	MessageStore_ReadTargets_FullMethodName      = "/qingshu.message_store.MessageStore/ReadTargets"
+	MessageStore_ReadMetadata_FullMethodName     = "/qingshu.message_store.MessageStore/ReadMetadata"
+	MessageStore_ApplyMutation_FullMethodName    = "/qingshu.message_store.MessageStore/ApplyMutation"
+	MessageStore_BatchSummarize_FullMethodName   = "/qingshu.message_store.MessageStore/BatchSummarize"
+	MessageStore_ReadMessageIndex_FullMethodName = "/qingshu.message_store.MessageStore/ReadMessageIndex"
 )
 
 // MessageStoreClient is the client API for MessageStore service.
@@ -47,6 +49,8 @@ type MessageStoreClient interface {
 	ApplyMutation(ctx context.Context, in *MutationRequest, opts ...grpc.CallOption) (*proto.MutationResult, error)
 	// Up to 100 distinct conversations in request order, all for the caller.
 	BatchSummarize(ctx context.Context, in *SummaryQueries, opts ...grpc.CallOption) (*Summaries, error)
+	// Restricted to the search indexer. This crosses user visibility boundaries.
+	ReadMessageIndex(ctx context.Context, in *proto1.IndexRead, opts ...grpc.CallOption) (*proto1.IndexBatch, error)
 }
 
 type messageStoreClient struct {
@@ -157,6 +161,16 @@ func (c *messageStoreClient) BatchSummarize(ctx context.Context, in *SummaryQuer
 	return out, nil
 }
 
+func (c *messageStoreClient) ReadMessageIndex(ctx context.Context, in *proto1.IndexRead, opts ...grpc.CallOption) (*proto1.IndexBatch, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto1.IndexBatch)
+	err := c.cc.Invoke(ctx, MessageStore_ReadMessageIndex_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MessageStoreServer is the server API for MessageStore service.
 // All implementations must embed UnimplementedMessageStoreServer
 // for forward compatibility.
@@ -172,6 +186,8 @@ type MessageStoreServer interface {
 	ApplyMutation(context.Context, *MutationRequest) (*proto.MutationResult, error)
 	// Up to 100 distinct conversations in request order, all for the caller.
 	BatchSummarize(context.Context, *SummaryQueries) (*Summaries, error)
+	// Restricted to the search indexer. This crosses user visibility boundaries.
+	ReadMessageIndex(context.Context, *proto1.IndexRead) (*proto1.IndexBatch, error)
 	mustEmbedUnimplementedMessageStoreServer()
 }
 
@@ -211,6 +227,9 @@ func (UnimplementedMessageStoreServer) ApplyMutation(context.Context, *MutationR
 }
 func (UnimplementedMessageStoreServer) BatchSummarize(context.Context, *SummaryQueries) (*Summaries, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method BatchSummarize not implemented")
+}
+func (UnimplementedMessageStoreServer) ReadMessageIndex(context.Context, *proto1.IndexRead) (*proto1.IndexBatch, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReadMessageIndex not implemented")
 }
 func (UnimplementedMessageStoreServer) mustEmbedUnimplementedMessageStoreServer() {}
 func (UnimplementedMessageStoreServer) testEmbeddedByValue()                      {}
@@ -413,6 +432,24 @@ func _MessageStore_BatchSummarize_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MessageStore_ReadMessageIndex_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto1.IndexRead)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageStoreServer).ReadMessageIndex(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessageStore_ReadMessageIndex_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageStoreServer).ReadMessageIndex(ctx, req.(*proto1.IndexRead))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MessageStore_ServiceDesc is the grpc.ServiceDesc for MessageStore service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -459,6 +496,10 @@ var MessageStore_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "BatchSummarize",
 			Handler:    _MessageStore_BatchSummarize_Handler,
+		},
+		{
+			MethodName: "ReadMessageIndex",
+			Handler:    _MessageStore_ReadMessageIndex_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

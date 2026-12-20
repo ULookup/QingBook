@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := build
-SERVICES := gateway auth user friend group message message-store message-writer conversation receipt push outbox-relay conversation-projector archive-worker space calendar assistant config-center calendar-projector reminder-worker space-projector
+SERVICES := gateway auth user friend group message message-store message-writer conversation receipt push outbox-relay conversation-projector archive-worker space calendar assistant config-center calendar-projector reminder-worker space-projector recommendation search search-indexer
 .PHONY: proto proto-check test race build run vet coverage
 proto proto-check:
 	@bash scripts/proto.sh $@
@@ -61,8 +61,10 @@ compose-check:
 	bash scripts/async-stack.sh config
 	QS_ASYNC_REPLICAS=1 QS_ASYNC_ISOLATED=1 bash scripts/async-stack.sh config
 	docker compose -f compose.local.yaml config -q
+	docker compose -f compose.yaml -f compose.search.yaml -f compose.observe.yaml -f compose.search-observe.yaml config -q
 chart:
 	helm lint deploy/chart
+	helm template qingbook deploy/chart --namespace qingshu --set search.enabled=true >/dev/null
 	helm template qingbook deploy/chart --namespace qingshu --set canary.enabled=true,scaling.customMetrics=true >/dev/null
 	helm template qingbook deploy/chart --namespace qingshu --set asyncWrites.enabled=true,messageStorage.sharded=true,messageStorage.tables=4,messageStorage.monitorReplicas=true >/dev/null
 	go test -count=1 -run '^TestChart' -v ./tests
@@ -70,6 +72,7 @@ observe-check:
 	docker run --rm --network none --entrypoint /bin/promtool \
 	  -v "$(CURDIR)/deploy/observe/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
 	  -v "$(CURDIR)/deploy/observe/alerts.yml:/etc/prometheus/alerts.yml:ro" \
+	  -v "$(CURDIR)/deploy/observe/search-targets.yml:/etc/prometheus/targets/search.yml:ro" \
 	  -v "$(CURDIR)/deploy/observe/writer-targets.yml:/etc/prometheus/targets/writer.yml:ro" \
 	  -v "$(CURDIR)/deploy/observe/replica-targets.yml:/etc/prometheus/targets/replicas.yml:ro" \
 	  prom/prometheus:v3.1.0 check config /etc/prometheus/prometheus.yml
@@ -92,7 +95,9 @@ test-replication:
 test-write-queue:
 	bash scripts/test-write-queue.sh
 
-.PHONY: test-auth-redis test-summary-mysql test-cluster
+.PHONY: test-auth-redis test-summary-mysql test-elasticsearch test-cluster
+test-elasticsearch:
+	bash scripts/test-storage.sh elasticsearch
 test-auth-redis:
 	bash scripts/test-storage.sh redis
 test-summary-mysql:

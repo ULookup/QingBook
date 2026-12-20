@@ -55,10 +55,17 @@ func (a *Runtime) projections() map[string]events.Handler {
 
 // Project is used by the local relay and deterministic replay tests only.
 func (a *Runtime) Project(ctx context.Context, batch []p.Event) error {
+	shared, ranking := events.SplitTopics(batch)
+	if err := projector("recommendation.project", a.Recommendation.Project)(ctx, ranking); err != nil {
+		return err
+	}
 	for _, project := range a.projections() {
-		if err := project(ctx, batch); err != nil {
+		if err := project(ctx, shared); err != nil {
 			return err
 		}
+	}
+	if a.localIndex != nil {
+		a.enqueueIndex(shared)
 	}
 	return nil
 }
@@ -75,6 +82,13 @@ func (a *Runtime) runWorkers(ctx context.Context) error {
 	}
 	seeds := strings.Split(c.Kafka, ",")
 	push := &events.Push{Friend: a.RPC.Friend, Group: a.RPC.Group, Bus: a.Bus}
+	if local || c.Role == "recommendation" {
+		a.every(ctx, "recommendation_cleanup", time.Minute, a.Recommendation.Cleanup)
+	}
+	var indexReady <-chan struct{}
+	if a.Indexer != nil {
+		indexReady = a.runIndexWorkers(ctx)
+	}
 	if local || c.Role == "calendar" {
 		a.every(ctx, "cards", time.Second, a.Calendar.RecoverCards)
 	}
@@ -134,17 +148,20 @@ func (a *Runtime) runWorkers(ctx context.Context) error {
 				return err
 			}
 			a.producer = k
-			deliver = k.Publish
+			deliver = func(ctx context.Context, b []p.Event) error {
+				return k.PublishTopics(ctx, b, c.RecommendationTopic)
+			}
 		} else {
 			deliver = func(ctx context.Context, b []p.Event) error {
 				if e := a.Project(ctx, b); e != nil {
 					return e
 				}
-				return push.Process(ctx, b)
+				shared, _ := events.SplitTopics(b)
+				return push.Process(ctx, shared)
 			}
 		}
 		for _, db := range a.DB {
-			if db.Domain == "config-center" {
+			if db.Domain == "config-center" || db.Domain == "recommendation" {
 				continue
 			}
 			relay := &events.Relay{DB: db, Deliver: deliver}
@@ -169,13 +186,28 @@ func (a *Runtime) runWorkers(ctx context.Context) error {
 	if c.Kafka != "" {
 		handlers := a.projections()
 		handlers[events.PushGroup] = push.Process
+		handlers[events.RecommendationGroup] = projector("recommendation.project", a.Recommendation.Project)
+		if a.Indexer != nil {
+			handlers[events.SearchGroup] = a.indexChanges
+		}
 		for group, handler := range handlers {
 			if !local && "qs-"+c.Role != group {
 				continue
 			}
+			topic := c.Topic
+			if group == events.RecommendationGroup {
+				topic = c.RecommendationTopic
+			}
 			a.background(func() {
+				if group == events.SearchGroup {
+					select {
+					case <-ctx.Done():
+						return
+					case <-indexReady:
+					}
+				}
 				for ctx.Err() == nil {
-					err := events.Consume(ctx, seeds, c.Topic, group, handler)
+					err := events.Consume(ctx, seeds, topic, group, handler)
 					if err != nil && ctx.Err() == nil {
 						p.Count("consumer_restarted")
 						slog.Warn("consumer restarting", "group", group, "code", p.Code(err))

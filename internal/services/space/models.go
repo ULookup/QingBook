@@ -2,6 +2,9 @@ package space
 
 var Models = []any{
 	&Post{},
+	&PostProjection{},
+	&PublicInteraction{},
+	&RecommendationExclusion{},
 	&Interaction{},
 	&Comment{},
 	&Notification{},

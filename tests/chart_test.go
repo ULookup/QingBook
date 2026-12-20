@@ -65,7 +65,7 @@ func TestChartRPCPaths(t *testing.T) {
 	if _, err := exec.LookPath("helm"); err != nil {
 		t.Skip("Helm not installed")
 	}
-	data, err := exec.Command("helm", "template", "qingbook", "../deploy/chart", "--show-only", "templates/mesh.yaml").Output()
+	data, err := exec.Command("helm", "template", "qingbook", "../deploy/chart", "--show-only", "templates/mesh.yaml", "--set", "search.enabled=true").Output()
 	if err != nil {
 		t.Fatal(err)
 	}

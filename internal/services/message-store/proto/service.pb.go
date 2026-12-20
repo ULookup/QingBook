@@ -10,6 +10,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	proto "qingbook/internal/services/message/proto"
+	proto1 "qingbook/internal/services/search/proto"
 	reflect "reflect"
 	unsafe "unsafe"
 )
@@ -25,7 +26,7 @@ var File_services_message_store_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_message_store_proto_service_proto_rawDesc = "" +
 	"\n" +
-	"*services/message-store/proto/service.proto\x12\x15qingshu.message_store\x1a(services/message-store/proto/store.proto\x1a$services/message/proto/message.proto\x1a%services/message/proto/timeline.proto2\xf3\x05\n" +
+	"*services/message-store/proto/service.proto\x12\x15qingshu.message_store\x1a(services/message-store/proto/store.proto\x1a$services/message/proto/message.proto\x1a%services/message/proto/timeline.proto\x1a!services/search/proto/index.proto2\xbe\x06\n" +
 	"\fMessageStore\x128\n" +
 	"\x06Append\x12\x15.qingshu.message.Send\x1a\x17.qingshu.message.Commit\x12@\n" +
 	"\fLookupCommit\x12\x17.qingshu.message.Lookup\x1a\x17.qingshu.message.Commit\x12O\n" +
@@ -36,7 +37,8 @@ const file_services_message_store_proto_service_proto_rawDesc = "" +
 	"\vReadTargets\x12\x18.qingshu.message.Targets\x1a\x18.qingshu.message.Visible\x12B\n" +
 	"\fReadMetadata\x12\x18.qingshu.message.Targets\x1a\x18.qingshu.message.Visible\x12X\n" +
 	"\rApplyMutation\x12&.qingshu.message_store.MutationRequest\x1a\x1f.qingshu.message.MutationResult\x12Y\n" +
-	"\x0eBatchSummarize\x12%.qingshu.message_store.SummaryQueries\x1a .qingshu.message_store.SummariesB?Z=qingbook/internal/services/message-store/proto;messagestorepbb\x06proto3"
+	"\x0eBatchSummarize\x12%.qingshu.message_store.SummaryQueries\x1a .qingshu.message_store.Summaries\x12I\n" +
+	"\x10ReadMessageIndex\x12\x19.qingshu.search.IndexRead\x1a\x1a.qingshu.search.IndexBatchB?Z=qingbook/internal/services/message-store/proto;messagestorepbb\x06proto3"
 
 var file_services_message_store_proto_service_proto_goTypes = []any{
 	(*proto.Send)(nil),           // 0: qingshu.message.Send
@@ -47,12 +49,14 @@ var file_services_message_store_proto_service_proto_goTypes = []any{
 	(*proto.Targets)(nil),        // 5: qingshu.message.Targets
 	(*MutationRequest)(nil),      // 6: qingshu.message_store.MutationRequest
 	(*SummaryQueries)(nil),       // 7: qingshu.message_store.SummaryQueries
-	(*proto.Commit)(nil),         // 8: qingshu.message.Commit
-	(*Heads)(nil),                // 9: qingshu.message_store.Heads
-	(*proto.Timeline)(nil),       // 10: qingshu.message.Timeline
-	(*proto.Visible)(nil),        // 11: qingshu.message.Visible
-	(*proto.MutationResult)(nil), // 12: qingshu.message.MutationResult
-	(*Summaries)(nil),            // 13: qingshu.message_store.Summaries
+	(*proto1.IndexRead)(nil),     // 8: qingshu.search.IndexRead
+	(*proto.Commit)(nil),         // 9: qingshu.message.Commit
+	(*Heads)(nil),                // 10: qingshu.message_store.Heads
+	(*proto.Timeline)(nil),       // 11: qingshu.message.Timeline
+	(*proto.Visible)(nil),        // 12: qingshu.message.Visible
+	(*proto.MutationResult)(nil), // 13: qingshu.message.MutationResult
+	(*Summaries)(nil),            // 14: qingshu.message_store.Summaries
+	(*proto1.IndexBatch)(nil),    // 15: qingshu.search.IndexBatch
 }
 var file_services_message_store_proto_service_proto_depIdxs = []int32{
 	0,  // 0: qingshu.message_store.MessageStore.Append:input_type -> qingshu.message.Send
@@ -65,18 +69,20 @@ var file_services_message_store_proto_service_proto_depIdxs = []int32{
 	5,  // 7: qingshu.message_store.MessageStore.ReadMetadata:input_type -> qingshu.message.Targets
 	6,  // 8: qingshu.message_store.MessageStore.ApplyMutation:input_type -> qingshu.message_store.MutationRequest
 	7,  // 9: qingshu.message_store.MessageStore.BatchSummarize:input_type -> qingshu.message_store.SummaryQueries
-	8,  // 10: qingshu.message_store.MessageStore.Append:output_type -> qingshu.message.Commit
-	8,  // 11: qingshu.message_store.MessageStore.LookupCommit:output_type -> qingshu.message.Commit
-	8,  // 12: qingshu.message_store.MessageStore.InspectReceipt:output_type -> qingshu.message.Commit
-	8,  // 13: qingshu.message_store.MessageStore.InspectSend:output_type -> qingshu.message.Commit
-	9,  // 14: qingshu.message_store.MessageStore.GetHeads:output_type -> qingshu.message_store.Heads
-	10, // 15: qingshu.message_store.MessageStore.ReadRange:output_type -> qingshu.message.Timeline
-	11, // 16: qingshu.message_store.MessageStore.ReadTargets:output_type -> qingshu.message.Visible
-	11, // 17: qingshu.message_store.MessageStore.ReadMetadata:output_type -> qingshu.message.Visible
-	12, // 18: qingshu.message_store.MessageStore.ApplyMutation:output_type -> qingshu.message.MutationResult
-	13, // 19: qingshu.message_store.MessageStore.BatchSummarize:output_type -> qingshu.message_store.Summaries
-	10, // [10:20] is the sub-list for method output_type
-	0,  // [0:10] is the sub-list for method input_type
+	8,  // 10: qingshu.message_store.MessageStore.ReadMessageIndex:input_type -> qingshu.search.IndexRead
+	9,  // 11: qingshu.message_store.MessageStore.Append:output_type -> qingshu.message.Commit
+	9,  // 12: qingshu.message_store.MessageStore.LookupCommit:output_type -> qingshu.message.Commit
+	9,  // 13: qingshu.message_store.MessageStore.InspectReceipt:output_type -> qingshu.message.Commit
+	9,  // 14: qingshu.message_store.MessageStore.InspectSend:output_type -> qingshu.message.Commit
+	10, // 15: qingshu.message_store.MessageStore.GetHeads:output_type -> qingshu.message_store.Heads
+	11, // 16: qingshu.message_store.MessageStore.ReadRange:output_type -> qingshu.message.Timeline
+	12, // 17: qingshu.message_store.MessageStore.ReadTargets:output_type -> qingshu.message.Visible
+	12, // 18: qingshu.message_store.MessageStore.ReadMetadata:output_type -> qingshu.message.Visible
+	13, // 19: qingshu.message_store.MessageStore.ApplyMutation:output_type -> qingshu.message.MutationResult
+	14, // 20: qingshu.message_store.MessageStore.BatchSummarize:output_type -> qingshu.message_store.Summaries
+	15, // 21: qingshu.message_store.MessageStore.ReadMessageIndex:output_type -> qingshu.search.IndexBatch
+	11, // [11:22] is the sub-list for method output_type
+	0,  // [0:11] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

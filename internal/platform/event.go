@@ -9,9 +9,24 @@ import (
 	commonpb "qingbook/internal/rpc/proto"
 )
 
+// PostFeatures carries numeric state only to the recommendation projector.
+// Revision orders snapshots for the post and separately for each acting viewer.
+type PostFeatures struct {
+	PublicSince  int64  `json:"public_since,omitempty"`
+	Active       bool   `json:"active"`
+	Author       string `json:"author,omitempty"`
+	CreatedAt    int64  `json:"created_at,omitempty"`
+	LikeCount    int64  `json:"like_count,omitempty"`
+	CommentCount int64  `json:"comment_count,omitempty"`
+	Liked        bool   `json:"liked,omitempty"`
+	Favorited    bool   `json:"favorited,omitempty"`
+}
+
 // Event is a notification/invalidation contract. No display text, credentials,
 // nicknames or quote previews travel through Kafka.
 type Event struct {
+	Change   string           `json:"change,omitempty"`
+	Post     *PostFeatures    `json:"post,omitempty"`
 	Parent   string           `json:"traceparent,omitempty"`
 	ID       string           `json:"event_id"`
 	Schema   int              `json:"schema_version"`

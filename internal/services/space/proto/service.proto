@@ -9,6 +9,7 @@ import "rpc/proto/types.proto";
 import "services/space/proto/comment.proto";
 import "services/space/proto/notification.proto";
 import "services/space/proto/post.proto";
+import "services/search/proto/index.proto";
 import "services/space/proto/report.proto";
 
 service Space {
@@ -17,6 +18,10 @@ service Space {
   rpc DeletePost(PostDelete) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
   rpc GetPost(PostID) returns (Post) { option (qingshu.common.access) = SESSION; }
   rpc GetPostImage(PostID) returns (qingshu.common.Avatar) { option (qingshu.common.access) = SESSION; }
+  rpc ReadPostIndex(qingshu.search.IndexRead) returns (qingshu.search.IndexBatch);
+  rpc ConfirmPostIndex(qingshu.search.IndexBatch) returns (qingshu.common.Empty);
+  rpc SearchPosts(PostSearch) returns (Posts) { option (qingshu.common.access) = SESSION; }
+  rpc RecordRecommendationFeedback(RecommendationFeedback) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
   rpc ListPosts(FeedQuery) returns (Posts) { option (qingshu.common.access) = SESSION; }
   rpc SetPostLike(PostState) returns (Post) { option (qingshu.common.access) = SESSION; }
   rpc SetFavorite(PostState) returns (Post) { option (qingshu.common.access) = SESSION; }

@@ -26,6 +26,7 @@ type Service struct {
 	DB          *p.DB
 	Shards      *Shards
 	Objects     media.Objects
+	IndexToken  string
 	Cache       *cache.Store
 	reads       singleflight.Group
 	RecallTTL   time.Duration
@@ -72,7 +73,7 @@ func (sh Shard) advance(ctx context.Context, tx *gorm.DB, cid, mid, kind string,
 	if err := sh.updateHead(tx, cid, seq, now, true); err != nil {
 		return err
 	}
-	return p.Emit(ctx, tx, p.Event{Kind: "conversation.changed", CID: cid, Version: seq, Seq: seq, Time: now})
+	return p.Emit(ctx, tx, p.Event{Kind: "conversation.changed", CID: cid, Version: seq, Seq: seq, Time: now, Reference: mid, Change: kind})
 }
 
 func (m Message) commit() *messagepb.Commit {

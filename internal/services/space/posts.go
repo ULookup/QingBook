@@ -139,6 +139,9 @@ func (s *Service) writePost(ctx context.Context, r *spacepb.PostWrite, edit bool
 			if err != nil {
 				return err
 			}
+			if err = projectPost(ctx, tx, ref.PostId, true); err != nil {
+				return err
+			}
 			if err = s.notify(ctx, tx, ref.PostId, "", recipients); err != nil {
 				return err
 			}
@@ -151,9 +154,13 @@ func (s *Service) writePost(ctx context.Context, r *spacepb.PostWrite, edit bool
 	return s.GetPost(ctx, ref)
 }
 
-func deletePost(tx *gorm.DB, id string, version int64) error {
-	return tx.Model(&Post{}).Where(p.Fields{"post_id": id, "version": version}).
-		Updates(p.Fields{"deleted": true, "body_text": "", "image_key": "", "mentions": "", "version": version + 1, "updated_at": p.Now()}).Error
+func deletePost(ctx context.Context, tx *gorm.DB, id string, version int64) error {
+	res := tx.Model(&Post{}).Where(p.Fields{"post_id": id, "version": version, "deleted": false}).
+		Updates(p.Fields{"deleted": true, "body_text": "", "image_key": "", "mentions": "", "version": version + 1, "updated_at": p.Now()})
+	if res.Error != nil || res.RowsAffected == 0 {
+		return res.Error
+	}
+	return projectPost(ctx, tx, id, true)
 }
 
 func (s *Service) DeletePost(ctx context.Context, r *spacepb.PostDelete) (*commonpb.Empty, error) {
@@ -174,7 +181,7 @@ func (s *Service) DeletePost(ctx context.Context, r *spacepb.PostDelete) (*commo
 			if version != r.ExpectedVersion {
 				return p.Conflict
 			}
-			if err = deletePost(tx, r.PostId, version); err != nil {
+			if err = deletePost(ctx, tx, r.PostId, version); err != nil {
 				return err
 			}
 			return p.Emit(ctx, tx, p.Event{Kind: "space.changed", Key: r.PostId, Version: version + 1, Users: []string{p.UID(ctx)}})
@@ -256,6 +263,9 @@ func (s *Service) interact(ctx context.Context, r *spacepb.PostState, favorite b
 				err = tx.Model(&interaction).Updates(p.Fields{"liked": liked, "saved_at": saved}).Error
 			}
 			if err != nil {
+				return err
+			}
+			if err = projectInteraction(ctx, tx, r.PostId, favorite, liked, saved != 0); err != nil {
 				return err
 			}
 			return p.Emit(ctx, tx, p.Event{Kind: "space.changed", Key: r.PostId, Users: []string{uid}})

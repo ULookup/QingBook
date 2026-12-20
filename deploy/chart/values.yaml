@@ -24,7 +24,15 @@ env:
 kafka:
   brokers: kafka.messaging.svc.cluster.local:9092
   topic: qs.events.v1
+  recommendationTopic: qs.recommendation.v1
   lagThreshold: "20000"
+# External ES. A disabled reader lets operators verify a backfill before use.
+search:
+  enabled: false
+  reads: true
+  prefix: qingbook
+  reconcileInterval: 24h
+  tokenSecret: qingbook-index-reader
 # Provision an append-only topic with the exact partition count before enabling.
 asyncWrites:
   enabled: false
@@ -93,6 +101,9 @@ workloads:
   conversation: {type: rpc, secret: conversation, min: 2, max: 10}
   receipt: {type: rpc, secret: receipt, min: 2, max: 12}
   space: {type: rpc, secret: space, min: 2, max: 10}
+  recommendation: {type: rpc, secret: recommendation, dbOnly: true, min: 2, max: 8}
+  search: {type: rpc, min: 2, max: 8}
+  search-indexer: {type: consumer, group: qs-search-indexer, min: 1, max: 1}
   calendar: {type: rpc, secret: calendar, min: 2, max: 10}
   assistant: {type: rpc, secret: assistant, min: 2, max: 8}
   config-center: {type: rpc, secret: config-center, min: 2, max: 4}
@@ -151,7 +162,8 @@ callers:
     calendar: [Message/PublishActivityCard]
     assistant: [Message/GetGroupContext]
   message-store:
-    message: [MessageStore/Append, MessageStore/InspectSend, MessageStore/InspectReceipt, MessageStore/LookupCommit, MessageStore/ReadRange, MessageStore/ReadTargets, MessageStore/ReadMetadata, MessageStore/ApplyMutation]
+    search-indexer: [MessageStore/ReadMessageIndex]
+    message: [MessageStore/GetHeads, MessageStore/Append, MessageStore/InspectSend, MessageStore/InspectReceipt, MessageStore/LookupCommit, MessageStore/ReadRange, MessageStore/ReadTargets, MessageStore/ReadMetadata, MessageStore/ApplyMutation]
     message-writer: [MessageStore/ReadMetadata]
     group: [MessageStore/GetHeads]
     friend: [MessageStore/Append, MessageStore/ReadTargets]
@@ -163,8 +175,14 @@ callers:
   receipt:
     gateway: [Receipt/ReportViewed, Receipt/GetReaders, Receipt/GetReadState]
     conversation: [Receipt/BatchGetReadState]
+  search:
+    space: [Search/FindPosts]
+    message: [Search/FindMessages]
+  recommendation:
+    space: [Recommendation/GetCandidates, Recommendation/RecordFeedback]
   space:
-    gateway: [Space/CreatePost, Space/UpdatePost, Space/DeletePost, Space/GetPost, Space/GetPostImage, Space/ListPosts, Space/SetPostLike, Space/SetFavorite, Space/CreateComment, Space/DeleteComment, Space/ListComments, Space/ListNotifications, Space/MarkNotificationsRead, Space/SetNotificationMute, Space/ListNotificationMutes, Space/ReportContent, Space/ListMyReports]
+    search-indexer: [Space/ReadPostIndex, Space/ConfirmPostIndex]
+    gateway: [Space/CreatePost, Space/UpdatePost, Space/DeletePost, Space/GetPost, Space/GetPostImage, Space/SearchPosts, Space/RecordRecommendationFeedback, Space/ListPosts, Space/SetPostLike, Space/SetFavorite, Space/CreateComment, Space/DeleteComment, Space/ListComments, Space/ListNotifications, Space/MarkNotificationsRead, Space/SetNotificationMute, Space/ListNotificationMutes, Space/ReportContent, Space/ListMyReports]
   calendar:
     gateway: [Calendar/CreateSchedule, Calendar/UpdateSchedule, Calendar/DeleteSchedule, Calendar/GetSchedule, Calendar/ListSchedules, Calendar/CheckScheduleConflicts, Calendar/CreateActivity, Calendar/UpdateActivity, Calendar/CancelActivity, Calendar/GetActivity, Calendar/JoinActivity, Calendar/LeaveActivity, Calendar/SetActivityPreferences]
     assistant: [Calendar/CreateConfirmedSchedule, Calendar/GetSchedule, Calendar/CheckAvailability]
