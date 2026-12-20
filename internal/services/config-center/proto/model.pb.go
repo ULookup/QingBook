@@ -40,8 +40,14 @@ type ModelSettings struct {
 	RequestsPerMinute   int32                  `protobuf:"varint,14,opt,name=requests_per_minute,json=requestsPerMinute,proto3" json:"requests_per_minute,omitempty"`
 	CompletionTimeoutMs int32                  `protobuf:"varint,15,opt,name=completion_timeout_ms,json=completionTimeoutMs,proto3" json:"completion_timeout_ms,omitempty"`
 	Provider            string                 `protobuf:"bytes,16,opt,name=provider,proto3" json:"provider,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Omitted options default on, including pre-upgrade snapshots.
+	// Presence preserves an explicit false across binary round trips.
+	RollingSummary     *bool `protobuf:"varint,17,opt,name=rolling_summary,json=rollingSummary,proto3,oneof" json:"rolling_summary,omitempty"`
+	HistorySearch      *bool `protobuf:"varint,18,opt,name=history_search,json=historySearch,proto3,oneof" json:"history_search,omitempty"`
+	HistoryCrossThread *bool `protobuf:"varint,19,opt,name=history_cross_thread,json=historyCrossThread,proto3,oneof" json:"history_cross_thread,omitempty"`
+	HistoryPlanning    *bool `protobuf:"varint,20,opt,name=history_planning,json=historyPlanning,proto3,oneof" json:"history_planning,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ModelSettings) Reset() {
@@ -186,6 +192,34 @@ func (x *ModelSettings) GetProvider() string {
 	return ""
 }
 
+func (x *ModelSettings) GetRollingSummary() bool {
+	if x != nil && x.RollingSummary != nil {
+		return *x.RollingSummary
+	}
+	return false
+}
+
+func (x *ModelSettings) GetHistorySearch() bool {
+	if x != nil && x.HistorySearch != nil {
+		return *x.HistorySearch
+	}
+	return false
+}
+
+func (x *ModelSettings) GetHistoryCrossThread() bool {
+	if x != nil && x.HistoryCrossThread != nil {
+		return *x.HistoryCrossThread
+	}
+	return false
+}
+
+func (x *ModelSettings) GetHistoryPlanning() bool {
+	if x != nil && x.HistoryPlanning != nil {
+		return *x.HistoryPlanning
+	}
+	return false
+}
+
 type ModelAccess struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
@@ -294,7 +328,7 @@ var File_services_config_center_proto_model_proto protoreflect.FileDescriptor
 
 const file_services_config_center_proto_model_proto_rawDesc = "" +
 	"\n" +
-	"(services/config-center/proto/model.proto\x12\x15qingshu.config_center\"\xbd\x04\n" +
+	"(services/config-center/proto/model.proto\x12\x15qingshu.config_center\"\xd3\x06\n" +
 	"\rModelSettings\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x03R\aversion\x12\x18\n" +
 	"\aenabled\x18\x02 \x01(\bR\aenabled\x12\x1a\n" +
@@ -314,7 +348,15 @@ const file_services_config_center_proto_model_proto_rawDesc = "" +
 	"toolRounds\x12.\n" +
 	"\x13requests_per_minute\x18\x0e \x01(\x05R\x11requestsPerMinute\x122\n" +
 	"\x15completion_timeout_ms\x18\x0f \x01(\x05R\x13completionTimeoutMs\x12\x1a\n" +
-	"\bprovider\x18\x10 \x01(\tR\bprovider\"F\n" +
+	"\bprovider\x18\x10 \x01(\tR\bprovider\x12,\n" +
+	"\x0frolling_summary\x18\x11 \x01(\bH\x00R\x0erollingSummary\x88\x01\x01\x12*\n" +
+	"\x0ehistory_search\x18\x12 \x01(\bH\x01R\rhistorySearch\x88\x01\x01\x125\n" +
+	"\x14history_cross_thread\x18\x13 \x01(\bH\x02R\x12historyCrossThread\x88\x01\x01\x12.\n" +
+	"\x10history_planning\x18\x14 \x01(\bH\x03R\x0fhistoryPlanning\x88\x01\x01B\x12\n" +
+	"\x10_rolling_summaryB\x11\n" +
+	"\x0f_history_searchB\x17\n" +
+	"\x15_history_cross_threadB\x13\n" +
+	"\x11_history_planning\"F\n" +
 	"\vModelAccess\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12!\n" +
 	"\fversion_only\x18\x02 \x01(\bR\vversionOnly\"h\n" +
@@ -354,6 +396,7 @@ func file_services_config_center_proto_model_proto_init() {
 	if File_services_config_center_proto_model_proto != nil {
 		return
 	}
+	file_services_config_center_proto_model_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

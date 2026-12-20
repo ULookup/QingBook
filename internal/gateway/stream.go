@@ -247,7 +247,8 @@ func decodePart(request, msg proto.Message) (streamPart, error) {
 					return streamPart{kind: "reset"}, nil
 				}
 			case *assistantpb.AssistantUpdate_Progress:
-				if x.Progress == "tool" {
+				switch x.Progress {
+				case "thinking", "searching", "verifying", "checking_calendar", "preparing_schedule", "tool", "writing":
 					return streamPart{kind: "progress", value: x.Progress}, nil
 				}
 			case *assistantpb.AssistantUpdate_FinalTurn:

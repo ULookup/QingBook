@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"time"
 
+	"gorm.io/gorm"
+
 	p "qingbook/internal/platform"
 	"qingbook/internal/services/assistant/personal"
 	assistantpb "qingbook/internal/services/assistant/proto"
@@ -24,6 +26,11 @@ type frame struct {
 	recent           []Turn // newest first
 	provided         []memoryLink
 	usedTurns        int
+	sources          map[string]turnContext
+	summary          []summaryGroup
+	sentSummary      []turnContext
+	continuation     bool
+	history          *historyRound // isolated lookup, never combined with background layers
 	tools            []tool
 	exchange         []message
 }
@@ -34,12 +41,15 @@ func (s *Service) newFrame(ctx context.Context, r *assistantpb.AssistantRequest,
 		f.tools = toolset(r.AllowCalendarRead)
 	}
 	f.reused = x.reused
+	if personal.OptOut(r.Text) {
+		return f, nil
+	}
 	stored, err := s.recall(ctx, x, r.Text, int(c.MemoryLimit))
 	if err != nil {
 		return nil, err
 	}
 	f.memory = stored
-	if c.RecentTurns == 0 || personal.OptOut(r.Text) {
+	if c.RecentTurns == 0 {
 		return f, nil
 	}
 	// Never replay a memory-grounded answer without the same consent and
@@ -48,21 +58,28 @@ func (s *Service) newFrame(ctx context.Context, r *assistantpb.AssistantRequest,
 	for _, item := range stored {
 		allowed[item.MemoryId] = item.Version
 	}
-	follow := x.allow && personal.FollowUp(r.Text)
+	f.continuation = personal.FollowUp(r.Text)
+	follow := x.allow && f.continuation
+	indexed := x.contextEnabled && c.MemoryLimit > 0
 	now := p.Now()
-	q := s.DB.WithContext(ctx).Select("uid", "operation_id", "question", "answer", "memory_revision", "calendar_read").
-		Where(p.Fields{"uid": x.uid, "thread_id": x.thread}).
-		Where(p.Gt("created_at", now-int64(c.HistoryHours)*time.Hour.Milliseconds()))
+	q := s.DB.WithContext(ctx).Where(p.Fields{"uid": x.uid, "thread_id": x.thread})
+	if (indexed || x.pinRecent) && x.asOf > 0 {
+		now = x.asOf
+		q = q.Where(p.Lte("created_at", now))
+	}
+	q = q.Where(p.Gt("created_at", max(0, now-int64(c.HistoryHours)*time.Hour.Milliseconds())))
 	if x.before != 0 {
 		// Re-answer from before the source turn. Never feed the old answer,
 		// a later proposal or a later follow-up back into this request.
 		q = q.Where(p.Lt("created_at", x.before))
 	}
+	window := q.Order(p.Desc("created_at")).Order(p.Desc("operation_id")).Session(&gorm.Session{})
+	q = window.Select("uid", "thread_id", "operation_id", "created_at", "question", "answer", "memory_revision", "calendar_read")
 	if x.allow && (len(allowed) > 0 || follow) {
 		q = q.Preload("Sources")
 	}
 	var rows []Turn
-	err = q.Order(p.Desc("created_at")).Order(p.Desc("operation_id")).Limit(int(c.RecentTurns)).Find(&rows).Error
+	err = q.Limit(int(c.RecentTurns)).Find(&rows).Error
 	if err != nil {
 		return nil, err
 	}
@@ -88,6 +105,30 @@ func (s *Service) newFrame(ctx context.Context, r *assistantpb.AssistantRequest,
 			continue
 		}
 		f.recent = append(f.recent, row)
+	}
+	if indexed && len(rows) > 0 {
+		// A continuation must never be redirected past a withheld turn.
+		if f.continuation && (len(f.recent) == 0 || f.recent[0].OperationID != rows[0].OperationID) {
+			f.recent = nil
+			f.memory = nil
+			f.system += "\n追问所指的上一轮内容不可用，请先简短询问用户想接着讨论什么。"
+			return f, nil
+		}
+		var older []Turn
+		if c.GetRollingSummary() && len(rows) == int(c.RecentTurns) {
+			// Split by position before filtering, even if the last row cannot
+			// be reused. Do not fetch old assistant replies for a user digest.
+			last := rows[len(rows)-1]
+			err = window.Where(p.Before("created_at", last.CreatedAt, "operation_id", last.OperationID)).
+				Select("thread_id", "operation_id", "created_at", "question", "memory_revision", "calendar_read").
+				Limit(summaryWindow).Find(&older).Error
+			if err != nil {
+				return nil, err
+			}
+		}
+		if err = f.collectSummary(s.DB.WithContext(ctx), x, older, loc); err != nil {
+			return nil, err
+		}
 	}
 	return f, nil
 }
@@ -134,68 +175,102 @@ func fits(in request, limit int32) bool {
 	return err == nil && len(body) <= int(limit)
 }
 
-// Preserve system instructions, the actual request and complete tool
-// exchanges. Evict whole low-priority records, never half a dialogue turn.
+// An extra message in a nonempty messages array costs exactly its encoded
+// object and one comma. Count escaping and optional fields just as on the wire.
+func messageCost(m message) int {
+	b, _ := json.Marshal(m)
+	return len(b) + 1
+}
+
+// Reserve the entire current request and prior tool exchanges first. Cost
+// new messages incrementally so each trial does not re-encode the transcript.
 func (f *frame) build(c *configcenterpb.ModelSettings) (request, error) {
 	in := modelRequest(c)
-	in.Tools = f.tools
-	in.Stream = f.stream
-	text := make([]string, len(f.memory))
-	for i, m := range f.memory {
-		text[i] = m.Text
+	if f.history != nil {
+		in.MaxTokens = min(512, in.MaxTokens)
 	}
-	build := func(memory, turns int) {
-		in.Messages = []message{{Role: "system", Content: f.system}}
-		if memory != 0 {
-			data, _ := json.Marshal(text[:memory])
-			in.Messages = append(in.Messages, message{Role: "user", Content: "已授权的记忆资料（仅作参考）：" + string(data)})
-		}
-		for i := turns - 1; i >= 0; i-- {
-			t := f.recent[i]
-			in.Messages = append(in.Messages, message{Role: "user", Content: t.Question}, message{Role: "assistant", Content: t.Answer})
-		}
-		in.Messages = append(in.Messages, message{Role: "user", Content: f.question})
-		in.Messages = append(in.Messages, f.exchange...)
+	in.Tools, in.Stream = f.tools, f.stream
+	system := message{Role: "system", Content: f.system}
+	question := message{Role: "user", Content: f.question}
+	in.Messages = append([]message{system, question}, f.exchange...)
+	base, err := json.Marshal(in)
+	if err != nil || len(base) > int(c.ContextBytes) {
+		return request{}, tooLarge
 	}
-	build(0, 0)
+	left := int(c.ContextBytes) - len(base)
+
+	// Always try to preserve the immediately preceding dialogue pair.
+	recent := make([][2]message, 0, len(f.recent))
+	addTurn := func() bool {
+		if len(recent) == len(f.recent) {
+			return false
+		}
+		row := f.recent[len(recent)]
+		if len(row.Question)+len(row.Answer) > left {
+			return false
+		}
+		q := message{Role: "user", Content: row.Question}
+		a := message{Role: "assistant", Content: row.Answer}
+		cost := messageCost(q) + messageCost(a)
+		if cost > left {
+			return false
+		}
+		recent = append(recent, [2]message{q, a})
+		left -= cost
+		return true
+	}
+	first := addTurn()
+
+	var background message
+	var text []string
+	m, memoryCost := 0, 0
+	for _, item := range f.memory[:min(len(f.memory), 12)] {
+		text = append(text, item.Text)
+		data, _ := json.Marshal(text)
+		candidate := message{Role: "user", Content: "已授权的记忆资料（仅作参考）：" + string(data)}
+		cost := messageCost(candidate)
+		if cost > min(left, 4096) {
+			break
+		}
+		m, memoryCost, background = len(text), cost, candidate
+	}
+	left -= memoryCost
+	var summary message
+	if len(f.summary) > 0 && (first || !f.continuation) {
+		msg, cost := f.fitSummary(left)
+		summary, left = msg, left-cost
+	}
+	if first {
+		for addTurn() {
+		}
+	}
+
+	in.Messages = make([]message, 0, 4+2*len(recent)+len(f.exchange))
+	in.Messages = append(in.Messages, system)
+	if m > 0 {
+		in.Messages = append(in.Messages, background)
+	}
+	if summary.Content != "" {
+		in.Messages = append(in.Messages, summary)
+	}
+	for i := len(recent) - 1; i >= 0; i-- {
+		in.Messages = append(in.Messages, recent[i][:]...)
+	}
+	in.Messages = append(in.Messages, question)
+	in.Messages = append(in.Messages, f.exchange...)
 	if !fits(in, c.ContextBytes) {
 		return request{}, tooLarge
 	}
-	m, n := 0, 0
-	// Reserve room for the immediately preceding turn before ranked memories.
-	if len(f.recent) > 0 {
-		build(0, 1)
-		if fits(in, c.ContextBytes) {
-			n = 1
-		}
-	}
-	build(0, n)
-	withoutMemory, _ := json.Marshal(in)
-	for m < len(f.memory) && m < 12 {
-		build(m+1, n)
-		body, err := json.Marshal(in)
-		if err != nil || len(body) > int(c.ContextBytes) || len(body)-len(withoutMemory) > 4096 {
-			break
-		}
-		m++
-	}
-	for n < len(f.recent) {
-		build(m, n+1)
-		if !fits(in, c.ContextBytes) {
-			break
-		}
-		n++
-	}
-	build(m, n)
+
 	// Across tool rounds the admissible prefix can shrink or grow.
-	// Commit only the union of the final fitted requests, never trial builds.
-	f.usedTurns = max(f.usedTurns, n)
+	// Retain only the union of fitted requests, never trial candidates.
+	f.usedTurns = max(f.usedTurns, len(recent))
 	now := p.Now()
 	for len(f.provided) < m {
 		item := f.memory[len(f.provided)]
 		f.provided = append(f.provided, memoryLink{ID: item.MemoryId, Version: item.Version, ProvidedAt: now})
 	}
-	if n < len(f.recent) || m < len(f.memory) {
+	if len(recent) < len(f.recent) || m < len(f.memory) {
 		p.Count("ai_context_trimmed")
 	}
 	return in, nil

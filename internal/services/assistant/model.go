@@ -46,12 +46,14 @@ type Clients struct {
 type Service struct {
 	assistantpb.UnimplementedAssistantServer
 	memoryServices
-	DB       *p.DB
-	RPC      Clients
-	token    string
-	client   *http.Client
-	loopback bool
-	slots    chan struct{}
+	DB        *p.DB
+	RPC       Clients
+	token     string
+	client    *http.Client
+	loopback  bool
+	slots     chan struct{}
+	readSlots chan struct{}
+	versions  modelVersionChecks
 }
 
 var (
@@ -75,7 +77,11 @@ func New(db *p.DB, clients Clients, token string, loopback bool, concurrency int
 		IdleConnTimeout: 60 * time.Second, TLSHandshakeTimeout: 4 * time.Second, MaxResponseHeaderBytes: 32 << 10,
 		TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12}}
 	client := &http.Client{Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	return &Service{DB: db, RPC: clients, token: token, client: client, loopback: loopback, slots: make(chan struct{}, max(1, concurrency))}
+	return &Service{
+		DB: db, RPC: clients, token: token, client: client, loopback: loopback,
+		slots:     make(chan struct{}, max(1, concurrency)),
+		readSlots: make(chan struct{}, max(readParallelism, concurrency)),
+	}
 }
 
 func (s *Service) Close() { s.client.CloseIdleConnections() }
@@ -86,9 +92,15 @@ func (s *Service) settings(ctx context.Context, versionOnly bool) (*configcenter
 	}
 	// Service discovery can stall during a configuration-center outage.
 	// Never spend the model's entire inference budget on a missing snapshot.
-	lookup, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
+	lookup, cancel := context.WithTimeout(ctx, modelConfigTimeout)
 	defer cancel()
-	c, err := s.RPC.ConfigCenter.ReadModelConfig(lookup, &configcenterpb.ModelAccess{Token: s.token, VersionOnly: versionOnly})
+	var c *configcenterpb.ModelConfig
+	var err error
+	if versionOnly {
+		c, err = s.checkModelVersion(lookup)
+	} else {
+		c, err = s.RPC.ConfigCenter.ReadModelConfig(lookup, &configcenterpb.ModelAccess{Token: s.token})
+	}
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
@@ -99,8 +111,12 @@ func (s *Service) settings(ctx context.Context, versionOnly bool) (*configcenter
 		p.Count("model_config_read_failure")
 		return nil, p.Unavailable
 	}
-	if !versionOnly && modelconfig.Validate(c, s.loopback) != nil {
-		return nil, failed
+	if !versionOnly {
+		if modelconfig.Validate(c, s.loopback) != nil {
+			return nil, failed
+		}
+		// A rolling upgrade may still reach an older ConfigCenter.
+		modelconfig.ApplyAgentDefaults(c.Settings)
 	}
 	return c, nil
 }

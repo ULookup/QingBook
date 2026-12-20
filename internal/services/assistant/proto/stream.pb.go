@@ -22,12 +22,14 @@ const (
 )
 
 type PersonalAI struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Enabled       bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
-	UsageNotice   string                 `protobuf:"bytes,3,opt,name=usage_notice,json=usageNotice,proto3" json:"usage_notice,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	Enabled               bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Version               int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	UsageNotice           string                 `protobuf:"bytes,3,opt,name=usage_notice,json=usageNotice,proto3" json:"usage_notice,omitempty"`
+	NoticeVersion         int32                  `protobuf:"varint,4,opt,name=notice_version,json=noticeVersion,proto3" json:"notice_version,omitempty"`
+	AcceptedNoticeVersion int32                  `protobuf:"varint,5,opt,name=accepted_notice_version,json=acceptedNoticeVersion,proto3" json:"accepted_notice_version,omitempty"` // zero when disabled
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *PersonalAI) Reset() {
@@ -81,11 +83,26 @@ func (x *PersonalAI) GetUsageNotice() string {
 	return ""
 }
 
+func (x *PersonalAI) GetNoticeVersion() int32 {
+	if x != nil {
+		return x.NoticeVersion
+	}
+	return 0
+}
+
+func (x *PersonalAI) GetAcceptedNoticeVersion() int32 {
+	if x != nil {
+		return x.AcceptedNoticeVersion
+	}
+	return 0
+}
+
 type PersonalAISetting struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Enabled         bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	ExpectedVersion int64                  `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
 	OperationId     string                 `protobuf:"bytes,3,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	NoticeVersion   int32                  `protobuf:"varint,4,opt,name=notice_version,json=noticeVersion,proto3" json:"notice_version,omitempty"` // Omit for the current notice on a new grant. Existing grants keep their version.
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -139,6 +156,13 @@ func (x *PersonalAISetting) GetOperationId() string {
 		return x.OperationId
 	}
 	return ""
+}
+
+func (x *PersonalAISetting) GetNoticeVersion() int32 {
+	if x != nil {
+		return x.NoticeVersion
+	}
+	return 0
 }
 
 type AssistantUpdate struct {
@@ -341,16 +365,19 @@ var File_services_assistant_proto_stream_proto protoreflect.FileDescriptor
 
 const file_services_assistant_proto_stream_proto_rawDesc = "" +
 	"\n" +
-	"%services/assistant/proto/stream.proto\x12\x11qingshu.assistant\x1a#services/assistant/proto/chat.proto\x1a'services/assistant/proto/insights.proto\"c\n" +
+	"%services/assistant/proto/stream.proto\x12\x11qingshu.assistant\x1a#services/assistant/proto/chat.proto\x1a'services/assistant/proto/insights.proto\"\xc2\x01\n" +
 	"\n" +
 	"PersonalAI\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x12!\n" +
-	"\fusage_notice\x18\x03 \x01(\tR\vusageNotice\"{\n" +
+	"\fusage_notice\x18\x03 \x01(\tR\vusageNotice\x12%\n" +
+	"\x0enotice_version\x18\x04 \x01(\x05R\rnoticeVersion\x126\n" +
+	"\x17accepted_notice_version\x18\x05 \x01(\x05R\x15acceptedNoticeVersion\"\xa2\x01\n" +
 	"\x11PersonalAISetting\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\x12!\n" +
-	"\foperation_id\x18\x03 \x01(\tR\voperationId\"\xaa\x01\n" +
+	"\foperation_id\x18\x03 \x01(\tR\voperationId\x12%\n" +
+	"\x0enotice_version\x18\x04 \x01(\x05R\rnoticeVersion\"\xaa\x01\n" +
 	"\x0fAssistantUpdate\x12\x16\n" +
 	"\x05delta\x18\x01 \x01(\tH\x00R\x05delta\x12\x16\n" +
 	"\x05reset\x18\x02 \x01(\bH\x00R\x05reset\x12\x1c\n" +

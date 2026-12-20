@@ -74,6 +74,13 @@ func (s *Service) invalidate(ctx context.Context, r *assistantpb.AssistantReques
 			}
 			return nil
 		}
+		var pending turnContext
+		if err = tx.Select("digest", "operation_id").Where(p.Fields{"uid": uid, "operation_id": r.OperationId}).Limit(1).Find(&pending).Error; err != nil {
+			return err
+		}
+		if pending.OperationID != "" && pending.Digest != digest {
+			return p.Duplicate
+		}
 		if err = state.Start(tx, forget); err != nil {
 			return err
 		}
@@ -88,11 +95,20 @@ func clearReceipts(tx *gorm.DB, uid, thread string) error {
 		Updates(p.Fields{"thread_scope": "", "digest": "", "epoch": 0, "sequence_no": 0}).Error; err != nil {
 		return err
 	}
+	// Abandonment removes the pending turn. Its original context boundary
+	// must also become a tombstone before the context rows are removed.
+	if err := clearOperationIDs(tx.Model(&turnContext{}).Where(p.Fields{"uid": uid, "thread_id": thread, "kind": attemptKind}), tx, uid); err != nil {
+		return err
+	}
+	return clearOperationIDs(tx.Model(&Turn{}).Where(p.Fields{"uid": uid, "thread_id": thread}), tx, uid)
+}
+
+func clearOperationIDs(query, tx *gorm.DB, uid string) error {
 	const batch = 256
 	after := ""
 	for {
 		var ops []string
-		if err := tx.Model(&Turn{}).Where(p.Fields{"uid": uid, "thread_id": thread}).
+		if err := query.Session(&gorm.Session{}).
 			Where(p.Gt("operation_id", after)).Order(p.Asc("operation_id")).Limit(batch).Pluck("operation_id", &ops).Error; err != nil {
 			return err
 		}
@@ -124,5 +140,9 @@ func (s *Service) replay(ctx context.Context, r *assistantpb.AssistantRequest) (
 	if row.ThreadID != r.ThreadId || row.Digest != p.Digest(r) {
 		return nil, p.Duplicate
 	}
-	return row.view()
+	rows := []Turn{row}
+	if err = restoreHistory(s.DB.WithContext(ctx), p.UID(ctx), rows); err != nil {
+		return nil, err
+	}
+	return rows[0].view()
 }

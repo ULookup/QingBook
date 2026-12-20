@@ -114,6 +114,22 @@ func normalize(text string) string {
 	return strings.ToLower(strings.TrimSpace(text))
 }
 
+// SafeHistory applies the source protections independently of preference
+// classification. A one-off travel constraint may be useful in this thread
+// even though it must never be learned as a stable preference.
+func SafeHistory(text string) bool {
+	q := normalize(text)
+	if q == "" || unsafe(q) || OptOut(q) {
+		return false
+	}
+	if strings.IndexFunc(q, func(r rune) bool { return unicode.Is(unicode.Han, r) }) < 0 {
+		return true
+	}
+	// Spacing must not hide a Chinese name, an instruction or a secret.
+	tight := strings.Join(strings.Fields(q), "")
+	return tight == q || !unsafe(tight)
+}
+
 // Do not forward multi-line payloads, quoted speech, links or formatted
 // records to an extractor. Short preference statements do not need these.
 func unsafe(text string) bool {

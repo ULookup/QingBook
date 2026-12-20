@@ -31,6 +31,26 @@ type streamProbe struct {
 	ask func(*assistantpb.AssistantRequest, assistantpb.Assistant_AskAssistantStreamServer) error
 }
 
+func TestAssistantProgressUsesServerStages(t *testing.T) {
+	for _, name := range []string{"tool", "thinking", "searching", "checking_calendar", "preparing_schedule", "verifying", "writing", "search_history", "raw args", ""} {
+		part, err := decodePart(&assistantpb.AssistantRequest{}, &assistantpb.AssistantUpdate{Body: &assistantpb.AssistantUpdate_Progress{Progress: name}})
+		switch name {
+		case "search_history", "raw args", "":
+			if err != p.Unavailable {
+				t.Errorf("unexpected stage %q accepted", name)
+			}
+		default:
+			if err != nil || part.kind != "progress" || part.value != name {
+				t.Errorf("stage %q: %v, %v", name, part, err)
+			}
+		}
+		_, err = decodePart(&assistantpb.GroupQuestion{}, &assistantpb.GroupUpdate{Body: &assistantpb.GroupUpdate_Progress{Progress: name}})
+		if (err == nil) != (name == "searching" || name == "verifying") {
+			t.Errorf("group stage %q: %v", name, err)
+		}
+	}
+}
+
 func (s streamProbe) AskAssistantStream(req *assistantpb.AssistantRequest, stream assistantpb.Assistant_AskAssistantStreamServer) error {
 	return s.ask(req, stream)
 }

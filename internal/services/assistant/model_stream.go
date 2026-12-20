@@ -18,6 +18,36 @@ import (
 
 type emitUpdate func(*assistantpb.AssistantUpdate) error
 
+// The turn goroutine owns progress. The SSE parser cannot announce tools
+// before their complete arguments and the entire batch have been checked.
+func (emit emitUpdate) stage(name string) error {
+	if emit == nil {
+		return nil
+	}
+	return emit(&assistantpb.AssistantUpdate{Body: &assistantpb.AssistantUpdate_Progress{Progress: name}})
+}
+
+// Only visible text starts writing. A new model round may follow a reset.
+// History selection stays private until the server has verified its sources.
+func (emit emitUpdate) roundPreview(private bool) emitUpdate {
+	if emit == nil {
+		return nil
+	}
+	if private {
+		return func(*assistantpb.AssistantUpdate) error { return nil }
+	}
+	writing := false
+	return func(u *assistantpb.AssistantUpdate) error {
+		if !writing && strings.TrimSpace(u.GetDelta()) != "" {
+			if err := emit.stage("writing"); err != nil {
+				return err
+			}
+			writing = true
+		}
+		return emit(u)
+	}
+}
+
 func (s *Service) generateStream(ctx context.Context, c *configcenterpb.ModelConfig, in request, emit emitUpdate) (message, error) {
 	start := time.Now()
 	defer func() { p.Observe("model_api", time.Since(start)) }()
@@ -195,13 +225,8 @@ func (r *streamRound) accept(payload []byte) error {
 				return err
 			}
 		}
-		if first {
-			if r.sent != 0 {
-				if err := r.emit(&assistantpb.AssistantUpdate{Body: &assistantpb.AssistantUpdate_Reset_{Reset_: true}}); err != nil {
-					return err
-				}
-			}
-			if err := r.emit(&assistantpb.AssistantUpdate{Body: &assistantpb.AssistantUpdate_Progress{Progress: "tool"}}); err != nil {
+		if first && r.sent != 0 {
+			if err := r.emit(&assistantpb.AssistantUpdate{Body: &assistantpb.AssistantUpdate_Reset_{Reset_: true}}); err != nil {
 				return err
 			}
 		}

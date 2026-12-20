@@ -6,6 +6,7 @@ var Models = []any{
 	&Thread{},
 	&Turn{},
 	&TurnMemory{},
+	&turnContext{},
 	&turnReceipt{},
 	&ExpressionDraft{},
 	&AIResult{},

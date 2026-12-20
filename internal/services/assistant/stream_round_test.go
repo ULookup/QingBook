@@ -152,7 +152,7 @@ func TestStreamToolRounds(t *testing.T) {
 	var events previews
 	turn, err := s.converseStream(t.Context(), c, r, time.UTC, f, func(ctx context.Context) error { return ctx.Err() }, events.emit)
 	if err != nil || turn.Answer != "已有安排" || !slices.Equal(turn.Tools, []string{"current_time", "check_availability"}) ||
-		!slices.Equal(events, []string{"暂时结论", "<reset>", "<tool>", "已有", "安排"}) || count.Load() != 2 || cal.queries.Load() != 1 {
+		!slices.Equal(events, []string{"<writing>", "暂时结论", "<reset>", "<checking_calendar>", "<thinking>", "<writing>", "已有", "安排"}) || count.Load() != 2 || cal.queries.Load() != 1 {
 		t.Fatalf("tool turn %v, events %q, %v", turn, events, err)
 	}
 }
@@ -184,7 +184,11 @@ func TestStreamToolValidationAndProposal(t *testing.T) {
 			f := &frame{system: "test", question: r.Text, tools: toolset(tc.allowed)}
 			var events previews
 			turn, err := s.converseStream(t.Context(), c, r, time.UTC, f, func(ctx context.Context) error { return ctx.Err() }, events.emit)
-			if err != tc.want || cal.queries.Load() != 0 || !slices.Equal(events, []string{"<tool>"}) {
+			var want []string
+			if tc.want == nil {
+				want = []string{"<preparing_schedule>"}
+			}
+			if err != tc.want || cal.queries.Load() != 0 || !slices.Equal(events, want) {
 				t.Fatalf("validation %v, calls %d, events %q", err, cal.queries.Load(), events)
 			}
 			if err == nil && (turn.Action.GetKind() != "create_schedule" || turn.Action.Status != "pending" || turn.Action.ActionId == "" || turn.Action.ExpiresAt <= p.Now()) {
