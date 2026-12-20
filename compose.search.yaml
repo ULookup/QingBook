@@ -1,21 +1,5 @@
-# Local-only. Isolate unauthenticated, synthetic-data ES on a private network
+# Included by compose.yaml. Isolate unauthenticated, synthetic-data ES on a private network
 # reachable only by the two search containers. No Elasticsearch host port.
-x-source: &source
-  QS_INDEX_TOKEN: ${QS_INDEX_TOKEN:-local-indexer-only-token-do-not-deploy}
-x-search: &search
-  QS_ES_URL: http://elasticsearch:9200
-  QS_ES_PREFIX: qingbook
-  QS_OTLP_ENDPOINT: ${QS_OTLP_ENDPOINT:-}
-  QS_TRACE_SAMPLE: ${QS_TRACE_SAMPLE:-0.05}
-  GOMEMLIMIT: 160MiB
-  GOMAXPROCS: "2"
-x-worker: &worker
-  restart: on-failure
-  read_only: true
-  security_opt: [no-new-privileges:true]
-  cap_drop: [ALL]
-  stop_grace_period: 50s
-  networks: [default, index]
 services:
   elasticsearch:
     image: ${QS_ES_IMAGE:-docker.elastic.co/elasticsearch/elasticsearch:9.6.0}
@@ -35,35 +19,3 @@ services:
       interval: 5s
       timeout: 4s
       retries: 40
-  search:
-    <<: *worker
-    image: qingbook/search:dev
-    environment: *search
-  search-indexer:
-    <<: *worker
-    image: qingbook/search-indexer:dev
-    environment:
-      <<: [*source, *search]
-      QS_KAFKA_BROKERS: kafka:9092
-    depends_on:
-      kafka-init: {condition: service_completed_successfully}
-      elasticsearch: {condition: service_healthy}
-      space: {condition: service_healthy}
-      message-store: {condition: service_healthy}
-  space:
-    environment:
-      <<: *source
-      QS_SEARCH_ENABLED: "true"
-  message:
-    environment:
-      QS_SEARCH_ENABLED: "true"
-  message-store:
-    environment: *source
-networks:
-  index:
-    internal: true
-    ipam:
-      config:
-        - subnet: ${QS_ES_SUBNET:-10.204.174.0/28}
-volumes:
-  qs-index:

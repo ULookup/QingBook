@@ -155,6 +155,17 @@ func TestSearchPostsSparseScanAndFallback(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := p.WithIdentity(t.Context(), p.Identity{UID: b.uid})
+	// The source contains a match on a later page. A healthy empty index
+	// must not start a SQL scan or manufacture a continuation.
+	for _, rejected := range []error{nil, p.Forbidden, p.Invalid, p.Limited} {
+		s := &space.Service{DB: db, Auth: f.app.RPC.Auth, Friend: f.app.RPC.Friend, Search: postSearchClient{find: func(context.Context, *searchpb.Query) (*searchpb.Hits, error) {
+			return &searchpb.Hits{}, rejected
+		}}}
+		page, err := s.SearchPosts(ctx, &spacepb.PostSearch{Query: "猫"})
+		if err != rejected || rejected == nil && (page == nil || len(page.Posts) != 0 || page.Next != "") {
+			t.Fatalf("unexpected fallback for %v: %v %v", rejected, page, err)
+		}
+	}
 	for _, mode := range []string{"offline", "invalid", "timeout"} {
 		t.Run(mode, func(t *testing.T) {
 			s := &space.Service{DB: db, Auth: f.app.RPC.Auth, Friend: f.app.RPC.Friend, Search: postSearchClient{find: func(ctx context.Context, q *searchpb.Query) (*searchpb.Hits, error) {
@@ -194,7 +205,8 @@ func TestSearchPostsMergesPendingAcrossEqualTimePages(t *testing.T) {
 	var pending []space.PostProjection
 	var indexed []*searchpb.Hit
 	var want []string
-	for i := 112; i > 0; i-- {
+	// The pending set exceeds one full page even before overlapping hits.
+	for i := 212; i > 0; i-- {
 		id := fmt.Sprintf("p-%03d", i)
 		row := space.Post{PostID: id, Author: author.uid, CreatedAt: 100, UpdatedAt: 100, Version: 1, Visibility: "public", BodyText: "目标"}
 		if i <= 105 {
@@ -243,6 +255,9 @@ func TestSearchPostsMergesPendingAcrossEqualTimePages(t *testing.T) {
 		page, err := s.SearchPosts(ctx, q)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if calls == 0 {
+			t.Fatal("large pending set bypassed a healthy index")
 		}
 		for _, post := range page.Posts {
 			got = append(got, post.PostId)

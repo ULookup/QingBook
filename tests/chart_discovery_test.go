@@ -6,6 +6,7 @@ import (
 	"io"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -16,9 +17,21 @@ func TestChartDiscoveryCredentials(t *testing.T) {
 	if _, err := exec.LookPath("helm"); err != nil {
 		t.Skip("Helm not installed")
 	}
-	for _, mode := range []string{"search.enabled=false", "search.enabled=true,search.reads=false", "search.enabled=true,search.reads=true"} {
-		t.Run(mode, func(t *testing.T) {
-			data, err := exec.Command("helm", "template", "qingbook", "../deploy/chart", "--set", mode).Output()
+	for _, mode := range []struct {
+		name, settings string
+		enabled, reads bool
+	}{
+		{"default", "", true, true},
+		{"disabled", "search.enabled=false", false, false},
+		{"index-only", "search.reads=false", true, false},
+		{"explicit", "search.enabled=true,search.reads=true", true, true},
+	} {
+		t.Run(mode.name, func(t *testing.T) {
+			args := []string{"template", "qingbook", "../deploy/chart"}
+			if mode.settings != "" {
+				args = append(args, "--set", mode.settings)
+			}
+			data, err := exec.Command("helm", args...).Output()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -71,6 +84,8 @@ func TestChartDiscoveryCredentials(t *testing.T) {
 					owners[v.Name] = append(owners[v.Name], name)
 					ref := v.ValueFrom.Ref
 					switch v.Name {
+					case "QS_SEARCH_ENABLED":
+						check(t, v.Value, strconv.FormatBool(mode.reads))
 					case "QS_ES_URL", "QS_ES_USERNAME", "QS_ES_PASSWORD":
 						if ref.Name != "qingbook-"+name || ref.Key != v.Name {
 							t.Fatal("shared ES credentials", name)
@@ -87,19 +102,17 @@ func TestChartDiscoveryCredentials(t *testing.T) {
 			}
 			check(t, roles["recommendation"], true)
 			check(t, owners["QS_RECOMMENDATION_TOPIC"], []string{"recommendation", "relay-space"})
-			enabled := strings.Contains(mode, "search.enabled=true")
-			check(t, roles["search"], enabled)
-			check(t, roles["search-indexer"], enabled)
+			check(t, roles["search"], mode.enabled)
+			check(t, roles["search-indexer"], mode.enabled)
 			for _, path := range []string{"/qingshu.space.Space/ReadPostIndex", "/qingshu.space.Space/ConfirmPostIndex", "/qingshu.message_store.MessageStore/ReadMessageIndex"} {
-				if enabled {
+				if mode.enabled {
 					check(t, callers[path], []string{"search-indexer"})
 				} else {
 					check(t, len(callers[path]), 0)
 				}
 			}
-			reads := strings.Contains(mode, "search.reads=true")
-			check(t, slices.Contains(callers["/qingshu.message_store.MessageStore/GetHeads"], "message"), reads)
-			if enabled {
+			check(t, slices.Contains(callers["/qingshu.message_store.MessageStore/GetHeads"], "message"), mode.reads)
+			if mode.enabled {
 				check(t, owners["QS_INDEX_TOKEN"], []string{"message-store", "search-indexer", "space"})
 				check(t, owners["QS_ES_PASSWORD"], []string{"search", "search-indexer"})
 			} else {
@@ -108,11 +121,7 @@ func TestChartDiscoveryCredentials(t *testing.T) {
 					t.Fatal("disabled search has access to source RPCs")
 				}
 			}
-			if reads {
-				check(t, owners["QS_SEARCH_ENABLED"], []string{"message", "space"})
-			} else {
-				check(t, len(owners["QS_SEARCH_ENABLED"]), 0)
-			}
+			check(t, owners["QS_SEARCH_ENABLED"], []string{"message", "space"})
 		})
 	}
 	for _, args := range []string{"kafka.recommendationTopic=qs.events.v1", "asyncWrites.enabled=true,kafka.recommendationTopic=qs.message-writes.v1"} {

@@ -201,8 +201,8 @@ spec:
               valueFrom:
                 secretKeyRef: {name: {{ $writes.keysSecret | quote }}, key: QS_WRITE_KEYS}
             {{- end }}
-            {{- if and $.Values.search.enabled $.Values.search.reads (has $app (list "message" "space")) }}
-            - {name: QS_SEARCH_ENABLED, value: "true"}
+            {{- if has $app (list "message" "space") }}
+            - {name: QS_SEARCH_ENABLED, value: {{ and $.Values.search.enabled $.Values.search.reads | quote }}}
             {{- end }}
             {{- if and $.Values.search.enabled (has $app (list "message-store" "space" "search-indexer")) }}
             - name: QS_INDEX_TOKEN

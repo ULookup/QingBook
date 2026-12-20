@@ -66,6 +66,13 @@ var (
 	ArchiveUnavailable = status.Error(codes.Unavailable, "ARCHIVE_UNAVAILABLE")
 )
 
+// RPCUnavailable distinguishes a failed dependency from a rejected request.
+// The parent request must still be live before starting any fallback work.
+func RPCUnavailable(ctx context.Context, err error) bool {
+	return ctx.Err() == nil && (status.Code(err) == codes.Unavailable ||
+		status.Code(err) == codes.DeadlineExceeded || errors.Is(err, context.DeadlineExceeded))
+}
+
 func Code(err error) string {
 	if err == nil {
 		return "OK"

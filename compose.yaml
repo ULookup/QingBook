@@ -1,5 +1,9 @@
 # Private local development network. These example credentials are local only.
 name: qingbook
+x-index-source: &index-source
+  QS_INDEX_TOKEN: ${QS_INDEX_TOKEN:-local-indexer-only-token-do-not-deploy}
+x-search-reader: &search-reader
+  QS_SEARCH_ENABLED: "${QS_SEARCH_ENABLED:-true}"
 x-server: &server
   restart: on-failure
   read_only: true
@@ -11,6 +15,11 @@ x-server: &server
     QS_TRACE_SAMPLE: ${QS_TRACE_SAMPLE:-0.05}
     GOMEMLIMIT: 96MiB
     GOMAXPROCS: "2"
+x-search: &search
+  <<: *common
+  QS_ES_URL: http://elasticsearch:9200
+  QS_ES_PREFIX: qingbook
+  GOMEMLIMIT: 160MiB
 x-s3: &s3
   QS_S3_ENDPOINT: minio:9000
   QS_S3_ACCESS_KEY: local-minio
@@ -152,6 +161,8 @@ services:
   message:
     <<: *server
     image: qingbook/message:dev
+    environment:
+      <<: [*common, *search-reader]
   push:
     <<: *server
     image: qingbook/push:dev
@@ -251,7 +262,7 @@ services:
       mysql: {condition: service_healthy}
       minio-init: {condition: service_completed_successfully}
     environment:
-      <<: [*common, *s3]
+      <<: [*common, *s3, *index-source]
       QS_REDIS_URL: ${QS_READ_CACHE_URL-redis://redis:6379}
       QS_CACHE_KEY: "4444444444444444444444444444444444444444444444444444444444444444"
       QS_MYSQL_DSN: qs_message_store:local-message_store-only@tcp(mysql:3306)/qs_message_store
@@ -307,9 +318,28 @@ services:
       minio-init: {condition: service_completed_successfully}
     ports: ["127.0.0.1:19092:9090"]
     environment:
-      <<: [*common, *s3]
+      <<: [*common, *s3, *index-source, *search-reader]
       QS_MYSQL_DSN: qs_space:local-space-only@tcp(mysql:3306)/qs_space
       QS_MODERATION_TOKEN: ${QS_MODERATION_TOKEN:-}
+  # Readers stay available when ES or the indexer is starting or offline.
+  elasticsearch:
+    extends: {file: compose.search.yaml, service: elasticsearch}
+  search:
+    <<: *server
+    image: qingbook/search:dev
+    networks: [default, index]
+    environment: *search
+  search-indexer:
+    <<: *server
+    image: qingbook/search-indexer:dev
+    networks: [default, index]
+    environment:
+      <<: [*search, *index-source]
+      QS_KAFKA_BROKERS: kafka:9092
+    depends_on:
+      kafka-init: {condition: service_completed_successfully}
+      space: {condition: service_healthy}
+      message-store: {condition: service_healthy}
   recommendation:
     <<: *server
     image: qingbook/recommendation:dev
@@ -405,7 +435,13 @@ volumes:
   qs-mysql:
   qs-objects:
   qs-kafka:
+  qs-index:
 networks:
+  index:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${QS_ES_SUBNET:-10.204.174.0/28}
   default:
     ipam:
       config:

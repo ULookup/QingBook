@@ -218,6 +218,8 @@ services:
         "registry": project, "tag": "dev", "imagePullPolicy": "Never", "kafka": {"brokers": kafka},
         "mesh": {"enabled": mesh}, "scaling": {"enabled": False}, "placement": {"required": True},
         "asyncWrites": {"enabled": True, "min": 2}, "messageStorage": {"sharded": True, "tables": 4},
+        # This ingress fixture provisions no external ES or index credentials.
+        "search": {"enabled": False},
         "readCache": {"enabled": True}, "env": {"QS_DB_MAX_OPEN": "8", "QS_BCRYPT_COST": "10",
                                                "QS_REGISTER_LIMIT": "2000"},
         "resources": {"requests": {"cpu": "50m", "memory": "48Mi"}, "limits": {"cpu": "1", "memory": "192Mi"}},

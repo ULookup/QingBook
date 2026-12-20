@@ -190,7 +190,9 @@ func readConfig(role string, migrateOnly bool) (Config, error) {
 		ReminderInterval:    dur("REMINDER_INTERVAL", "1s"),
 	}
 	if role == "space" || role == "message" || role == "local" {
-		c.SearchEnabled = flag("SEARCH_ENABLED", false)
+		// Deployed readers have a Search RPC target. The standalone SQLite
+		// process hosts Search itself and needs an explicit ES endpoint.
+		c.SearchEnabled = flag("SEARCH_ENABLED", role != "local" || env("ES_URL", "") != "")
 	}
 	if role == "space" || role == "message-store" || role == "search-indexer" || role == "local" {
 		c.IndexToken = env("INDEX_TOKEN", "")
