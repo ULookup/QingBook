@@ -22,6 +22,12 @@ message ModelSettings {
   int32 requests_per_minute = 14;
   int32 completion_timeout_ms = 15;
   string provider = 16;
+  // Omitted options default on, including pre-upgrade snapshots.
+  // Presence preserves an explicit false across binary round trips.
+  optional bool rolling_summary = 17;
+  optional bool history_search = 18;
+  optional bool history_cross_thread = 19;
+  optional bool history_planning = 20;
 }
 
 message ModelAccess { string token = 1; bool version_only = 2; }

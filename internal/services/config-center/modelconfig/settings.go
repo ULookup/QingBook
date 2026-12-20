@@ -12,14 +12,34 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
 
 var Disabled = status.Error(codes.FailedPrecondition, "AI_DISABLED")
 
 func Defaults() *configcenterpb.ModelSettings {
-	return &configcenterpb.ModelSettings{Provider: "openai-compatible", TimeoutMs: 25000, MaxOutputTokens: 1024,
+	c := &configcenterpb.ModelSettings{Provider: "openai-compatible", TimeoutMs: 25000, MaxOutputTokens: 1024,
 		ContextBytes: 24576, RecentTurns: 12, HistoryHours: 24, MemoryLimit: 12, GroupMinutes: 30, GroupMessages: 20,
 		ToolRounds: 3, RequestsPerMinute: 30, CompletionTimeoutMs: 3500}
+	ApplyAgentDefaults(c)
+	return c
+}
+
+// Older snapshots have no agent options. Fill only missing options so an
+// operator's explicit false survives storage, gRPC and read/modify/write.
+func ApplyAgentDefaults(c *configcenterpb.ModelSettings) {
+	if c.RollingSummary == nil {
+		c.RollingSummary = proto.Bool(true)
+	}
+	if c.HistorySearch == nil {
+		c.HistorySearch = proto.Bool(true)
+	}
+	if c.HistoryCrossThread == nil {
+		c.HistoryCrossThread = proto.Bool(true)
+	}
+	if c.HistoryPlanning == nil {
+		c.HistoryPlanning = proto.Bool(true)
+	}
 }
 
 // Check the actual dialed address as well as literals in the URL. Outbound

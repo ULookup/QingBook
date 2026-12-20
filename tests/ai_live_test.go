@@ -79,6 +79,7 @@ func TestDeepSeekAssistantStream(t *testing.T) {
 		t.Fatal("cannot send stream request")
 	}
 	var preview strings.Builder
+	writing := false
 	for seq := 1; ; {
 		var frame obj
 		if err := ws.ReadJSON(&frame); err != nil {
@@ -94,16 +95,31 @@ func TestDeepSeekAssistantStream(t *testing.T) {
 		if code, final := frame["code"]; final {
 			text, _ := payload["answer"].(string)
 			if code != "OK" || frame["event"] != nil || payload["operation_id"] != q["operation_id"] ||
-				preview.Len() == 0 || text != preview.String() || !strings.Contains(text, "你好") {
+				!writing || preview.Len() == 0 || text != preview.String() || !strings.Contains(text, "你好") {
 				t.Fatal("stream did not deliver a matching preview and final answer")
 			}
 			return
 		}
-		text, _ := payload["text"].(string)
-		if frame["event"] != "delta" || frame["seq"] != float64(seq) || text == "" {
-			t.Fatal("unexpected stream event")
+		if frame["seq"] != float64(seq) {
+			t.Fatal("stream events out of order")
 		}
-		preview.WriteString(text)
+		switch {
+		case seq == 1:
+			if frame["event"] != "progress" || payload["stage"] != "thinking" {
+				t.Fatal("missing thinking progress")
+			}
+		case frame["event"] == "progress":
+			if writing || payload["stage"] != "writing" {
+				t.Fatal("unexpected stream progress")
+			}
+			writing = true
+		default:
+			text, _ := payload["text"].(string)
+			if frame["event"] != "delta" || text == "" || !writing && strings.TrimSpace(text) != "" {
+				t.Fatal("unexpected stream event")
+			}
+			preview.WriteString(text)
+		}
 		seq++
 	}
 }

@@ -2,8 +2,8 @@ package assistant
 
 import (
 	"context"
-	"encoding/json"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -35,8 +35,15 @@ type params struct {
 	Additional bool                `json:"additionalProperties"`
 }
 type property struct {
-	Type string   `json:"type"`
-	Enum []string `json:"enum,omitempty"`
+	Type      string   `json:"type"`
+	Enum      []string `json:"enum,omitempty"`
+	MinLength int      `json:"minLength,omitempty"`
+	MaxLength int      `json:"maxLength,omitempty"`
+	Minimum   int      `json:"minimum,omitempty"`
+	Maximum   int      `json:"maximum,omitempty"`
+	Format    string   `json:"format,omitempty"`
+	Pattern   string   `json:"pattern,omitempty"`
+	Default   any      `json:"default,omitempty"`
 }
 
 func function(name, desc string, props map[string]property, required ...string) tool {
@@ -58,7 +65,7 @@ func toolset(availability bool) []tool {
 		}, "title", "start", "end", "time_zone", "reminder", "minutes_before"),
 	}
 	if availability {
-		tools = append(tools, function("check_availability", "按授权查询本人指定时间段是否空闲，仅返回忙或闲。start、end 用带偏移 RFC3339。", map[string]property{"start": str, "end": str}, "start", "end"))
+		tools = append(tools, function("check_availability", "按授权查询本人指定时间段是否空闲，仅返回忙或闲。start、end 用带偏移 RFC3339。多个独立时段可在同一轮分别调用。", map[string]property{"start": str, "end": str}, "start", "end"))
 	}
 	return tools
 }
@@ -118,17 +125,31 @@ type toolInput struct {
 	schedule     *scheduleArgs
 }
 
+// Authorization comes from the exact catalog in this model request. The
+// provider cannot introduce a different tool or replay an earlier call ID.
+func acceptCall(call toolCall, seen map[string]bool, offered []tool) bool {
+	if call.Type != "function" || !p.ValidID(call.ID) || seen[call.ID] {
+		return false
+	}
+	if !slices.ContainsFunc(offered, func(t tool) bool {
+		return t.Type == call.Type && t.Function.Name == call.Function.Name
+	}) {
+		return false
+	}
+	seen[call.ID] = true
+	return true
+}
+
 // Check the whole batch before making even a read-only calendar request.
-func validateTools(calls []toolCall, seen map[string]bool, calendar bool, loc *time.Location) ([]toolInput, error) {
-	if len(seen)+len(calls) > 8 || len(calls) > maxToolCalls {
+func validateTools(calls []toolCall, seen map[string]bool, offered []tool, calendar bool, loc *time.Location) ([]toolInput, error) {
+	if len(calls) == 0 || len(seen)+len(calls) > 8 || len(calls) > maxToolCalls {
 		return nil, toolRejected
 	}
 	inputs := make([]toolInput, len(calls))
 	for i, call := range calls {
-		if call.Type != "function" || !p.ValidID(call.ID) || seen[call.ID] {
+		if !acceptCall(call, seen, offered) {
 			return nil, toolRejected
 		}
-		seen[call.ID] = true
 		raw := call.Function.Arguments
 		switch call.Function.Name {
 		case "current_time":
@@ -162,67 +183,100 @@ func validateTools(calls []toolCall, seen map[string]bool, calendar bool, loc *t
 	return inputs, nil
 }
 
-func (s *Service) converseStream(ctx context.Context, c *configcenterpb.ModelConfig, r *assistantpb.AssistantRequest, loc *time.Location, f *frame, valid func(context.Context) error, emit func(*assistantpb.AssistantUpdate) error) (*assistantpb.AssistantTurn, error) {
+func (s *Service) converseStream(ctx context.Context, c *configcenterpb.ModelConfig, r *assistantpb.AssistantRequest, loc *time.Location, f *frame, valid func(context.Context) error, emit emitUpdate) (*assistantpb.AssistantTurn, error) {
 	f.stream = emit != nil
 	t := &assistantpb.AssistantTurn{ThreadId: r.ThreadId, OperationId: r.OperationId, Question: r.Text}
 	seen := map[string]bool{}
-	for round := 0; round <= int(c.Settings.ToolRounds); round++ {
-		if round == int(c.Settings.ToolRounds) {
+	maxRounds := int(c.Settings.ToolRounds)
+	if f.history != nil {
+		maxRounds = min(maxRounds, 2)
+	}
+	for round := 0; round <= maxRounds; round++ {
+		if round == maxRounds || f.history != nil && (len(f.history.prior) >= maxHistoryHits || !historyTimeLeft(ctx)) {
 			f.tools = nil
 		}
 		in, err := f.build(c.Settings)
 		if err != nil {
 			return nil, err
 		}
-		m, err := s.guardedResponse(ctx, c, in, valid, emit)
+		if round > 0 {
+			stage := "thinking"
+			if f.history != nil && len(f.history.prior) > 0 {
+				stage = "verifying"
+			}
+			if err = emit.stage(stage); err != nil {
+				return nil, err
+			}
+		}
+		m, err := s.guardedResponse(ctx, c, in, valid, emit.roundPreview(f.history != nil))
 		if err != nil {
 			return nil, err
 		}
 		if len(m.Calls) == 0 {
 			t.Answer = m.Content
+			if f.history != nil {
+				t.Answer, err = f.history.finish(m.Content)
+				if err != nil {
+					return nil, err
+				}
+			}
 			return t, nil
 		}
-		if len(in.Tools) == 0 {
-			return nil, toolRejected
+		if f.history != nil {
+			if len(m.Calls) != 1 || !acceptCall(m.Calls[0], seen, in.Tools) {
+				return nil, toolRejected
+			}
+			if round+1 == maxRounds {
+				in.Tools = nil // budget the next request without a tool catalog
+			}
+			if err = f.history.read(ctx, s, loc, &in, m, c.Settings.ContextBytes, emit); err != nil {
+				return nil, err
+			}
+			// Never put internal tools in AssistantTurn.tools or tools_used.
+			f.exchange = append(f.exchange, in.Messages[len(in.Messages)-2:]...)
+			continue
 		}
-		inputs, err := validateTools(m.Calls, seen, r.AllowCalendarRead, loc)
+		inputs, err := validateTools(m.Calls, seen, in.Tools, r.AllowCalendarRead, loc)
+		if err != nil {
+			return nil, err
+		}
+		if ctx.Err() != nil {
+			return nil, modelFailure(ctx)
+		}
+		// One update per validated batch. Parallel workers never write
+		// stream frames or expose individual calendar windows.
+		stage := "tool"
+		if inputs[0].schedule != nil {
+			stage = "preparing_schedule"
+		} else if slices.ContainsFunc(inputs, func(in toolInput) bool { return in.availability != nil }) {
+			stage = "checking_calendar"
+		}
+		if err = emit.stage(stage); err != nil {
+			return nil, err
+		}
+		for _, call := range m.Calls {
+			p.Count("tool_" + call.Function.Name)
+			t.Tools = append(t.Tools, call.Function.Name)
+		}
+		// Validation makes a proposal exclusive. It terminates the turn
+		// without putting its ID or immutable fields back into model input.
+		if draft := inputs[0].schedule; draft != nil {
+			action, answer := makeDraft(*draft, r.Text, loc)
+			t.Answer, t.Action = answer, action
+			if action != nil {
+				action.ActionId = p.ID("action")
+				action.Version = 1
+				action.Status = "pending"
+				action.ExpiresAt = time.Now().Add(10 * time.Minute).UnixMilli()
+			}
+			return t, nil
+		}
+		results, err := s.readBatch(ctx, m.Calls, inputs, loc)
 		if err != nil {
 			return nil, err
 		}
 		f.exchange = append(f.exchange, m)
-		for i, call := range m.Calls {
-			if ctx.Err() != nil {
-				return nil, modelFailure(ctx)
-			}
-			p.Count("tool_" + call.Function.Name)
-			t.Tools = append(t.Tools, call.Function.Name)
-			input := inputs[i]
-			// A proposal is terminal. Its ID and immutable fields never go
-			// back into model input as a callable confirmation.
-			if input.schedule != nil {
-				action, answer := makeDraft(*input.schedule, r.Text, loc)
-				t.Answer, t.Action = answer, action
-				if action != nil {
-					action.ActionId = p.ID("action")
-					action.Version = 1
-					action.Status = "pending"
-					action.ExpiresAt = time.Now().Add(10 * time.Minute).UnixMilli()
-				}
-				return t, nil
-			}
-			var result string
-			if input.availability != nil {
-				page, err := s.RPC.Calendar.CheckAvailability(ctx, input.availability)
-				if err != nil {
-					return nil, err
-				}
-				body, _ := json.Marshal(map[string]bool{"busy": page.Busy})
-				result = string(body)
-			} else {
-				result = time.Now().In(loc).Format(time.RFC3339)
-			}
-			f.exchange = append(f.exchange, message{Role: "tool", CallID: call.ID, Content: result})
-		}
+		f.exchange = append(f.exchange, results...)
 	}
 	return nil, toolRejected
 }

@@ -72,6 +72,7 @@ func (s *Service) read(q *gorm.DB, versionOnly bool) (*configcenterpb.ModelConfi
 	if proto.Unmarshal(plain, result) != nil || modelconfig.Validate(result, s.loopback) != nil || result.Settings.Version != c.Version {
 		return nil, p.Unavailable
 	}
+	modelconfig.ApplyAgentDefaults(result.Settings)
 	return result, nil
 }
 

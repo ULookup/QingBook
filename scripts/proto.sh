@@ -29,7 +29,8 @@ fi
 tmp=$(mktemp -d)
 trap 'rm -r -- "$tmp"' EXIT
 module=qingbook/internal
-protoc -I . \
+# The repository's pinned protoc 3.12 requires this flag for field presence.
+protoc -I . --experimental_allow_proto3_optional \
   --go_out="$tmp" --go_opt=module="$module" \
   --go_opt=Mgoogle/protobuf/descriptor.proto=google.golang.org/protobuf/types/descriptorpb \
   --go-grpc_out="$tmp" --go-grpc_opt=module="$module" \

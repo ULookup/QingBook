@@ -26,6 +26,7 @@ import (
 // A thread lease serializes turns across replicas without holding a database
 // transaction open during inference. The pending record never holds text.
 type reservation struct {
+	contextState
 	uid, thread, operation, lease string
 	before, configVersion         int64
 	policy                        memory.Policy
@@ -34,7 +35,7 @@ type reservation struct {
 	reused                        []memoryLink
 }
 
-func (s *Service) reserve(ctx context.Context, r *assistantpb.AssistantRequest, c *configcenterpb.ModelSettings, intent personal.Intent) (*reservation, bool, error) {
+func (s *Service) reserve(ctx context.Context, r *assistantpb.AssistantRequest, c *configcenterpb.ModelSettings, intent personal.Intent, loc *time.Location) (*reservation, bool, error) {
 	x := &reservation{uid: p.UID(ctx), thread: r.ThreadId, operation: r.OperationId, lease: p.ID("lease"), intent: intent, configVersion: c.Version}
 	replay := false
 	digest := p.Digest(r)
@@ -113,7 +114,10 @@ func (s *Service) reserve(ctx context.Context, r *assistantpb.AssistantRequest, 
 			}
 			x.intent.Forget = nil
 		}
-		x.allow = x.policy.Enabled && c.MemoryLimit > 0 && !x.intent.Skip
+		if err := x.beginContext(tx, r, c, loc, digest, now, prev.ExpiresAt > 0 || receipt.ID != ""); err != nil {
+			return err
+		}
+		x.allow = x.policy.Enabled && c.MemoryLimit > 0 && !x.intent.Skip && !x.lookup()
 		if receipt.ID != "" {
 			// Retain the first attempt's generation and statement order.
 			x.allow = x.allow && x.policy.Version == receipt.Epoch && receipt.Sequence > 0
@@ -125,7 +129,7 @@ func (s *Service) reserve(ctx context.Context, r *assistantpb.AssistantRequest, 
 					return err
 				}
 			}
-		} else if x.before == 0 && (len(x.intent.Facts) > 0 || x.intent.Extract) {
+		} else if x.before == 0 && !x.lookup() && (len(x.intent.Facts) > 0 || x.intent.Extract) {
 			// A retry must never turn an unapproved input into evidence.
 			var seq int64
 			if x.allow {
@@ -181,6 +185,9 @@ func (x *reservation) validate(q *gorm.DB, lock bool, links []memoryLink) (*Thre
 	if !valid {
 		return nil, state, obsolete
 	}
+	if err = x.checkContext(q, state); err != nil {
+		return nil, state, err
+	}
 	return &thread, state, nil
 }
 
@@ -224,8 +231,12 @@ func (s *Service) commit(ctx context.Context, x *reservation, t *assistantpb.Ass
 				return err
 			}
 		}
+		answer, err := x.finishContext(tx, t, state, revision, accepted)
+		if err != nil {
+			return err
+		}
 		res := tx.Model(&Turn{}).Where(p.Fields{"uid": x.uid, "operation_id": x.operation, "lease_id": x.lease}).
-			Updates(p.Fields{"question": t.Question, "answer": t.Answer, "tools_used": strings.Join(t.Tools, ","), "action_id": t.Action.GetActionId(),
+			Updates(p.Fields{"question": t.Question, "answer": answer, "tools_used": strings.Join(t.Tools, ","), "action_id": t.Action.GetActionId(),
 				"created_at": t.CreatedAt, "expires_at": 0, "lease_id": "", "memory_revision": revision})
 		if res.Error != nil {
 			return res.Error
@@ -295,7 +306,7 @@ func (s *Service) ask(ctx context.Context, r *assistantpb.AssistantRequest, stre
 			return nil, err
 		}
 	}
-	x, replay, err := s.reserve(ctx, r, c.Settings, intent)
+	x, replay, err := s.reserve(ctx, r, c.Settings, intent, loc)
 	if err != nil {
 		return nil, err
 	}
@@ -312,7 +323,7 @@ func (s *Service) ask(ctx context.Context, r *assistantpb.AssistantRequest, stre
 			s.abandon(ctx, x)
 		}
 	}()
-	var emit func(*assistantpb.AssistantUpdate) error
+	var emit emitUpdate
 	if stream != nil {
 		if err = stream.SetHeader(metadata.Pairs("x-qingbook-ai-version", strconv.FormatInt(x.policy.Version, 10))); err != nil {
 			return nil, err
@@ -323,6 +334,11 @@ func (s *Service) ask(ctx context.Context, r *assistantpb.AssistantRequest, stre
 	defer stop()
 	var turn *assistantpb.AssistantTurn
 	var links []memoryLink
+	if !control && x.search.Notice == "" {
+		if err = emit.stage("thinking"); err != nil {
+			return nil, err
+		}
+	}
 	if control {
 		// A deterministic privacy command is available even with no model.
 		answer := "已停止使用对应的长期偏好。历史对话仍可回看。"
@@ -333,13 +349,19 @@ func (s *Service) ask(ctx context.Context, r *assistantpb.AssistantRequest, stre
 			answer = "个人 AI 授权已关闭，当前不会使用或保存长期偏好。"
 		}
 		turn = &assistantpb.AssistantTurn{ThreadId: x.thread, OperationId: x.operation, Question: r.Text, Answer: answer}
+	} else if x.lookup() {
+		turn, err = s.lookupHistory(work, c, r, loc, x, emit)
+		if err != nil {
+			return nil, err
+		}
 	} else {
 		frame, err := s.newFrame(work, r, c.Settings, loc, x)
 		if err != nil {
 			return nil, err
 		}
 		turn, err = s.converseStream(work, c, r, loc, frame, func(check context.Context) error {
-			x.usesHistory = x.usesHistory || frame.usedTurns > 0
+			x.sources = frame.summarySources()
+			x.usesHistory = x.usesHistory || frame.usedTurns > 0 || len(x.sources) > 0
 			_, _, err := x.validate(s.DB.WithContext(check), false, frame.links())
 			return err
 		}, emit)
@@ -347,6 +369,11 @@ func (s *Service) ask(ctx context.Context, r *assistantpb.AssistantRequest, stre
 			return nil, err
 		}
 		links = frame.links()
+		// Classify only accepted ordinary answers, outside the commit lock.
+		x.questionSafe = x.contextEnabled && x.before == 0 && !r.AllowCalendarRead && len(links) == 0 &&
+			!x.intent.Extract && len(x.intent.Facts) == 0 && turn.Action == nil && len(turn.Tools) == 0 &&
+			historySafe(turn.Question)
+		x.answerSafe = x.questionSafe && frame.safeBackground() && historySafe(turn.Answer)
 	}
 	if err = ctx.Err(); err != nil {
 		return nil, err
@@ -355,6 +382,10 @@ func (s *Service) ask(ctx context.Context, r *assistantpb.AssistantRequest, stre
 		return nil, err
 	}
 	committed = true
+	if x.search.Scope != "" {
+		p.Count("ai_history_completed")
+		p.Add("ai_history_cited", len(x.card.Use))
+	}
 	return turn, nil
 }
 
@@ -369,7 +400,8 @@ func (row Turn) view() (*assistantpb.AssistantTurn, error) {
 		Question: row.Question, Answer: row.Answer, CreatedAt: row.CreatedAt}
 	if row.ToolsUsed != "" {
 		for _, name := range strings.Split(row.ToolsUsed, ",") {
-			if name != "prepare_memory" {
+			switch name {
+			case "current_time", "check_availability", "prepare_schedule":
 				t.Tools = append(t.Tools, name)
 			}
 		}
@@ -402,6 +434,9 @@ func (s *Service) GetAssistantHistory(ctx context.Context, r *assistantpb.Thread
 		return nil, err
 	}
 	out := new(assistantpb.AssistantHistory)
+	if err = restoreHistory(s.DB.WithContext(ctx), p.UID(ctx), rows[:min(limit, len(rows))]); err != nil {
+		return nil, err
+	}
 	for _, row := range rows {
 		if len(out.Turns) == limit {
 			last := out.Turns[limit-1]
@@ -462,6 +497,9 @@ func (s *Service) ClearAssistantHistory(ctx context.Context, r *assistantpb.Thre
 				return err
 			}
 			if err := clearReceipts(tx, uid, r.ThreadId); err != nil {
+				return err
+			}
+			if err := tx.Where(key).Delete(&turnContext{}).Error; err != nil {
 				return err
 			}
 			if err := tx.Where(key).Delete(&TurnMemory{}).Error; err != nil {

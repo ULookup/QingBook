@@ -46,12 +46,28 @@ func (events *previews) emit(u *assistantpb.AssistantUpdate) error {
 		*events = append(*events, u.GetDelta())
 	case u.GetReset_():
 		*events = append(*events, "<reset>")
-	case u.GetProgress() == "tool":
-		*events = append(*events, "<tool>")
+	case u.GetProgress() != "":
+		*events = append(*events, "<"+u.GetProgress()+">")
 	default:
 		return p.Invalid
 	}
 	return nil
+}
+
+func TestRoundPreviewOnlyAnnouncesVisibleText(t *testing.T) {
+	body := streamText(" ", "") + streamText("你", "") + streamText("好", "stop") + streamDone
+	for _, private := range []bool{false, true} {
+		var events previews
+		send := emitUpdate(events.emit).roundPreview(private)
+		m, err := readStream(t.Context(), strings.NewReader(body), streamKey, send)
+		want := []string{" ", "<writing>", "你", "好"}
+		if private {
+			want = nil
+		}
+		if err != nil || m.Content != " 你好" || !slices.Equal(events, want) {
+			t.Fatalf("private=%t got %q, %v, %v", private, events, m, err)
+		}
+	}
 }
 
 func TestStreamEventFraming(t *testing.T) {
@@ -90,7 +106,7 @@ func TestStreamGuardsCredentialAcrossChunks(t *testing.T) {
 	events = nil
 	body = streamCalls(`{"index":0,"id":"p","type":"function","function":{"name":"prepare_schedule","arguments":"{\"title\":\"test-no-"}}`, "") +
 		streamCalls(`{"index":0,"function":{"arguments":"\\u006eetwork\"}"}}`, "tool_calls") + streamDone
-	if _, err := readStream(t.Context(), strings.NewReader(body), streamKey, events.emit); err != failed || !slices.Equal(events, []string{"<tool>"}) {
+	if _, err := readStream(t.Context(), strings.NewReader(body), streamKey, events.emit); err != failed || len(events) != 0 {
 		t.Fatalf("escaped tool echo %q, %v", events, err)
 	}
 }
@@ -103,7 +119,7 @@ func TestStreamBlocksToolEchoBeforeFinish(t *testing.T) {
 	if err := round.accept([]byte(start)); err != nil {
 		t.Fatal(err)
 	}
-	if err := round.accept([]byte(end)); err != failed || !slices.Equal(events, []string{"<tool>"}) {
+	if err := round.accept([]byte(end)); err != failed || len(events) != 0 {
 		t.Fatalf("echo was not blocked immediately, events %q, %v", events, err)
 	}
 }

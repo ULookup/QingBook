@@ -24,12 +24,30 @@ func Lock(tx *gorm.DB, uid string) (Policy, error) {
 }
 
 func (s *Policy) Change(tx *gorm.DB, enabled bool) error {
+	return s.Consent(tx, enabled, 0)
+}
+
+// Consent is called under the owner lock. A new declaration can authorize
+// future context without reclassifying prior turns or resetting preferences.
+func (s *Policy) Consent(tx *gorm.DB, enabled bool, notice int) error {
+	if notice < 0 || notice > NoticeVersion {
+		return p.Invalid
+	}
 	if s.Enabled == enabled {
+		if enabled && notice > s.Notice {
+			s.Notice = notice
+			return tx.Model(s).Update("notice", notice).Error
+		}
 		return nil
 	}
 	// Revoke SQL access and invalidate pending writes in the same transaction.
 	// Index erasure is retried independently. No old generation can be read.
 	if enabled {
+		// Only a new opt-in can default to the current notice. An existing
+		// grant may be extended only with an explicit notice version above.
+		if notice == 0 {
+			notice = NoticeVersion
+		}
 		s.History++
 	} else if err := s.Forget(tx, []string{"*"}); err != nil {
 		return err
@@ -37,7 +55,10 @@ func (s *Policy) Change(tx *gorm.DB, enabled bool) error {
 	s.Enabled = enabled
 	s.Version++
 	s.ChangedAt = p.Now()
-	s.Notice = NoticeVersion
+	s.Notice = 0
+	if enabled {
+		s.Notice = notice
+	}
 	s.Sequence = 0
 	s.LearnAfter = 0
 	s.Cutoffs = nil

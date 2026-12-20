@@ -74,6 +74,38 @@ func count(t *testing.T, db *p.DB, row any, want int64) {
 	}
 }
 
+func TestPolicyNoticeDefaultsOnlyOnFreshGrant(t *testing.T) {
+	db := memoryDB(t)
+	for i, step := range []struct {
+		enabled bool
+		notice  int
+		want    int
+	}{
+		{true, 1, 1},
+		{true, 0, 1},
+		{false, 0, 0},
+		{true, 0, NoticeVersion},
+	} {
+		err := db.Write(t.Context(), func(tx *gorm.DB) error {
+			s, err := Lock(tx, "owner")
+			if err != nil {
+				return err
+			}
+			if step.notice == 0 {
+				return s.Change(tx, step.enabled)
+			}
+			return s.Consent(tx, step.enabled, step.notice)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := Read(db.DB, "owner")
+		if err != nil || s.Enabled != step.enabled || s.Notice != step.want {
+			t.Fatalf("step %d: enabled=%t notice=%d, err=%v", i, s.Enabled, s.Notice, err)
+		}
+	}
+}
+
 func TestMemoryOwnerCapExpiryAndEvidence(t *testing.T) {
 	db := memoryDB(t)
 	now := p.Now() - time.Hour.Milliseconds()

@@ -114,9 +114,19 @@ func previewAI(t *testing.T, ws *websocket.Conn, id string, seq int, kind string
 	t.Helper()
 	frame := readAI(t, ws)
 	check(t, frame["request_id"], id)
+	if code, final := frame["code"]; final {
+		t.Fatalf("request %s ended with %v before %s at seq %d", id, code, kind, seq)
+	}
 	check(t, frame["event"], kind)
 	check(t, frame["seq"], seq)
 	check(t, frame["payload"], payload)
+}
+
+func progressAI(t *testing.T, ws *websocket.Conn, id string, start int, stages ...string) {
+	t.Helper()
+	for i, stage := range stages {
+		previewAI(t, ws, id, start+i, "progress", obj{"stage": stage})
+	}
 }
 
 func finalAI(t *testing.T, ws *websocket.Conn, id, code string) obj {
@@ -147,7 +157,8 @@ func TestAssistantStreamDeliveryHistoryAndReplay(t *testing.T) {
 		resume: next, rest: sseFinish(" 花开。"),
 	}
 	sendAI(t, ws, "first", "AskAssistantStream", q)
-	previewAI(t, ws, "first", 1, "delta", obj{"text": " 春暖\n"})
+	progressAI(t, ws, "first", 1, "thinking", "writing")
+	previewAI(t, ws, "first", 3, "delta", obj{"text": " 春暖\n"})
 	call := m.received()
 	if strings.Contains(call.body, "prepare_memory") {
 		t.Fatal("deprecated tool in streaming request")
@@ -158,7 +169,7 @@ func TestAssistantStreamDeliveryHistoryAndReplay(t *testing.T) {
 	sendAI(t, ws, "ordinary", "GetPersonalAI", obj{})
 	check(t, finalAI(t, ws, "ordinary", "OK")["enabled"], false)
 	close(next)
-	previewAI(t, ws, "first", 2, "delta", obj{"text": " 花开。"})
+	previewAI(t, ws, "first", 4, "delta", obj{"text": " 花开。"})
 	final := finalAI(t, ws, "first", "OK")
 	check(t, final["answer"], " 春暖\n 花开。")
 	check(t, final["operation_id"], q["operation_id"])
@@ -187,11 +198,12 @@ func TestAssistantStreamToolsAndConfirmation(t *testing.T) {
 	m.scripts <- sseReply{first: sseChunk(obj{"content": "待核对"}, ""), resume: next, rest: tool("current_time", "{}")}
 	m.scripts <- sseReply{first: sseFinish("查证后的答复")}
 	sendAI(t, ws, "clock", "AskAssistantStream", ask("tools", "现在几点？"))
-	previewAI(t, ws, "clock", 1, "delta", obj{"text": "待核对"})
+	progressAI(t, ws, "clock", 1, "thinking", "writing")
+	previewAI(t, ws, "clock", 3, "delta", obj{"text": "待核对"})
 	close(next)
-	previewAI(t, ws, "clock", 2, "reset", obj{})
-	previewAI(t, ws, "clock", 3, "progress", obj{"stage": "tool"})
-	previewAI(t, ws, "clock", 4, "delta", obj{"text": "查证后的答复"})
+	previewAI(t, ws, "clock", 4, "reset", obj{})
+	progressAI(t, ws, "clock", 5, "tool", "thinking", "writing")
+	previewAI(t, ws, "clock", 8, "delta", obj{"text": "查证后的答复"})
 	final := finalAI(t, ws, "clock", "OK")
 	check(t, final["answer"], "查证后的答复")
 	check(t, items(final, "tools"), []string{"current_time"})
@@ -207,7 +219,7 @@ func TestAssistantStreamToolsAndConfirmation(t *testing.T) {
 	m.scripts <- sseReply{first: tool("prepare_schedule", string(args))}
 	q := ask("plan", "已确定具体起止时间，请预览，提前十五分钟站内提醒")
 	sendAI(t, ws, "plan", "AskAssistantStream", q)
-	previewAI(t, ws, "plan", 1, "progress", obj{"stage": "tool"})
+	progressAI(t, ws, "plan", 1, "thinking", "preparing_schedule")
 	draft := finalAI(t, ws, "plan", "OK")["action"].(obj)
 	m.received()
 	check(t, draft["kind"], "create_schedule")
@@ -268,7 +280,8 @@ func TestAssistantStreamInterruptionsAndRetry(t *testing.T) {
 			rest: sseChunk(obj{}, "stop"), // no [DONE], even a finish_reason is insufficient
 		}
 		sendAI(t, ws, cause, "AskAssistantStream", q)
-		previewAI(t, ws, cause, 1, "delta", obj{"text": "只有预览"})
+		progressAI(t, ws, cause, 1, "thinking", "writing")
+		previewAI(t, ws, cause, 3, "delta", obj{"text": "只有预览"})
 		m.received()
 		switch cause {
 		case "stop":
@@ -295,7 +308,8 @@ func TestAssistantStreamInterruptionsAndRetry(t *testing.T) {
 		m.requireAbandoned(pc, q)
 		m.scripts <- sseReply{first: sseFinish("重试完成")}
 		sendAI(t, ws, "retry", "AskAssistantStream", q)
-		previewAI(t, ws, "retry", 1, "delta", obj{"text": "重试完成"})
+		progressAI(t, ws, "retry", 1, "thinking", "writing")
+		previewAI(t, ws, "retry", 3, "delta", obj{"text": "重试完成"})
 		final := finalAI(t, ws, "retry", "OK")
 		check(t, final["answer"], "重试完成")
 		m.received()

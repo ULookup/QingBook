@@ -11,12 +11,15 @@ message PersonalAI {
   bool enabled = 1;
   int64 version = 2;
   string usage_notice = 3;
+  int32 notice_version = 4;
+  int32 accepted_notice_version = 5; // zero when disabled
 }
 
 message PersonalAISetting {
   bool enabled = 1;
   int64 expected_version = 2;
   string operation_id = 3;
+  int32 notice_version = 4; // Omit for the current notice on a new grant. Existing grants keep their version.
 }
 
 message AssistantUpdate {

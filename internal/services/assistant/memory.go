@@ -13,7 +13,7 @@ import (
 	assistantpb "qingbook/internal/services/assistant/proto"
 )
 
-const usageNotice = "开启后，青书会从你今后与个人助手的对话中记住稳定偏好，在新会话中也能使用。合适的原话和相关偏好可能交给 AI 模型服务商提取或用于回答。你可以在对话中纠正或要求忘记。关闭后停止使用并清除自动记忆，聊天历史保留。"
+const usageNotice = "开启后，青书可以从你今后与个人助手的对话中记住稳定偏好，整理本次会话的早期内容。新会话可使用相关偏好，只有你明确要求查找时才会查阅符合条件的助手历史。问题、相关偏好和必要原文可能交给 AI 模型服务商提取或用于回答。你可以在对话中纠正或要求忘记。关闭后停止这些用途并清除自动记忆，原问答仍可回看。清空来源会话会使引用它的回答不可用。"
 
 // VectorReader returns only immutable point IDs and similarity. Neither it
 // nor the model decides which account or which version a request can use.
@@ -30,11 +30,18 @@ func (s *Service) GetPersonalAI(ctx context.Context, _ *commonpb.Empty) (*assist
 	if err != nil {
 		return nil, err
 	}
-	return &assistantpb.PersonalAI{Enabled: state.Enabled, Version: state.Version, UsageNotice: usageNotice}, nil
+	out := &assistantpb.PersonalAI{Enabled: state.Enabled, Version: state.Version, UsageNotice: usageNotice, NoticeVersion: memory.NoticeVersion}
+	if state.Enabled {
+		out.AcceptedNoticeVersion = int32(state.Notice)
+	}
+	return out, nil
 }
 
 func (s *Service) SetPersonalAI(ctx context.Context, r *assistantpb.PersonalAISetting) (*assistantpb.PersonalAI, error) {
 	if r == nil || r.ExpectedVersion < 0 || !p.ValidID(r.OperationId) {
+		return nil, p.Invalid
+	}
+	if r.NoticeVersion < 0 || r.NoticeVersion > memory.NoticeVersion {
 		return nil, p.Invalid
 	}
 	uid := p.UID(ctx)
@@ -47,10 +54,13 @@ func (s *Service) SetPersonalAI(ctx context.Context, r *assistantpb.PersonalAISe
 			if state.Version != r.ExpectedVersion {
 				return p.Conflict
 			}
-			if state.Enabled == r.Enabled {
+			notice := int(r.NoticeVersion)
+			// A fresh enable uses the current usage notice. Resending an
+			// unchanged switch must never upgrade a pre-existing grant.
+			if state.Enabled == r.Enabled && (!r.Enabled || notice <= state.Notice) {
 				return nil
 			}
-			if err = state.Change(tx, r.Enabled); err != nil {
+			if err = state.Consent(tx, r.Enabled, notice); err != nil {
 				return err
 			}
 			return p.Emit(ctx, tx, p.Event{Kind: "assistant.authorization", Key: uid, Users: []string{uid}, Revision: state.Version})
@@ -116,6 +126,9 @@ func dependencies(links []memoryLink) map[string]int64 {
 // A reanswer is not independent evidence. Failed and canceled turns never
 // enqueue work. The source turn inherits the new fact's version for erasure.
 func (x *reservation) saveLearning(ctx context.Context, tx *gorm.DB, state memory.Policy, t *assistantpb.AssistantTurn, links []memoryLink) ([]memoryLink, int64, error) {
+	if x.lookup() {
+		return nil, 0, nil // lookups never become context, evidence or learning jobs
+	}
 	rev := state.PlainRevision()
 	if len(links) > 0 {
 		rev = state.History

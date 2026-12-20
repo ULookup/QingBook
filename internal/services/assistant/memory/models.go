@@ -7,7 +7,7 @@ import "time"
 const (
 	Limit         = 200
 	Lifetime      = 180 * 24 * time.Hour
-	NoticeVersion = 1
+	NoticeVersion = 2
 )
 
 // Version changes only on consent transitions. Sequence orders user statements
