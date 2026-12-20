@@ -46,9 +46,10 @@ message SummaryQuery {
   int64 through_seq = 5;
   bool count_only = 6; // earlier windows of a paginated receipt
   int64 preview_after_seq = 7; // exclusive lower bound for a window of hidden positions
+  int64 recent_since = 8; // optional newest 100 unread text/card IDs since this time, descending by seq
 }
 
-message Summary { int64 unread = 1; qingshu.message.Item last = 2; bool preview_retryable = 3; }
+message Summary { int64 unread = 1; qingshu.message.Item last = 2; bool preview_retryable = 3; repeated string recent_ids = 4; }
 
 message SummaryQueries { repeated SummaryQuery queries = 1; }
 message Summaries { repeated Summary summaries = 1; }

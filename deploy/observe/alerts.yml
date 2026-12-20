@@ -36,7 +36,7 @@ groups:
         annotations:
           summary: "检查提醒任务积压、成员身份查询和通知中心消费"
       - alert: QingbookModelUnavailable
-        expr: sum(increase(qs_requests_total{operation=~"AskAssistant|CompleteGroup",result=~"MODEL_UNAVAILABLE|UNAVAILABLE|DEADLINE_EXCEEDED"}[5m])) >= 5
+        expr: sum(increase(qs_requests_total{operation=~"AskAssistant|CompleteGroup|SummarizeGroup|AskGroup|TranslateMessage|ListGroupRequests|PreviewEvent|ParseTimeConstraints|RewriteDraft|CheckPostPrivacy|SummarizeComments|DraftSpaceGreeting",result=~"MODEL_UNAVAILABLE|UNAVAILABLE|DEADLINE_EXCEEDED"}[5m])) >= 5
         for: 1m
         labels: {severity: warning}
         annotations:
@@ -142,6 +142,17 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: "消息分片 {{ $labels.shard }} 复制延迟超过 10 秒或无法测量"
+      - alert: QingbookSearchReconciliation
+        expr: max by (namespace,service) (qs_current{kind="search_reconcile_ok"}) == 0
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "检索索引尚未完成首次回填或最近一次对账失败，检查源服务授权、归档和索引映射"
+      - alert: QingbookDiscoveryRPCFailures
+        expr: sum by (namespace,service,destination) (increase(qs_rpc_client_requests_total{destination=~"search|recommendation",code=~"Unavailable|DeadlineExceeded|Unimplemented|Internal|DataLoss"}[5m])) >= 5
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }} 调用 {{ $labels.destination }} 多次失败，检查服务连通性和降级计数"
       - alert: QingbookEventGroupBehind
         expr: max by (namespace,group) (qs_kafka_committed_lag and (qs_kafka_committed_lag_valid == 1)) > 20000
         for: 1m

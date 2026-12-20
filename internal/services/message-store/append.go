@@ -287,7 +287,7 @@ func (s *Service) persistAppends(ctx context.Context, cid string, batch []*appen
 			seen[call.key] = original{call.digest, call.result}
 			messages = append(messages, row)
 			refs = append(refs, ConversationEvent{CID: cid, Seq: head, EventType: "message", MID: mid, CreatedAt: now})
-			events = append(events, p.TraceEvent(call.ctx, p.Event{Kind: "conversation.changed", CID: cid, Version: head, Seq: head, Time: now}))
+			events = append(events, p.TraceEvent(call.ctx, p.Event{Kind: "conversation.changed", CID: cid, Version: head, Seq: head, Time: now, Reference: mid, Change: "message"}))
 		}
 		if len(events) == 0 {
 			return nil

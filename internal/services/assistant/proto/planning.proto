@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package qingshu.assistant;
+
+option go_package = "qingbook/internal/services/assistant/proto;assistantpb";
+
+import "services/calendar/proto/schedule.proto";
+
+// save: 1..5 selected messages, or a card. publish/change: at most 20.
+// Only change accepts a target activity_id. No title matching is performed.
+message EventSelection {
+  string operation_id = 1;
+  string kind = 2; // save, publish, change
+  string conversation_id = 3;
+  int64 membership_epoch = 4;
+  repeated string message_ids = 5;
+  string activity_id = 6;
+  string time_zone = 7;
+  qingshu.calendar.Preferences preferences = 8; // save only, including explicit "off"
+}
+
+// Optional natural-language parser. For group polls both scope fields are required.
+// This operation never queries a calendar or creates a poll.
+message TimePreference {
+  string text = 1;
+  string time_zone = 2;
+  string conversation_id = 3;
+  int64 membership_epoch = 4;
+}

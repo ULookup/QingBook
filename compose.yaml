@@ -137,8 +137,12 @@ services:
       kafka: {condition: service_healthy}
     environment:
       KAFKA_HEAP_OPTS: -Xms64m -Xmx160m
-    entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
-    command: [--bootstrap-server, "kafka:9092", --create, --if-not-exists, --topic, qs.events.v1, --partitions, "8", --replication-factor, "1"]
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        for topic in qs.events.v1 qs.recommendation.v1; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic" --partitions 8 --replication-factor 1
+        done
   gateway:
     <<: *gateway
     ports: ["127.0.0.1:18080:8080"]
@@ -306,6 +310,16 @@ services:
       <<: [*common, *s3]
       QS_MYSQL_DSN: qs_space:local-space-only@tcp(mysql:3306)/qs_space
       QS_MODERATION_TOKEN: ${QS_MODERATION_TOKEN:-}
+  recommendation:
+    <<: *server
+    image: qingbook/recommendation:dev
+    depends_on:
+      mysql: {condition: service_healthy}
+      kafka-init: {condition: service_completed_successfully}
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: qs_recommendation:local-recommendation-only@tcp(mysql:3306)/qs_recommendation
+      QS_KAFKA_BROKERS: kafka:9092
   relay-space:
     <<: *relay
     environment:

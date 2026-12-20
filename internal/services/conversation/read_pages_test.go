@@ -3,6 +3,7 @@ package conversation
 import (
 	"context"
 	"fmt"
+	"slices"
 	"testing"
 
 	"google.golang.org/grpc"
@@ -21,6 +22,13 @@ import (
 
 type pageAccess struct {
 	grouppb.GroupClient
+}
+
+func (pageAccess) CheckGroupAccess(_ context.Context, r *commonpb.AccessQuery, _ ...grpc.CallOption) (*commonpb.Grant, error) {
+	if r.MembershipEpoch != 1 {
+		return nil, p.Stale
+	}
+	return &commonpb.Grant{ConversationId: r.ConversationId, MembershipEpoch: 1}, nil
 }
 
 func (pageAccess) BatchCheckGroupRead(_ context.Context, r *grouppb.ReadScopes, _ ...grpc.CallOption) (*commonpb.Grants, error) {
@@ -100,7 +108,7 @@ func TestOverviewPagedReceipts(t *testing.T) {
 		}
 		for _, seq := range seqs {
 			mid := fmt.Sprintf("%s-%d", id, seq)
-			if err := messages.db.DB.Create(&store.Message{CID: id, Seq: seq, MID: mid, Sender: "writer", ClientID: mid, Body: body, CreatedAt: seq}).Error; err != nil {
+			if err := messages.db.DB.Create(&store.Message{CID: id, Seq: seq, MID: mid, Sender: "writer", ClientID: mid, Body: body, MsgType: "text", CreatedAt: p.Now()}).Error; err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -186,6 +194,14 @@ func TestOverviewPagedReceipts(t *testing.T) {
 	verify()
 	if reader.pages != pages || reader.versions != versions+1 || messages.batches != batches {
 		t.Fatal("did not cache the complete result under its final version")
+	}
+	// AI requests must bypass the cached preview and combine IDs across
+	// both receipt pages and deletion windows, newest first.
+	groups.GroupClient = pageAccess{}
+	unread, err := s.GetGroupUnread(ctx, &commonpb.Scope{ConversationId: cid, MembershipEpoch: 1})
+	want := []string{"g-001-65541", "g-001-65539", "g-001-65537", "g-001-65535", "g-001-65533", "g-001-1"}
+	if err != nil || unread.GetUnread() != 6 || !slices.Equal(unread.GetMessageIds(), want) {
+		t.Fatalf("incorrect paged unread sources: %v, %v", unread, err)
 	}
 	s.Cache = nil
 	verify()

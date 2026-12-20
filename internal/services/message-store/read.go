@@ -210,6 +210,11 @@ func (s *Service) ReadRange(ctx context.Context, r *messagestorepb.RangeRequest)
 	window := &messagepb.Page{ConversationId: cid, ThroughSeq: through, Limit: int32(p.Limit(page.Limit))}
 	if r.Backwards {
 		window.BeforeSeq = page.BeforeSeq
+		// Search may restrict the SQL scan to the unindexed tail. Public
+		// backward requests cannot supply this internal lower bound.
+		if page.Query != "" {
+			window.AfterSeq = page.AfterSeq
+		}
 		window.FromTime, window.ToTime = page.FromTime, page.ToTime
 		if window.BeforeSeq == 0 || window.BeforeSeq > through+1 {
 			window.BeforeSeq = through + 1
@@ -241,6 +246,9 @@ func (s *Service) readWindow(ctx context.Context, r *messagestorepb.RangeRequest
 	sh := s.Route(cid)
 	if r.Backwards {
 		q := sh.On(sh.DB.WithContext(ctx), Message{}).Where(p.Fields{"cid": cid}).Where(p.Lt("seq", page.BeforeSeq))
+		if page.AfterSeq > 0 {
+			q = q.Where(p.Gt("seq", page.AfterSeq))
+		}
 		if page.FromTime > 0 {
 			q = q.Where(p.Gte("created_at", page.FromTime))
 		}
@@ -301,7 +309,7 @@ func (s *Service) ReadMetadata(ctx context.Context, r *messagepb.Targets) (*mess
 	}
 	var rows []Message
 	sh := s.Route(r.ConversationId)
-	err := sh.On(sh.DB.WithContext(ctx), Message{}).Select("mid", "seq", "sender", "recalled").
+	err := sh.On(sh.DB.WithContext(ctx), Message{}).Select("mid", "seq", "sender", "recalled", "msg_type", "created_at").
 		Where(p.Fields{"cid": r.ConversationId, "mid": r.MessageIds}).Order(p.Asc("seq")).Find(&rows).Error
 	sh.observe("metadata", err)
 	if err != nil {
@@ -309,7 +317,7 @@ func (s *Service) ReadMetadata(ctx context.Context, r *messagepb.Targets) (*mess
 	}
 	out := new(messagepb.Visible)
 	for _, row := range rows {
-		out.Messages = append(out.Messages, &messagepb.Item{MessageId: row.MID, Seq: row.Seq, SenderId: row.Sender, Recalled: row.Recalled})
+		out.Messages = append(out.Messages, &messagepb.Item{MessageId: row.MID, Seq: row.Seq, SenderId: row.Sender, Recalled: row.Recalled, Type: row.MsgType, ServerTime: row.CreatedAt})
 	}
 	return out, nil
 }

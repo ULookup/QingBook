@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"qingbook/internal/events"
 	"qingbook/internal/rpc"
 	"qingbook/internal/writequeue"
 )
@@ -28,30 +29,38 @@ type Config struct {
 	Timeout     time.Duration
 	Targets     map[string]string
 
-	DataDir          string
-	DSN              string
-	Redis            string
-	AuthRedis        string
-	CacheKey         string
-	ReceiptBatch     int
-	ReceiptWindow    time.Duration
-	NATS             string
-	Kafka            string
-	Topic            string
-	S3Endpoint       string
-	S3Access         string
-	S3Secret         string
-	S3Bucket         string
-	S3TLS            bool
-	AutoMigrate      bool
-	MaxOpen          int
-	MaxPending       int
-	AppendBatch      int
-	MessagePrimaries []string
-	MessageReplicas  []string
-	MessageTables    int
-	AsyncWrites      bool
-	WriteQueue       writequeue.Config
+	DataDir             string
+	DSN                 string
+	Redis               string
+	AuthRedis           string
+	CacheKey            string
+	ReceiptBatch        int
+	ReceiptWindow       time.Duration
+	NATS                string
+	Kafka               string
+	Topic               string
+	RecommendationTopic string
+	SearchEnabled       bool
+	ESURL               string
+	ESUsername          string
+	ESPassword          string
+	ESPrefix            string
+	IndexToken          string
+	ReconcileInterval   time.Duration
+	S3Endpoint          string
+	S3Access            string
+	S3Secret            string
+	S3Bucket            string
+	S3TLS               bool
+	AutoMigrate         bool
+	MaxOpen             int
+	MaxPending          int
+	AppendBatch         int
+	MessagePrimaries    []string
+	MessageReplicas     []string
+	MessageTables       int
+	AsyncWrites         bool
+	WriteQueue          writequeue.Config
 
 	BcryptCost      int
 	AccessTTL       time.Duration
@@ -138,46 +147,60 @@ func readConfig(role string, migrateOnly bool) (Config, error) {
 		host = "127.0.0.1"
 	}
 	c := Config{
-		Role:             role,
-		Domain:           env("DOMAIN", ""),
-		HTTPAddr:         env("HTTP_ADDR", host+":8080"),
-		AdminAddr:        env("ADMIN_ADDR", host+":9090"),
-		GRPCAddr:         env("GRPC_ADDR", ":9000"),
-		Origin:           env("ALLOWED_ORIGIN", ""),
-		DataDir:          dataDir,
-		DSN:              dsn,
-		ReceiptBatch:     num("RECEIPT_BATCH", 32),
-		ReceiptWindow:    dur("RECEIPT_WINDOW", "1ms"),
-		NATS:             env("NATS_URL", ""),
-		Kafka:            env("KAFKA_BROKERS", ""),
-		Topic:            env("KAFKA_TOPIC", "qs.events.v1"),
-		OTLP:             env("OTLP_ENDPOINT", ""),
-		S3Endpoint:       env("S3_ENDPOINT", ""),
-		S3Access:         env("S3_ACCESS_KEY", ""),
-		S3Secret:         env("S3_SECRET_KEY", ""),
-		S3Bucket:         env("S3_BUCKET", "qingbook"),
-		S3TLS:            flag("S3_TLS", true),
-		Prune:            flag("PRUNE_EVENTS", false),
-		AutoMigrate:      flag("AUTO_MIGRATE", true),
-		MaxPending:       num("OUTBOX_MAX_PENDING", 1000000),
-		AppendBatch:      num("APPEND_BATCH", 64),
-		MaxOpen:          maxOpen,
-		MaxMembers:       num("MAX_MEMBERS", 2000),
-		BcryptCost:       num("BCRYPT_COST", 11),
-		LoginLimit:       num("LOGIN_LIMIT", 20),
-		RegisterLimit:    num("REGISTER_LIMIT", 20),
-		SenderLimit:      num("CONTACT_SENDER_LIMIT", 30),
-		RecipientLimit:   num("CONTACT_RECIPIENT_LIMIT", 60),
-		AccessTTL:        dur("ACCESS_TTL", "2h"),
-		RefreshTTL:       dur("REFRESH_TTL", "720h"),
-		RecallTTL:        dur("RECALL_TTL", "2m"),
-		SnapshotTTL:      dur("SNAPSHOT_TTL", "2m"),
-		HotTTL:           dur("HOT_TTL", "720h"),
-		Timeout:          dur("TIMEOUT", "5s"),
-		ArchiveInterval:  dur("ARCHIVE_INTERVAL", "1m"),
-		Targets:          map[string]string{},
-		AIConcurrency:    num("AI_CONCURRENCY", 16),
-		ReminderInterval: dur("REMINDER_INTERVAL", "1s"),
+		Role:                role,
+		Domain:              env("DOMAIN", ""),
+		HTTPAddr:            env("HTTP_ADDR", host+":8080"),
+		AdminAddr:           env("ADMIN_ADDR", host+":9090"),
+		GRPCAddr:            env("GRPC_ADDR", ":9000"),
+		Origin:              env("ALLOWED_ORIGIN", ""),
+		DataDir:             dataDir,
+		DSN:                 dsn,
+		ReceiptBatch:        num("RECEIPT_BATCH", 32),
+		ReceiptWindow:       dur("RECEIPT_WINDOW", "1ms"),
+		NATS:                env("NATS_URL", ""),
+		Kafka:               env("KAFKA_BROKERS", ""),
+		Topic:               env("KAFKA_TOPIC", "qs.events.v1"),
+		RecommendationTopic: env("RECOMMENDATION_TOPIC", events.RecommendationTopic),
+		OTLP:                env("OTLP_ENDPOINT", ""),
+		S3Endpoint:          env("S3_ENDPOINT", ""),
+		S3Access:            env("S3_ACCESS_KEY", ""),
+		S3Secret:            env("S3_SECRET_KEY", ""),
+		S3Bucket:            env("S3_BUCKET", "qingbook"),
+		S3TLS:               flag("S3_TLS", true),
+		Prune:               flag("PRUNE_EVENTS", false),
+		AutoMigrate:         flag("AUTO_MIGRATE", true),
+		MaxPending:          num("OUTBOX_MAX_PENDING", 1000000),
+		AppendBatch:         num("APPEND_BATCH", 64),
+		MaxOpen:             maxOpen,
+		MaxMembers:          num("MAX_MEMBERS", 2000),
+		BcryptCost:          num("BCRYPT_COST", 11),
+		LoginLimit:          num("LOGIN_LIMIT", 20),
+		RegisterLimit:       num("REGISTER_LIMIT", 20),
+		SenderLimit:         num("CONTACT_SENDER_LIMIT", 30),
+		RecipientLimit:      num("CONTACT_RECIPIENT_LIMIT", 60),
+		AccessTTL:           dur("ACCESS_TTL", "2h"),
+		RefreshTTL:          dur("REFRESH_TTL", "720h"),
+		RecallTTL:           dur("RECALL_TTL", "2m"),
+		SnapshotTTL:         dur("SNAPSHOT_TTL", "2m"),
+		HotTTL:              dur("HOT_TTL", "720h"),
+		Timeout:             dur("TIMEOUT", "5s"),
+		ArchiveInterval:     dur("ARCHIVE_INTERVAL", "1m"),
+		Targets:             map[string]string{},
+		AIConcurrency:       num("AI_CONCURRENCY", 16),
+		ReminderInterval:    dur("REMINDER_INTERVAL", "1s"),
+	}
+	if role == "space" || role == "message" || role == "local" {
+		c.SearchEnabled = flag("SEARCH_ENABLED", false)
+	}
+	if role == "space" || role == "message-store" || role == "search-indexer" || role == "local" {
+		c.IndexToken = env("INDEX_TOKEN", "")
+	}
+	if role == "search" || role == "search-indexer" || role == "local" && c.SearchEnabled {
+		c.ESURL = env("ES_URL", "")
+		c.ESUsername = env("ES_USERNAME", "")
+		c.ESPassword = env("ES_PASSWORD", "")
+		c.ESPrefix = env("ES_PREFIX", "qingbook")
+		c.ReconcileInterval = dur("SEARCH_RECONCILE_INTERVAL", "24h")
 	}
 	if role == "auth" {
 		c.DSN = ""
@@ -240,6 +263,25 @@ func readConfig(role string, migrateOnly bool) (Config, error) {
 }
 
 func (c Config) validate() error {
+	if c.Role == "local" || c.Role == "recommendation" || c.Role == "outbox-relay" && c.Domain == "space" {
+		if !events.ValidTopic(c.RecommendationTopic) || c.RecommendationTopic == writequeue.Topic || c.Topic == c.RecommendationTopic || !events.ValidTopic(c.Topic) {
+			return errors.New("recommendation requires its own valid Kafka topic")
+		}
+	}
+	if c.AsyncWrites && c.WriteQueue.Topic == c.RecommendationTopic {
+		return errors.New("recommendation requires a separate Kafka topic")
+	}
+	if c.Role == "search" || c.Role == "search-indexer" || c.Role == "local" && c.SearchEnabled {
+		if c.ESURL == "" || (c.ESUsername == "") != (c.ESPassword == "") || c.ReconcileInterval < time.Minute {
+			return errors.New("set QS_ES_URL, paired credentials and a reconciliation interval of at least one minute")
+		}
+	}
+	if c.Role == "search-indexer" || (c.Role == "local" || c.Role == "space") && c.SearchEnabled || c.IndexToken != "" {
+		if len(c.IndexToken) < 32 || strings.IndexFunc(c.IndexToken, func(r rune) bool { return r < '!' || r > '~' }) != -1 ||
+			c.IndexToken == c.ModerationToken || c.IndexToken == c.ConfigReadToken || c.IndexToken == c.ConfigAdminToken || c.IndexToken == c.ESPassword {
+			return errors.New("set a distinct QS_INDEX_TOKEN of at least 32 printable ASCII bytes")
+		}
+	}
 	if c.Role == "message-writer" && !c.AsyncWrites {
 		return errors.New("message-writer requires QS_ASYNC_WRITES")
 	}
@@ -254,7 +296,7 @@ func (c Config) validate() error {
 			return err
 		}
 	}
-	if c.Role == "outbox-relay" && (schemas[c.Domain] == nil || c.Domain == "config-center") {
+	if c.Role == "outbox-relay" && (schemas[c.Domain] == nil || c.Domain == "config-center" || c.Domain == "recommendation") {
 		return errors.New("set QS_DOMAIN for outbox-relay")
 	}
 	if c.BcryptCost < 10 || c.BcryptCost > 16 || c.MaxMembers > 2000 {
@@ -294,7 +336,7 @@ func (c Config) validate() error {
 	if (c.Role == "gateway" || c.Role == "push" || c.Role == "auth") && c.NATS == "" {
 		return errors.New("set QS_NATS_URL")
 	}
-	if slices.Contains([]string{"push", "conversation-projector", "calendar-projector", "space-projector", "outbox-relay"}, c.Role) && c.Kafka == "" {
+	if slices.Contains([]string{"push", "conversation-projector", "calendar-projector", "space-projector", "outbox-relay", "recommendation", "search-indexer"}, c.Role) && c.Kafka == "" {
 		return errors.New("set QS_KAFKA_BROKERS")
 	}
 	if c.objects() && c.S3Endpoint == "" {

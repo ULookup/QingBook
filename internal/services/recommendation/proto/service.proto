@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package qingshu.recommendation;
+
+option go_package = "qingbook/internal/services/recommendation/proto;recommendationpb";
+
+import "rpc/proto/types.proto";
+
+// Internal only. Space supplies the authenticated viewer through RPC metadata
+// and reauthorizes the returned references against the current source of truth.
+service Recommendation {
+  rpc GetCandidates(CandidateQuery) returns (Candidates);
+  rpc RecordFeedback(Feedback) returns (qingshu.common.Empty);
+}
+
+message CandidateQuery {
+  string cursor = 1;
+  int32 limit = 2;
+  string scene = 3; // space, or empty for the default Space feed
+}
+
+message Candidate {
+  string post_id = 1;
+  int64 version = 2;
+  string cursor = 3; // resume directly after this hit when Space fills a page
+}
+
+message Candidates {
+  repeated Candidate candidates = 1;
+  string next = 2; // resume after this complete batch
+  bool cold_start = 3; // no public feature rows available yet
+  // Retained across replicas and pages. Neither identifies a user or grants access.
+  string request_id = 4;
+  string strategy_version = 5;
+}
+
+message Feedback {
+  string post_id = 1;
+  string action = 2;
+  int64 occurred_at = 3; // server-side receipt time, stable across retries
+}

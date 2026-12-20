@@ -25,7 +25,7 @@ var File_services_group_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_group_proto_service_proto_rawDesc = "" +
 	"\n" +
-	"\"services/group/proto/service.proto\x12\rqingshu.group\x1a\x16rpc/proto/access.proto\x1a\x1crpc/proto/conversation.proto\x1a\x15rpc/proto/types.proto\x1a\x1dservices/group/proto/ai.proto\x1a services/group/proto/group.proto2\xbf\b\n" +
+	"\"services/group/proto/service.proto\x12\rqingshu.group\x1a\x16rpc/proto/access.proto\x1a\x1crpc/proto/conversation.proto\x1a\x15rpc/proto/types.proto\x1a\x1dservices/group/proto/ai.proto\x1a services/group/proto/group.proto2\xc2\b\n" +
 	"\x05Group\x12D\n" +
 	"\vCreateGroup\x12\x15.qingshu.group.Create\x1a\x18.qingshu.group.GroupInfo\"\x04\xc8\xf3\x18\x02\x12K\n" +
 	"\fChangeMember\x12\x1b.qingshu.group.MemberChange\x1a\x18.qingshu.group.GroupInfo\"\x04\xc8\xf3\x18\x02\x12J\n" +
@@ -37,8 +37,8 @@ const file_services_group_proto_service_proto_rawDesc = "" +
 	"\n" +
 	"GetGroupAI\x12\x15.qingshu.common.Scope\x1a\x16.qingshu.group.GroupAI\"\x04\xc8\xf3\x18\x02\x12D\n" +
 	"\n" +
-	"SetGroupAI\x12\x18.qingshu.group.AISetting\x1a\x16.qingshu.group.GroupAI\"\x04\xc8\xf3\x18\x02\x12F\n" +
-	"\fSetMyGroupAI\x12\x18.qingshu.group.AISetting\x1a\x16.qingshu.group.GroupAI\"\x04\xc8\xf3\x18\x02\x12F\n" +
+	"SetGroupAI\x12\x18.qingshu.group.AISetting\x1a\x16.qingshu.group.GroupAI\"\x04\xc8\xf3\x18\x02\x12I\n" +
+	"\fSetMyGroupAI\x12\x18.qingshu.group.AISetting\x1a\x16.qingshu.group.GroupAI\"\a\xc8\xf3\x18\x02\x88\x02\x01\x12F\n" +
 	"\x10CheckGroupAccess\x12\x1b.qingshu.common.AccessQuery\x1a\x15.qingshu.common.Grant\x12U\n" +
 	"\x15BatchCheckGroupAccess\x12\x1e.qingshu.group.SendAccessBatch\x1a\x1c.qingshu.group.SendDecisions\x12Q\n" +
 	"\x11BatchCheckReaders\x12\x1e.qingshu.group.SendAccessBatch\x1a\x1c.qingshu.group.SendDecisions\x12H\n" +

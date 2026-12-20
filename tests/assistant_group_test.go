@@ -17,7 +17,6 @@ func allowCompletion(t *testing.T, a, b device) (team, obj, obj) {
 	g := a.create()
 	sa, sb := g.scope(a), g.join(b)
 	a.do("SetGroupAI", operation(with(sa, obj{"enabled": true})))
-	b.do("SetMyGroupAI", operation(with(sb, obj{"enabled": true, "group_version": 1})))
 	return g, sa, sb
 }
 
@@ -44,7 +43,10 @@ func TestAssistantCompletionIsolation(t *testing.T) {
 	a.send(sa, "仅有本群最近可见消息")
 	a.do("CreateActivity", operation(with(sa, obj{"appointment": appointment(p.Now()+minute*20, "不是可用的聊天正文")})))
 	draft := with(sb, obj{"draft_version": 1, "text": "未发送草稿片段"})
-	a.expect("FORBIDDEN", "CompleteGroup", with(draft, sa))
+	a.expect("FORBIDDEN", "CompleteGroup", with(draft, a.create().scope(a)))
+	m.respond("群主也直接可用")
+	check(t, a.do("CompleteGroup", with(draft, sa))["text"], "群主也直接可用")
+	m.received()
 	b.expect("INVALID_ARGUMENT", "CompleteGroup", with(draft, dm))
 	m.respond("候选片段")
 	check(t, b.do("CompleteGroup", draft)["text"], "候选片段")
@@ -80,7 +82,7 @@ func TestAssistantInFlightRevocation(t *testing.T) {
 	a, b := m.register(), m.register()
 	g, sa, sb := allowCompletion(t, a, b)
 	pc := b.desktop()
-	for i, which := range []string{"recall", "delete", "newer", "cancel", "personal", "policy", "leave"} {
+	for i, which := range []string{"recall", "delete", "newer", "cancel", "policy", "reopened", "leave"} {
 		msg := a.send(sa, "上下文会变化")
 		version := int64(i*2 + 1)
 		draft := with(sb, obj{"draft_version": version, "text": "临时片段"})
@@ -100,9 +102,9 @@ func TestAssistantInFlightRevocation(t *testing.T) {
 			m.received()
 		case "cancel":
 			b.do("CancelCompletion", obj{"draft_version": version})
-		case "personal":
-			pc.do("SetMyGroupAI", operation(with(sb, obj{"enabled": false, "expected_version": 1})))
-			pc.do("SetMyGroupAI", operation(with(sb, obj{"enabled": true, "expected_version": 2, "group_version": 1})))
+		case "reopened":
+			a.do("SetGroupAI", operation(with(sa, obj{"enabled": false, "expected_version": 3})))
+			a.do("SetGroupAI", operation(with(sa, obj{"enabled": true, "expected_version": 4})))
 		case "policy":
 			a.do("SetGroupAI", operation(with(sa, obj{"enabled": false, "expected_version": 1})))
 			// No model response is needed to invalidate a slow request.
@@ -114,7 +116,6 @@ func TestAssistantInFlightRevocation(t *testing.T) {
 			}
 			close(hold)
 			a.do("SetGroupAI", operation(with(sa, obj{"enabled": true, "expected_version": 2})))
-			pc.do("SetMyGroupAI", operation(with(sb, obj{"enabled": true, "expected_version": 3, "group_version": 3})))
 			continue
 		case "leave":
 			g.act(b, "leave", b)

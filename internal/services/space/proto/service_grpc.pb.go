@@ -12,6 +12,7 @@ import (
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "qingbook/internal/rpc/proto"
+	proto1 "qingbook/internal/services/search/proto"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -20,34 +21,48 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Space_CreatePost_FullMethodName            = "/qingshu.space.Space/CreatePost"
-	Space_UpdatePost_FullMethodName            = "/qingshu.space.Space/UpdatePost"
-	Space_DeletePost_FullMethodName            = "/qingshu.space.Space/DeletePost"
-	Space_GetPost_FullMethodName               = "/qingshu.space.Space/GetPost"
-	Space_GetPostImage_FullMethodName          = "/qingshu.space.Space/GetPostImage"
-	Space_ListPosts_FullMethodName             = "/qingshu.space.Space/ListPosts"
-	Space_SetPostLike_FullMethodName           = "/qingshu.space.Space/SetPostLike"
-	Space_SetFavorite_FullMethodName           = "/qingshu.space.Space/SetFavorite"
-	Space_CreateComment_FullMethodName         = "/qingshu.space.Space/CreateComment"
-	Space_DeleteComment_FullMethodName         = "/qingshu.space.Space/DeleteComment"
-	Space_ListComments_FullMethodName          = "/qingshu.space.Space/ListComments"
-	Space_ListNotifications_FullMethodName     = "/qingshu.space.Space/ListNotifications"
-	Space_MarkNotificationsRead_FullMethodName = "/qingshu.space.Space/MarkNotificationsRead"
-	Space_SetNotificationMute_FullMethodName   = "/qingshu.space.Space/SetNotificationMute"
-	Space_ListNotificationMutes_FullMethodName = "/qingshu.space.Space/ListNotificationMutes"
-	Space_ReportContent_FullMethodName         = "/qingshu.space.Space/ReportContent"
-	Space_ListMyReports_FullMethodName         = "/qingshu.space.Space/ListMyReports"
+	Space_GetSpaceAI_FullMethodName                   = "/qingshu.space.Space/GetSpaceAI"
+	Space_SetSpaceAI_FullMethodName                   = "/qingshu.space.Space/SetSpaceAI"
+	Space_GetSpaceAISources_FullMethodName            = "/qingshu.space.Space/GetSpaceAISources"
+	Space_CreatePost_FullMethodName                   = "/qingshu.space.Space/CreatePost"
+	Space_UpdatePost_FullMethodName                   = "/qingshu.space.Space/UpdatePost"
+	Space_DeletePost_FullMethodName                   = "/qingshu.space.Space/DeletePost"
+	Space_GetPost_FullMethodName                      = "/qingshu.space.Space/GetPost"
+	Space_GetPostImage_FullMethodName                 = "/qingshu.space.Space/GetPostImage"
+	Space_ReadPostIndex_FullMethodName                = "/qingshu.space.Space/ReadPostIndex"
+	Space_ConfirmPostIndex_FullMethodName             = "/qingshu.space.Space/ConfirmPostIndex"
+	Space_SearchPosts_FullMethodName                  = "/qingshu.space.Space/SearchPosts"
+	Space_RecordRecommendationFeedback_FullMethodName = "/qingshu.space.Space/RecordRecommendationFeedback"
+	Space_ListPosts_FullMethodName                    = "/qingshu.space.Space/ListPosts"
+	Space_SetPostLike_FullMethodName                  = "/qingshu.space.Space/SetPostLike"
+	Space_SetFavorite_FullMethodName                  = "/qingshu.space.Space/SetFavorite"
+	Space_CreateComment_FullMethodName                = "/qingshu.space.Space/CreateComment"
+	Space_DeleteComment_FullMethodName                = "/qingshu.space.Space/DeleteComment"
+	Space_ListComments_FullMethodName                 = "/qingshu.space.Space/ListComments"
+	Space_ListNotifications_FullMethodName            = "/qingshu.space.Space/ListNotifications"
+	Space_MarkNotificationsRead_FullMethodName        = "/qingshu.space.Space/MarkNotificationsRead"
+	Space_SetNotificationMute_FullMethodName          = "/qingshu.space.Space/SetNotificationMute"
+	Space_ListNotificationMutes_FullMethodName        = "/qingshu.space.Space/ListNotificationMutes"
+	Space_ReportContent_FullMethodName                = "/qingshu.space.Space/ReportContent"
+	Space_ListMyReports_FullMethodName                = "/qingshu.space.Space/ListMyReports"
 )
 
 // SpaceClient is the client API for Space service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type SpaceClient interface {
+	GetSpaceAI(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*SpaceAI, error)
+	SetSpaceAI(ctx context.Context, in *SpaceAISetting, opts ...grpc.CallOption) (*SpaceAI, error)
+	GetSpaceAISources(ctx context.Context, in *SpaceAIQuery, opts ...grpc.CallOption) (*SpaceAISources, error)
 	CreatePost(ctx context.Context, in *PostWrite, opts ...grpc.CallOption) (*Post, error)
 	UpdatePost(ctx context.Context, in *PostWrite, opts ...grpc.CallOption) (*Post, error)
 	DeletePost(ctx context.Context, in *PostDelete, opts ...grpc.CallOption) (*proto.Empty, error)
 	GetPost(ctx context.Context, in *PostID, opts ...grpc.CallOption) (*Post, error)
 	GetPostImage(ctx context.Context, in *PostID, opts ...grpc.CallOption) (*proto.Avatar, error)
+	ReadPostIndex(ctx context.Context, in *proto1.IndexRead, opts ...grpc.CallOption) (*proto1.IndexBatch, error)
+	ConfirmPostIndex(ctx context.Context, in *proto1.IndexBatch, opts ...grpc.CallOption) (*proto.Empty, error)
+	SearchPosts(ctx context.Context, in *PostSearch, opts ...grpc.CallOption) (*Posts, error)
+	RecordRecommendationFeedback(ctx context.Context, in *RecommendationFeedback, opts ...grpc.CallOption) (*proto.Empty, error)
 	ListPosts(ctx context.Context, in *FeedQuery, opts ...grpc.CallOption) (*Posts, error)
 	SetPostLike(ctx context.Context, in *PostState, opts ...grpc.CallOption) (*Post, error)
 	SetFavorite(ctx context.Context, in *PostState, opts ...grpc.CallOption) (*Post, error)
@@ -68,6 +83,36 @@ type spaceClient struct {
 
 func NewSpaceClient(cc grpc.ClientConnInterface) SpaceClient {
 	return &spaceClient{cc}
+}
+
+func (c *spaceClient) GetSpaceAI(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*SpaceAI, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SpaceAI)
+	err := c.cc.Invoke(ctx, Space_GetSpaceAI_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) SetSpaceAI(ctx context.Context, in *SpaceAISetting, opts ...grpc.CallOption) (*SpaceAI, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SpaceAI)
+	err := c.cc.Invoke(ctx, Space_SetSpaceAI_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) GetSpaceAISources(ctx context.Context, in *SpaceAIQuery, opts ...grpc.CallOption) (*SpaceAISources, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SpaceAISources)
+	err := c.cc.Invoke(ctx, Space_GetSpaceAISources_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *spaceClient) CreatePost(ctx context.Context, in *PostWrite, opts ...grpc.CallOption) (*Post, error) {
@@ -114,6 +159,46 @@ func (c *spaceClient) GetPostImage(ctx context.Context, in *PostID, opts ...grpc
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(proto.Avatar)
 	err := c.cc.Invoke(ctx, Space_GetPostImage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) ReadPostIndex(ctx context.Context, in *proto1.IndexRead, opts ...grpc.CallOption) (*proto1.IndexBatch, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto1.IndexBatch)
+	err := c.cc.Invoke(ctx, Space_ReadPostIndex_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) ConfirmPostIndex(ctx context.Context, in *proto1.IndexBatch, opts ...grpc.CallOption) (*proto.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.Empty)
+	err := c.cc.Invoke(ctx, Space_ConfirmPostIndex_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) SearchPosts(ctx context.Context, in *PostSearch, opts ...grpc.CallOption) (*Posts, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Posts)
+	err := c.cc.Invoke(ctx, Space_SearchPosts_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) RecordRecommendationFeedback(ctx context.Context, in *RecommendationFeedback, opts ...grpc.CallOption) (*proto.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.Empty)
+	err := c.cc.Invoke(ctx, Space_RecordRecommendationFeedback_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -244,11 +329,18 @@ func (c *spaceClient) ListMyReports(ctx context.Context, in *proto.Cursor, opts 
 // All implementations must embed UnimplementedSpaceServer
 // for forward compatibility.
 type SpaceServer interface {
+	GetSpaceAI(context.Context, *proto.Empty) (*SpaceAI, error)
+	SetSpaceAI(context.Context, *SpaceAISetting) (*SpaceAI, error)
+	GetSpaceAISources(context.Context, *SpaceAIQuery) (*SpaceAISources, error)
 	CreatePost(context.Context, *PostWrite) (*Post, error)
 	UpdatePost(context.Context, *PostWrite) (*Post, error)
 	DeletePost(context.Context, *PostDelete) (*proto.Empty, error)
 	GetPost(context.Context, *PostID) (*Post, error)
 	GetPostImage(context.Context, *PostID) (*proto.Avatar, error)
+	ReadPostIndex(context.Context, *proto1.IndexRead) (*proto1.IndexBatch, error)
+	ConfirmPostIndex(context.Context, *proto1.IndexBatch) (*proto.Empty, error)
+	SearchPosts(context.Context, *PostSearch) (*Posts, error)
+	RecordRecommendationFeedback(context.Context, *RecommendationFeedback) (*proto.Empty, error)
 	ListPosts(context.Context, *FeedQuery) (*Posts, error)
 	SetPostLike(context.Context, *PostState) (*Post, error)
 	SetFavorite(context.Context, *PostState) (*Post, error)
@@ -271,6 +363,15 @@ type SpaceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedSpaceServer struct{}
 
+func (UnimplementedSpaceServer) GetSpaceAI(context.Context, *proto.Empty) (*SpaceAI, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetSpaceAI not implemented")
+}
+func (UnimplementedSpaceServer) SetSpaceAI(context.Context, *SpaceAISetting) (*SpaceAI, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetSpaceAI not implemented")
+}
+func (UnimplementedSpaceServer) GetSpaceAISources(context.Context, *SpaceAIQuery) (*SpaceAISources, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetSpaceAISources not implemented")
+}
 func (UnimplementedSpaceServer) CreatePost(context.Context, *PostWrite) (*Post, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreatePost not implemented")
 }
@@ -285,6 +386,18 @@ func (UnimplementedSpaceServer) GetPost(context.Context, *PostID) (*Post, error)
 }
 func (UnimplementedSpaceServer) GetPostImage(context.Context, *PostID) (*proto.Avatar, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetPostImage not implemented")
+}
+func (UnimplementedSpaceServer) ReadPostIndex(context.Context, *proto1.IndexRead) (*proto1.IndexBatch, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReadPostIndex not implemented")
+}
+func (UnimplementedSpaceServer) ConfirmPostIndex(context.Context, *proto1.IndexBatch) (*proto.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ConfirmPostIndex not implemented")
+}
+func (UnimplementedSpaceServer) SearchPosts(context.Context, *PostSearch) (*Posts, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SearchPosts not implemented")
+}
+func (UnimplementedSpaceServer) RecordRecommendationFeedback(context.Context, *RecommendationFeedback) (*proto.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RecordRecommendationFeedback not implemented")
 }
 func (UnimplementedSpaceServer) ListPosts(context.Context, *FeedQuery) (*Posts, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListPosts not implemented")
@@ -341,6 +454,60 @@ func RegisterSpaceServer(s grpc.ServiceRegistrar, srv SpaceServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&Space_ServiceDesc, srv)
+}
+
+func _Space_GetSpaceAI_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).GetSpaceAI(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_GetSpaceAI_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).GetSpaceAI(ctx, req.(*proto.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_SetSpaceAI_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SpaceAISetting)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).SetSpaceAI(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_SetSpaceAI_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).SetSpaceAI(ctx, req.(*SpaceAISetting))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_GetSpaceAISources_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SpaceAIQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).GetSpaceAISources(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_GetSpaceAISources_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).GetSpaceAISources(ctx, req.(*SpaceAIQuery))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _Space_CreatePost_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -429,6 +596,78 @@ func _Space_GetPostImage_Handler(srv interface{}, ctx context.Context, dec func(
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SpaceServer).GetPostImage(ctx, req.(*PostID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_ReadPostIndex_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto1.IndexRead)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).ReadPostIndex(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_ReadPostIndex_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).ReadPostIndex(ctx, req.(*proto1.IndexRead))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_ConfirmPostIndex_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto1.IndexBatch)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).ConfirmPostIndex(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_ConfirmPostIndex_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).ConfirmPostIndex(ctx, req.(*proto1.IndexBatch))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_SearchPosts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PostSearch)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).SearchPosts(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_SearchPosts_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).SearchPosts(ctx, req.(*PostSearch))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_RecordRecommendationFeedback_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecommendationFeedback)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).RecordRecommendationFeedback(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_RecordRecommendationFeedback_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).RecordRecommendationFeedback(ctx, req.(*RecommendationFeedback))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -657,6 +896,18 @@ var Space_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*SpaceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
+			MethodName: "GetSpaceAI",
+			Handler:    _Space_GetSpaceAI_Handler,
+		},
+		{
+			MethodName: "SetSpaceAI",
+			Handler:    _Space_SetSpaceAI_Handler,
+		},
+		{
+			MethodName: "GetSpaceAISources",
+			Handler:    _Space_GetSpaceAISources_Handler,
+		},
+		{
 			MethodName: "CreatePost",
 			Handler:    _Space_CreatePost_Handler,
 		},
@@ -675,6 +926,22 @@ var Space_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetPostImage",
 			Handler:    _Space_GetPostImage_Handler,
+		},
+		{
+			MethodName: "ReadPostIndex",
+			Handler:    _Space_ReadPostIndex_Handler,
+		},
+		{
+			MethodName: "ConfirmPostIndex",
+			Handler:    _Space_ConfirmPostIndex_Handler,
+		},
+		{
+			MethodName: "SearchPosts",
+			Handler:    _Space_SearchPosts_Handler,
+		},
+		{
+			MethodName: "RecordRecommendationFeedback",
+			Handler:    _Space_RecordRecommendationFeedback_Handler,
 		},
 		{
 			MethodName: "ListPosts",

@@ -74,6 +74,7 @@ func (s *Service) fetchSummaries(ctx context.Context, request *storepb.SummaryQu
 		return nil, err
 	}
 	out.Summaries[index].Unread += prefix
+	out.Summaries[index].RecentIds = newestIDs(out.Summaries[index].RecentIds, chunk[index].prefixIDs)
 	return out, nil
 }
 
@@ -114,8 +115,9 @@ func (s *Service) verifyPaged(ctx context.Context, d *description) error {
 
 func (s *Service) countPrefix(ctx context.Context, d *description) (*storepb.SummaryQuery, int64, error) {
 	original := d.query
+	d.prefixIDs = nil
 	q := &storepb.SummaryQuery{ConversationId: original.ConversationId, HiddenSeq: original.HiddenSeq,
-		AfterSeq: original.AfterSeq, Viewed: original.Viewed, CountOnly: true}
+		AfterSeq: original.AfterSeq, Viewed: original.Viewed, CountOnly: true, RecentSince: original.RecentSince}
 	var unread int64
 	for next := d.nextStart; next != 0; {
 		if len(q.Viewed) == 0 || d.readVersion < 1 || q.Viewed[len(q.Viewed)-1].GetStart() != next {
@@ -131,6 +133,7 @@ func (s *Service) countPrefix(ctx context.Context, d *description) (*storepb.Sum
 				return nil, 0, p.Unavailable
 			}
 			unread += part.Summaries[0].Unread
+			d.prefixIDs = newestIDs(part.Summaries[0].RecentIds, d.prefixIDs)
 			q.AfterSeq = q.ThroughSeq
 		}
 		if q.AfterSeq >= original.ThroughSeq {
@@ -156,6 +159,6 @@ func (s *Service) countPrefix(ctx context.Context, d *description) (*storepb.Sum
 		}
 		q.Viewed, next = state.Ranges, state.NextStartSeq
 	}
-	q.ThroughSeq, q.CountOnly = original.ThroughSeq, false
+	q.ThroughSeq, q.CountOnly = original.ThroughSeq, original.CountOnly
 	return q, unread, nil
 }

@@ -22,12 +22,16 @@ const (
 )
 
 type GroupAI struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	GroupEnabled    bool                   `protobuf:"varint,1,opt,name=group_enabled,json=groupEnabled,proto3" json:"group_enabled,omitempty"`
-	PersonalEnabled bool                   `protobuf:"varint,2,opt,name=personal_enabled,json=personalEnabled,proto3" json:"personal_enabled,omitempty"`
-	GroupVersion    int64                  `protobuf:"varint,3,opt,name=group_version,json=groupVersion,proto3" json:"group_version,omitempty"`
-	PersonalVersion int64                  `protobuf:"varint,4,opt,name=personal_version,json=personalVersion,proto3" json:"personal_version,omitempty"`
-	MembershipEpoch int64                  `protobuf:"varint,5,opt,name=membership_epoch,json=membershipEpoch,proto3" json:"membership_epoch,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	GroupEnabled bool                   `protobuf:"varint,1,opt,name=group_enabled,json=groupEnabled,proto3" json:"group_enabled,omitempty"`
+	// Deprecated: Marked as deprecated in services/group/proto/ai.proto.
+	PersonalEnabled bool  `protobuf:"varint,2,opt,name=personal_enabled,json=personalEnabled,proto3" json:"personal_enabled,omitempty"` // mirrors group_enabled
+	GroupVersion    int64 `protobuf:"varint,3,opt,name=group_version,json=groupVersion,proto3" json:"group_version,omitempty"`
+	// Deprecated: Marked as deprecated in services/group/proto/ai.proto.
+	PersonalVersion int64  `protobuf:"varint,4,opt,name=personal_version,json=personalVersion,proto3" json:"personal_version,omitempty"` // mirrors group_version
+	MembershipEpoch int64  `protobuf:"varint,5,opt,name=membership_epoch,json=membershipEpoch,proto3" json:"membership_epoch,omitempty"`
+	CanManage       bool   `protobuf:"varint,6,opt,name=can_manage,json=canManage,proto3" json:"can_manage,omitempty"`
+	UsageNotice     string `protobuf:"bytes,7,opt,name=usage_notice,json=usageNotice,proto3" json:"usage_notice,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -69,6 +73,7 @@ func (x *GroupAI) GetGroupEnabled() bool {
 	return false
 }
 
+// Deprecated: Marked as deprecated in services/group/proto/ai.proto.
 func (x *GroupAI) GetPersonalEnabled() bool {
 	if x != nil {
 		return x.PersonalEnabled
@@ -83,6 +88,7 @@ func (x *GroupAI) GetGroupVersion() int64 {
 	return 0
 }
 
+// Deprecated: Marked as deprecated in services/group/proto/ai.proto.
 func (x *GroupAI) GetPersonalVersion() int64 {
 	if x != nil {
 		return x.PersonalVersion
@@ -97,6 +103,20 @@ func (x *GroupAI) GetMembershipEpoch() int64 {
 	return 0
 }
 
+func (x *GroupAI) GetCanManage() bool {
+	if x != nil {
+		return x.CanManage
+	}
+	return false
+}
+
+func (x *GroupAI) GetUsageNotice() string {
+	if x != nil {
+		return x.UsageNotice
+	}
+	return ""
+}
+
 type AISetting struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	ConversationId  string                 `protobuf:"bytes,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
@@ -104,9 +124,10 @@ type AISetting struct {
 	Enabled         bool                   `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	ExpectedVersion int64                  `protobuf:"varint,4,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
 	OperationId     string                 `protobuf:"bytes,5,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
-	GroupVersion    int64                  `protobuf:"varint,6,opt,name=group_version,json=groupVersion,proto3" json:"group_version,omitempty"` // Bind personal consent to the current group policy.
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Deprecated: Marked as deprecated in services/group/proto/ai.proto.
+	GroupVersion  int64 `protobuf:"varint,6,opt,name=group_version,json=groupVersion,proto3" json:"group_version,omitempty"` // compatibility with SetMyGroupAI
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AISetting) Reset() {
@@ -174,6 +195,7 @@ func (x *AISetting) GetOperationId() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in services/group/proto/ai.proto.
 func (x *AISetting) GetGroupVersion() int64 {
 	if x != nil {
 		return x.GroupVersion
@@ -185,20 +207,23 @@ var File_services_group_proto_ai_proto protoreflect.FileDescriptor
 
 const file_services_group_proto_ai_proto_rawDesc = "" +
 	"\n" +
-	"\x1dservices/group/proto/ai.proto\x12\rqingshu.group\"\xd4\x01\n" +
+	"\x1dservices/group/proto/ai.proto\x12\rqingshu.group\"\x9e\x02\n" +
 	"\aGroupAI\x12#\n" +
-	"\rgroup_enabled\x18\x01 \x01(\bR\fgroupEnabled\x12)\n" +
-	"\x10personal_enabled\x18\x02 \x01(\bR\x0fpersonalEnabled\x12#\n" +
-	"\rgroup_version\x18\x03 \x01(\x03R\fgroupVersion\x12)\n" +
-	"\x10personal_version\x18\x04 \x01(\x03R\x0fpersonalVersion\x12)\n" +
-	"\x10membership_epoch\x18\x05 \x01(\x03R\x0fmembershipEpoch\"\xec\x01\n" +
+	"\rgroup_enabled\x18\x01 \x01(\bR\fgroupEnabled\x12-\n" +
+	"\x10personal_enabled\x18\x02 \x01(\bB\x02\x18\x01R\x0fpersonalEnabled\x12#\n" +
+	"\rgroup_version\x18\x03 \x01(\x03R\fgroupVersion\x12-\n" +
+	"\x10personal_version\x18\x04 \x01(\x03B\x02\x18\x01R\x0fpersonalVersion\x12)\n" +
+	"\x10membership_epoch\x18\x05 \x01(\x03R\x0fmembershipEpoch\x12\x1d\n" +
+	"\n" +
+	"can_manage\x18\x06 \x01(\bR\tcanManage\x12!\n" +
+	"\fusage_notice\x18\a \x01(\tR\vusageNotice\"\xf0\x01\n" +
 	"\tAISetting\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12)\n" +
 	"\x10membership_epoch\x18\x02 \x01(\x03R\x0fmembershipEpoch\x12\x18\n" +
 	"\aenabled\x18\x03 \x01(\bR\aenabled\x12)\n" +
 	"\x10expected_version\x18\x04 \x01(\x03R\x0fexpectedVersion\x12!\n" +
-	"\foperation_id\x18\x05 \x01(\tR\voperationId\x12#\n" +
-	"\rgroup_version\x18\x06 \x01(\x03R\fgroupVersionB0Z.qingbook/internal/services/group/proto;grouppbb\x06proto3"
+	"\foperation_id\x18\x05 \x01(\tR\voperationId\x12'\n" +
+	"\rgroup_version\x18\x06 \x01(\x03B\x02\x18\x01R\fgroupVersionB0Z.qingbook/internal/services/group/proto;grouppbb\x06proto3"
 
 var (
 	file_services_group_proto_ai_proto_rawDescOnce sync.Once

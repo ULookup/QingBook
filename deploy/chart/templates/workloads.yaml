@@ -1,6 +1,14 @@
 {{- $list := deepCopy .Values.workloads -}}
 {{- $writes := .Values.asyncWrites -}}
 {{- $storage := .Values.messageStorage -}}
+{{- if not .Values.search.enabled -}}
+{{- $_ := unset $list "search" -}}
+{{- $_ := unset $list "search-indexer" -}}
+{{- end -}}
+{{- $rankingTopic := required "kafka.recommendationTopic is required" .Values.kafka.recommendationTopic -}}
+{{- if or (eq $rankingTopic .Values.kafka.topic) (and $writes.enabled (eq $rankingTopic $writes.topic)) -}}
+{{- fail "recommendation requires a separate Kafka topic" -}}
+{{- end -}}
 {{- if not (has (int $storage.tables) (list 1 2 4 8 16 32 64)) -}}
 {{- fail "messageStorage.tables must be a power of two in [1, 64]" -}}
 {{- end -}}
@@ -193,7 +201,27 @@ spec:
               valueFrom:
                 secretKeyRef: {name: {{ $writes.keysSecret | quote }}, key: QS_WRITE_KEYS}
             {{- end }}
-            {{- if or $commandClient (eq $w.type "consumer") (eq $w.type "relay") }}
+            {{- if and $.Values.search.enabled $.Values.search.reads (has $app (list "message" "space")) }}
+            - {name: QS_SEARCH_ENABLED, value: "true"}
+            {{- end }}
+            {{- if and $.Values.search.enabled (has $app (list "message-store" "space" "search-indexer")) }}
+            - name: QS_INDEX_TOKEN
+              valueFrom:
+                secretKeyRef: {name: {{ $.Values.search.tokenSecret | quote }}, key: QS_INDEX_TOKEN}
+            {{- end }}
+            {{- if has $app (list "search" "search-indexer") }}
+            - {name: QS_ES_PREFIX, value: {{ $.Values.search.prefix | quote }}}
+            - {name: QS_SEARCH_RECONCILE_INTERVAL, value: {{ $.Values.search.reconcileInterval | quote }}}
+            {{- range $var := list "QS_ES_URL" "QS_ES_USERNAME" "QS_ES_PASSWORD" }}
+            - name: {{ $var }}
+              valueFrom:
+                secretKeyRef: {name: qingbook-{{ $app }}, key: {{ $var }}}
+            {{- end }}
+            {{- end }}
+            {{- if has $app (list "recommendation" "relay-space") }}
+            - {name: QS_RECOMMENDATION_TOPIC, value: {{ $rankingTopic | quote }}}
+            {{- end }}
+            {{- if or $commandClient (eq $app "recommendation") (eq $w.type "consumer") (eq $w.type "relay") }}
             - {name: QS_KAFKA_BROKERS, value: {{ $.Values.kafka.brokers | quote }}}
             - {name: QS_KAFKA_TOPIC, value: {{ $.Values.kafka.topic | quote }}}
             {{- end }}

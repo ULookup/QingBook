@@ -29,10 +29,12 @@ internal/services/space/
 | [MessageStore](../internal/services/message-store/proto/service.proto) | [store](../internal/services/message-store/proto/store.proto) | 内部读写、受理摘要校验、会话水位和摘要 |
 | [Conversation](../internal/services/conversation/proto/service.proto) | [changes](../internal/services/conversation/proto/changes.proto)、[overview](../internal/services/conversation/proto/overview.proto) | 个人设置、增量同步和会话概览 |
 | [Receipt](../internal/services/receipt/proto/service.proto) | [receipt](../internal/services/receipt/proto/receipt.proto) | 阅读区间和已读名单 |
-| [Space](../internal/services/space/proto/service.proto) | [post](../internal/services/space/proto/post.proto)、[comment](../internal/services/space/proto/comment.proto)、[notification](../internal/services/space/proto/notification.proto)、[report](../internal/services/space/proto/report.proto) | 帖子、评论、站内通知和举报 |
-| [Calendar](../internal/services/calendar/proto/service.proto) | [schedule](../internal/services/calendar/proto/schedule.proto)、[activity](../internal/services/calendar/proto/activity.proto)、[notice](../internal/services/calendar/proto/notice.proto) | 个人日程、群活动和通知可见性 |
-| [Assistant](../internal/services/assistant/proto/service.proto) | [chat](../internal/services/assistant/proto/chat.proto)、[memory](../internal/services/assistant/proto/memory.proto)、[completion](../internal/services/assistant/proto/completion.proto) | 对话、工具确认、长期记忆和群补全 |
+| [Space](../internal/services/space/proto/service.proto) | [post](../internal/services/space/proto/post.proto)、[comment](../internal/services/space/proto/comment.proto)、[notification](../internal/services/space/proto/notification.proto)、[report](../internal/services/space/proto/report.proto)、[ai](../internal/services/space/proto/ai.proto) | 帖子、评论、站内通知、举报与空间 AI授权 |
+| [Calendar](../internal/services/calendar/proto/service.proto) | [schedule](../internal/services/calendar/proto/schedule.proto)、[activity](../internal/services/calendar/proto/activity.proto)、[notice](../internal/services/calendar/proto/notice.proto)、[planning](../internal/services/calendar/proto/planning.proto) | 个人日程、群活动、候选确认、投票和通知可见性 |
+| [Assistant](../internal/services/assistant/proto/service.proto) | [chat](../internal/services/assistant/proto/chat.proto)、[memory](../internal/services/assistant/proto/memory.proto)、[completion](../internal/services/assistant/proto/completion.proto)、[insights](../internal/services/assistant/proto/insights.proto)、[planning](../internal/services/assistant/proto/planning.proto)、[expression](../internal/services/assistant/proto/expression.proto) | 会话和记忆、群聊分析、活动提取、改写与空间辅助 |
 | [ConfigCenter](../internal/services/config-center/proto/service.proto) | [model](../internal/services/config-center/proto/model.proto) | 内部模型配置快照 |
+| [Recommendation](../internal/services/recommendation/proto/service.proto) | 同文件的 `CandidateQuery`、`Candidates`、`Feedback` | Space 内部获取有序候选和记录曝光、打开 |
+| [Search](../internal/services/search/proto/service.proto) | [index](../internal/services/search/proto/index.proto) | 内部候选 ID、版本、会话覆盖进度及限权批量索引源 |
 
 [共享协议](../internal/rpc/proto)只包含[网关权限](../internal/rpc/proto/access.proto)、[基础类型](../internal/rpc/proto/types.proto)和[会话类型](../internal/rpc/proto/conversation.proto)。网关、推送、投影及提醒等进程使用现有服务的协议。
 
@@ -61,5 +63,5 @@ make chart
 
 1. 每个服务使用独立的 `qingshu.<服务名>` 包。Protobuf 包名将连字符替换为下划线，Go 包名去掉连字符并加 `pb`。例如[消息存储](../internal/services/message-store/proto/service.proto)声明 `package qingshu.message_store;` 和 `option go_package = "qingbook/internal/services/message-store/proto;messagestorepb";`。
 2. 导入路径从 `internal/` 算起。业务类型由所属服务定义，调用方按需导入消息文件。例如[助手](../internal/services/assistant/proto/chat.proto)使用 `import "services/calendar/proto/schedule.proto";`，通过 `qingshu.calendar.Appointment` 引用日程。修改已有消息时保留字段编号，删除字段后可用 `reserved` 防止编号误用。
-3. RPC 统一放在各自的 `service.proto`。默认仅内部可见。公开方法需设置 `option (qingshu.common.access) = SESSION;` 或 `ANONYMOUS`。公开操作名须在网关内唯一。同步核对[网格授权](../deploy/chart/values.yaml)、[网关接口](server.md)和调用方测试。
+3. RPC 统一放在各自的 `service.proto`。默认仅内部可见。公开方法需设置 `option (qingshu.common.access) = SESSION;` 或 `ANONYMOUS`。公开操作名须在网关内唯一。同步核对[网格授权](../deploy/chart/values.yaml)、[客户端网关接口参考](gateway-api.md)和调用方测试。
 4. 新增服务时，在[服务清单](../internal/rpc/catalog.go)绑定协议和部署名，按需接入[客户端装配](../internal/rpc/clients.go)和[处理器注册](../internal/app/services.go)。已有服务添加方法后，网关会读取协议中的访问选项。

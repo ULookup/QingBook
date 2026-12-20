@@ -16,6 +16,7 @@ import (
 
 	p "qingbook/internal/platform"
 	messagestore "qingbook/internal/services/message-store"
+	"qingbook/internal/services/space"
 )
 
 func Main(role string) {
@@ -31,16 +32,32 @@ func Main(role string) {
 		slog.Info("account status applied", "action", os.Args[1])
 		return
 	}
+	rebuild := len(os.Args) == 2 && (role == "space" || role == "local") && os.Args[1] == "rebuild-recommendations"
 	reshard := len(os.Args) == 2 && role == "message-store" && os.Args[1] == "reshard"
-	if len(os.Args) > 2 || len(os.Args) == 2 && os.Args[1] != "health" && os.Args[1] != "migrate" && !reshard {
-		slog.Error("expected no arguments, health, migrate, message-store reshard or auth (disable|enable) USER_ID")
+	if len(os.Args) > 2 || len(os.Args) == 2 && os.Args[1] != "health" && os.Args[1] != "migrate" && !reshard && !rebuild {
+		slog.Error("expected no arguments, health, migrate, space rebuild-recommendations, message-store reshard or auth (disable|enable) USER_ID")
 		os.Exit(2)
 	}
 	migrateOnly := len(os.Args) == 2 && os.Args[1] == "migrate"
-	cfg, e := readConfig(role, migrateOnly || reshard)
+	cfg, e := readConfig(role, migrateOnly || reshard || rebuild)
 	if e != nil {
 		slog.Error("configuration error", "reason", e.Error())
 		os.Exit(1)
+	}
+	if rebuild {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		db, err := cfg.openDatabase(ctx, "space")
+		if err == nil {
+			err = (&space.Service{DB: db}).RebuildRecommendations(ctx)
+			_ = db.Close()
+		}
+		stop()
+		if err != nil {
+			slog.Error("recommendation rebuild failed", "code", p.Code(err))
+			os.Exit(1)
+		}
+		slog.Info("recommendation snapshots queued in Space outbox")
+		return
 	}
 	if reshard {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

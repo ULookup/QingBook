@@ -25,12 +25,14 @@ var File_services_friend_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_friend_proto_service_proto_rawDesc = "" +
 	"\n" +
-	"#services/friend/proto/service.proto\x12\x0eqingshu.friend\x1a\x16rpc/proto/access.proto\x1a\x1crpc/proto/conversation.proto\x1a\x15rpc/proto/types.proto\x1a#services/friend/proto/contact.proto2\xe0\t\n" +
+	"#services/friend/proto/service.proto\x12\x0eqingshu.friend\x1a\x16rpc/proto/access.proto\x1a\x1crpc/proto/conversation.proto\x1a\x15rpc/proto/types.proto\x1a#services/friend/proto/contact.proto2\xa8\n" +
+	"\n" +
 	"\x06Friend\x12C\n" +
 	"\n" +
 	"GetContact\x12\x16.qingshu.common.UserID\x1a\x17.qingshu.friend.Contact\"\x04\xc8\xf3\x18\x02\x12E\n" +
 	"\fListContacts\x12\x15.qingshu.common.Empty\x1a\x18.qingshu.friend.Contacts\"\x04\xc8\xf3\x18\x02\x12M\n" +
-	"\fSendGreeting\x12\x1e.qingshu.friend.ContactRequest\x1a\x17.qingshu.friend.Contact\"\x04\xc8\xf3\x18\x02\x12I\n" +
+	"\fSendGreeting\x12\x1e.qingshu.friend.ContactRequest\x1a\x17.qingshu.friend.Contact\"\x04\xc8\xf3\x18\x02\x12F\n" +
+	"\rCheckGreeting\x12\x16.qingshu.common.UserID\x1a\x1d.qingshu.friend.GreetingCheck\x12I\n" +
 	"\x0eDecideGreeting\x12\x18.qingshu.friend.Decision\x1a\x17.qingshu.friend.Contact\"\x04\xc8\xf3\x18\x02\x12L\n" +
 	"\vApplyFriend\x12\x1e.qingshu.friend.ContactRequest\x1a\x17.qingshu.friend.Contact\"\x04\xc8\xf3\x18\x02\x12G\n" +
 	"\fDecideFriend\x12\x18.qingshu.friend.Decision\x1a\x17.qingshu.friend.Contact\"\x04\xc8\xf3\x18\x02\x12M\n" +
@@ -60,48 +62,51 @@ var file_services_friend_proto_service_proto_goTypes = []any{
 	(*proto.IDs)(nil),            // 10: qingshu.common.IDs
 	(*Contact)(nil),              // 11: qingshu.friend.Contact
 	(*Contacts)(nil),             // 12: qingshu.friend.Contacts
-	(*proto.Grant)(nil),          // 13: qingshu.common.Grant
-	(*Relations)(nil),            // 14: qingshu.friend.Relations
-	(*proto.Grants)(nil),         // 15: qingshu.common.Grants
-	(*Evidence)(nil),             // 16: qingshu.friend.Evidence
+	(*GreetingCheck)(nil),        // 13: qingshu.friend.GreetingCheck
+	(*proto.Grant)(nil),          // 14: qingshu.common.Grant
+	(*Relations)(nil),            // 15: qingshu.friend.Relations
+	(*proto.Grants)(nil),         // 16: qingshu.common.Grants
+	(*Evidence)(nil),             // 17: qingshu.friend.Evidence
 }
 var file_services_friend_proto_service_proto_depIdxs = []int32{
 	0,  // 0: qingshu.friend.Friend.GetContact:input_type -> qingshu.common.UserID
 	1,  // 1: qingshu.friend.Friend.ListContacts:input_type -> qingshu.common.Empty
 	2,  // 2: qingshu.friend.Friend.SendGreeting:input_type -> qingshu.friend.ContactRequest
-	3,  // 3: qingshu.friend.Friend.DecideGreeting:input_type -> qingshu.friend.Decision
-	2,  // 4: qingshu.friend.Friend.ApplyFriend:input_type -> qingshu.friend.ContactRequest
-	3,  // 5: qingshu.friend.Friend.DecideFriend:input_type -> qingshu.friend.Decision
-	4,  // 6: qingshu.friend.Friend.ChangeContact:input_type -> qingshu.friend.ContactAction
-	5,  // 7: qingshu.friend.Friend.SetGreetingPolicy:input_type -> qingshu.friend.GreetingPolicy
-	1,  // 8: qingshu.friend.Friend.GetGreetingPolicy:input_type -> qingshu.common.Empty
-	6,  // 9: qingshu.friend.Friend.ReportGreeting:input_type -> qingshu.friend.Report
-	7,  // 10: qingshu.friend.Friend.CheckDirectAccess:input_type -> qingshu.common.AccessQuery
-	8,  // 11: qingshu.friend.Friend.CheckDirectReads:input_type -> qingshu.friend.DirectReads
-	9,  // 12: qingshu.friend.Friend.ResolvePair:input_type -> qingshu.common.ConversationID
-	10, // 13: qingshu.friend.Friend.BatchRelations:input_type -> qingshu.common.IDs
-	1,  // 14: qingshu.friend.Friend.ListFriendIDs:input_type -> qingshu.common.Empty
-	1,  // 15: qingshu.friend.Friend.ListDirects:input_type -> qingshu.common.Empty
-	6,  // 16: qingshu.friend.Friend.GreetingEvidence:input_type -> qingshu.friend.Report
-	11, // 17: qingshu.friend.Friend.GetContact:output_type -> qingshu.friend.Contact
-	12, // 18: qingshu.friend.Friend.ListContacts:output_type -> qingshu.friend.Contacts
-	11, // 19: qingshu.friend.Friend.SendGreeting:output_type -> qingshu.friend.Contact
-	11, // 20: qingshu.friend.Friend.DecideGreeting:output_type -> qingshu.friend.Contact
-	11, // 21: qingshu.friend.Friend.ApplyFriend:output_type -> qingshu.friend.Contact
-	11, // 22: qingshu.friend.Friend.DecideFriend:output_type -> qingshu.friend.Contact
-	11, // 23: qingshu.friend.Friend.ChangeContact:output_type -> qingshu.friend.Contact
-	5,  // 24: qingshu.friend.Friend.SetGreetingPolicy:output_type -> qingshu.friend.GreetingPolicy
-	5,  // 25: qingshu.friend.Friend.GetGreetingPolicy:output_type -> qingshu.friend.GreetingPolicy
-	1,  // 26: qingshu.friend.Friend.ReportGreeting:output_type -> qingshu.common.Empty
-	13, // 27: qingshu.friend.Friend.CheckDirectAccess:output_type -> qingshu.common.Grant
-	1,  // 28: qingshu.friend.Friend.CheckDirectReads:output_type -> qingshu.common.Empty
-	10, // 29: qingshu.friend.Friend.ResolvePair:output_type -> qingshu.common.IDs
-	14, // 30: qingshu.friend.Friend.BatchRelations:output_type -> qingshu.friend.Relations
-	10, // 31: qingshu.friend.Friend.ListFriendIDs:output_type -> qingshu.common.IDs
-	15, // 32: qingshu.friend.Friend.ListDirects:output_type -> qingshu.common.Grants
-	16, // 33: qingshu.friend.Friend.GreetingEvidence:output_type -> qingshu.friend.Evidence
-	17, // [17:34] is the sub-list for method output_type
-	0,  // [0:17] is the sub-list for method input_type
+	0,  // 3: qingshu.friend.Friend.CheckGreeting:input_type -> qingshu.common.UserID
+	3,  // 4: qingshu.friend.Friend.DecideGreeting:input_type -> qingshu.friend.Decision
+	2,  // 5: qingshu.friend.Friend.ApplyFriend:input_type -> qingshu.friend.ContactRequest
+	3,  // 6: qingshu.friend.Friend.DecideFriend:input_type -> qingshu.friend.Decision
+	4,  // 7: qingshu.friend.Friend.ChangeContact:input_type -> qingshu.friend.ContactAction
+	5,  // 8: qingshu.friend.Friend.SetGreetingPolicy:input_type -> qingshu.friend.GreetingPolicy
+	1,  // 9: qingshu.friend.Friend.GetGreetingPolicy:input_type -> qingshu.common.Empty
+	6,  // 10: qingshu.friend.Friend.ReportGreeting:input_type -> qingshu.friend.Report
+	7,  // 11: qingshu.friend.Friend.CheckDirectAccess:input_type -> qingshu.common.AccessQuery
+	8,  // 12: qingshu.friend.Friend.CheckDirectReads:input_type -> qingshu.friend.DirectReads
+	9,  // 13: qingshu.friend.Friend.ResolvePair:input_type -> qingshu.common.ConversationID
+	10, // 14: qingshu.friend.Friend.BatchRelations:input_type -> qingshu.common.IDs
+	1,  // 15: qingshu.friend.Friend.ListFriendIDs:input_type -> qingshu.common.Empty
+	1,  // 16: qingshu.friend.Friend.ListDirects:input_type -> qingshu.common.Empty
+	6,  // 17: qingshu.friend.Friend.GreetingEvidence:input_type -> qingshu.friend.Report
+	11, // 18: qingshu.friend.Friend.GetContact:output_type -> qingshu.friend.Contact
+	12, // 19: qingshu.friend.Friend.ListContacts:output_type -> qingshu.friend.Contacts
+	11, // 20: qingshu.friend.Friend.SendGreeting:output_type -> qingshu.friend.Contact
+	13, // 21: qingshu.friend.Friend.CheckGreeting:output_type -> qingshu.friend.GreetingCheck
+	11, // 22: qingshu.friend.Friend.DecideGreeting:output_type -> qingshu.friend.Contact
+	11, // 23: qingshu.friend.Friend.ApplyFriend:output_type -> qingshu.friend.Contact
+	11, // 24: qingshu.friend.Friend.DecideFriend:output_type -> qingshu.friend.Contact
+	11, // 25: qingshu.friend.Friend.ChangeContact:output_type -> qingshu.friend.Contact
+	5,  // 26: qingshu.friend.Friend.SetGreetingPolicy:output_type -> qingshu.friend.GreetingPolicy
+	5,  // 27: qingshu.friend.Friend.GetGreetingPolicy:output_type -> qingshu.friend.GreetingPolicy
+	1,  // 28: qingshu.friend.Friend.ReportGreeting:output_type -> qingshu.common.Empty
+	14, // 29: qingshu.friend.Friend.CheckDirectAccess:output_type -> qingshu.common.Grant
+	1,  // 30: qingshu.friend.Friend.CheckDirectReads:output_type -> qingshu.common.Empty
+	10, // 31: qingshu.friend.Friend.ResolvePair:output_type -> qingshu.common.IDs
+	15, // 32: qingshu.friend.Friend.BatchRelations:output_type -> qingshu.friend.Relations
+	10, // 33: qingshu.friend.Friend.ListFriendIDs:output_type -> qingshu.common.IDs
+	16, // 34: qingshu.friend.Friend.ListDirects:output_type -> qingshu.common.Grants
+	17, // 35: qingshu.friend.Friend.GreetingEvidence:output_type -> qingshu.friend.Evidence
+	18, // [18:36] is the sub-list for method output_type
+	0,  // [0:18] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

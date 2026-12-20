@@ -13,6 +13,7 @@ service Friend {
   rpc GetContact(qingshu.common.UserID) returns (Contact) { option (qingshu.common.access) = SESSION; }
   rpc ListContacts(qingshu.common.Empty) returns (Contacts) { option (qingshu.common.access) = SESSION; }
   rpc SendGreeting(ContactRequest) returns (Contact) { option (qingshu.common.access) = SESSION; }
+  rpc CheckGreeting(qingshu.common.UserID) returns (GreetingCheck);
   rpc DecideGreeting(Decision) returns (Contact) { option (qingshu.common.access) = SESSION; }
   rpc ApplyFriend(ContactRequest) returns (Contact) { option (qingshu.common.access) = SESSION; }
   rpc DecideFriend(Decision) returns (Contact) { option (qingshu.common.access) = SESSION; }

@@ -2,7 +2,7 @@
 
 青书是一套用 Go 编写的即时通讯服务端，支持单聊、群聊和多设备消息同步。客户端通过 HTTP 和 WebSocket 接入，还可以使用同一账号发布动态、管理日程、参加群活动或与 AI 助手对话。
 
-[快速开始](#快速开始) · [接口文档](docs/server.md) · [部署与运维](docs/operations.md) · [Helm Chart](deploy/chart)
+[快速开始](#快速开始) · [接口文档](docs/gateway-api.md) · [部署与运维](docs/operations.md) · [Helm Chart](deploy/chart)
 
 ## 核心功能
 
@@ -10,11 +10,11 @@
 | --- | --- |
 | [即时通讯](docs/server.md#消息个人设置与回执) | 单聊与群聊、引用回复、提及、表情回应、撤回、已读回执和历史搜索 |
 | [多端同步](docs/server.md#同步与故障处理) | 多设备登录、会话列表、离线消息补拉、未读计数和跨设备阅读进度同步 |
-| [生活空间](docs/modules.md#生活空间) | 图文动态、评论、转发、收藏、可见范围设置和内容举报 |
-| [日程与活动](docs/modules.md#个人日程与群活动) | 个人日历、日程冲突检测、群活动报名和站内提醒 |
-| [AI 助手](docs/modules.md#助手上下文和记忆) | 独立对话、个人记忆、日程建议和群聊输入补全 |
+| [生活空间](docs/modules.md#生活空间) | 图文动态、评论、转发、收藏、发帖隐私提醒、评论摘要和招呼草稿 |
+| [日程与活动](docs/modules.md#个人日程与群活动) | 圈选消息转日程、群活动报名、多人约时间、冲突改期和站内提醒 |
+| [AI 助手](docs/modules.md#助手上下文和记忆) | 新会话、长期问答、记忆来源、草稿改写和输入补全 |
 
-外部模型默认关闭。启用后，助手提议的日程和记忆需经用户确认才会保存。群聊输入补全需要群主和使用者分别开启。详见[模型配置](docs/modules.md#启用外部模型)。
+外部模型默认关闭。启用后，助手提议的日程和记忆需经用户确认才会保存。群主或管理员开启群设置里的“AI授权”后，全体成员可直接使用[群摘要、问答和翻译](docs/gateway-api.md#群聊分析与历史)。生成的历史仅本人可见。模型配置见[启用外部模型](docs/modules.md#启用外部模型)。
 
 ## 快速开始
 
@@ -81,7 +81,8 @@ command_api PullTimeline "$scope" | jq .payload
 
 HTTP 和 WebSocket 使用相同的 JSON 命令格式。客户端收到会话变化通知后，使用 `PullTimeline` 从本地保存的序号继续拉取消息。断线重连也可沿用这一流程。
 
-- [账号、消息与同步](docs/server.md)涵盖身份认证、请求示例、重试规则和错误码。
+- [客户端网关接口参考](docs/gateway-api.md)列出全部公开命令、请求与返回字段、WebSocket 提示、错误处理和可运行示例。
+- [账号、消息与同步](docs/server.md)说明联系人、群管理、消息收发和多端同步流程。
 - [空间、日程与助手](docs/modules.md)提供各模块的接口参数和调用示例。
 - [Protobuf 协议索引](docs/protobuf.md)列出各服务的 RPC 定义和消息类型。
 
@@ -91,6 +92,7 @@ HTTP 和 WebSocket 使用相同的 JSON 命令格式。客户端收到会话变�
 | --- | --- |
 | 本地体验 | `make run` 使用 SQLite 和 Redis，适合单机运行和客户端接入。 |
 | 多服务部署 | 在 Linux 上执行 `make stack`，通过 Docker Compose 启动双网关、独立服务、MySQL、Redis、Kafka、NATS 和 MinIO。网关端口为 `18080` 和 `18081`，使用 `make down` 停止服务并保留数据卷。 |
+| [推荐与搜索](docs/operations.md#推荐与搜索) | 多服务部署默认启用独立帖子推荐服务。公开帖和历史消息搜索默认使用业务库，可选用 Elasticsearch 加速。 |
 | Kubernetes | 使用 [Helm Chart](deploy/chart) 分别部署和扩缩容各服务，参阅 [Kubernetes 与 Istio 配置](docs/operations.md#kubernetes-与-istio)。 |
 
 Compose 随附的凭据仅供本地使用。对外部署前请配置独立凭据、HTTPS 和 WSS，并将管理端口限制在内网。环境变量、数据库初始化、监控与备份要求见[部署与运维指南](docs/operations.md)。

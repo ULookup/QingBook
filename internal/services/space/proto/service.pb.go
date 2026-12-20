@@ -10,6 +10,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	proto "qingbook/internal/rpc/proto"
+	proto1 "qingbook/internal/services/search/proto"
 	reflect "reflect"
 	unsafe "unsafe"
 )
@@ -25,8 +26,13 @@ var File_services_space_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_space_proto_service_proto_rawDesc = "" +
 	"\n" +
-	"\"services/space/proto/service.proto\x12\rqingshu.space\x1a\x16rpc/proto/access.proto\x1a\x15rpc/proto/types.proto\x1a\"services/space/proto/comment.proto\x1a'services/space/proto/notification.proto\x1a\x1fservices/space/proto/post.proto\x1a!services/space/proto/report.proto2\xf3\t\n" +
+	"\"services/space/proto/service.proto\x12\rqingshu.space\x1a\x16rpc/proto/access.proto\x1a\x15rpc/proto/types.proto\x1a\x1dservices/space/proto/ai.proto\x1a\"services/space/proto/comment.proto\x1a'services/space/proto/notification.proto\x1a\x1fservices/space/proto/post.proto\x1a!services/search/proto/index.proto\x1a!services/space/proto/report.proto2\x8b\x0e\n" +
 	"\x05Space\x12A\n" +
+	"\n" +
+	"GetSpaceAI\x12\x15.qingshu.common.Empty\x1a\x16.qingshu.space.SpaceAI\"\x04\xc8\xf3\x18\x02\x12I\n" +
+	"\n" +
+	"SetSpaceAI\x12\x1d.qingshu.space.SpaceAISetting\x1a\x16.qingshu.space.SpaceAI\"\x04\xc8\xf3\x18\x02\x12O\n" +
+	"\x11GetSpaceAISources\x12\x1b.qingshu.space.SpaceAIQuery\x1a\x1d.qingshu.space.SpaceAISources\x12A\n" +
 	"\n" +
 	"CreatePost\x12\x18.qingshu.space.PostWrite\x1a\x13.qingshu.space.Post\"\x04\xc8\xf3\x18\x02\x12A\n" +
 	"\n" +
@@ -34,7 +40,11 @@ const file_services_space_proto_service_proto_rawDesc = "" +
 	"\n" +
 	"DeletePost\x12\x19.qingshu.space.PostDelete\x1a\x15.qingshu.common.Empty\"\x04\xc8\xf3\x18\x02\x12;\n" +
 	"\aGetPost\x12\x15.qingshu.space.PostID\x1a\x13.qingshu.space.Post\"\x04\xc8\xf3\x18\x02\x12C\n" +
-	"\fGetPostImage\x12\x15.qingshu.space.PostID\x1a\x16.qingshu.common.Avatar\"\x04\xc8\xf3\x18\x02\x12A\n" +
+	"\fGetPostImage\x12\x15.qingshu.space.PostID\x1a\x16.qingshu.common.Avatar\"\x04\xc8\xf3\x18\x02\x12F\n" +
+	"\rReadPostIndex\x12\x19.qingshu.search.IndexRead\x1a\x1a.qingshu.search.IndexBatch\x12E\n" +
+	"\x10ConfirmPostIndex\x12\x1a.qingshu.search.IndexBatch\x1a\x15.qingshu.common.Empty\x12D\n" +
+	"\vSearchPosts\x12\x19.qingshu.space.PostSearch\x1a\x14.qingshu.space.Posts\"\x04\xc8\xf3\x18\x02\x12b\n" +
+	"\x1cRecordRecommendationFeedback\x12%.qingshu.space.RecommendationFeedback\x1a\x15.qingshu.common.Empty\"\x04\xc8\xf3\x18\x02\x12A\n" +
 	"\tListPosts\x12\x18.qingshu.space.FeedQuery\x1a\x14.qingshu.space.Posts\"\x04\xc8\xf3\x18\x02\x12B\n" +
 	"\vSetPostLike\x12\x18.qingshu.space.PostState\x1a\x13.qingshu.space.Post\"\x04\xc8\xf3\x18\x02\x12B\n" +
 	"\vSetFavorite\x12\x18.qingshu.space.PostState\x1a\x13.qingshu.space.Post\"\x04\xc8\xf3\x18\x02\x12J\n" +
@@ -49,67 +59,89 @@ const file_services_space_proto_service_proto_rawDesc = "" +
 	"\rListMyReports\x12\x16.qingshu.common.Cursor\x1a\x19.qingshu.space.ReportList\"\x04\xc8\xf3\x18\x02B0Z.qingbook/internal/services/space/proto;spacepbb\x06proto3"
 
 var file_services_space_proto_service_proto_goTypes = []any{
-	(*PostWrite)(nil),         // 0: qingshu.space.PostWrite
-	(*PostDelete)(nil),        // 1: qingshu.space.PostDelete
-	(*PostID)(nil),            // 2: qingshu.space.PostID
-	(*FeedQuery)(nil),         // 3: qingshu.space.FeedQuery
-	(*PostState)(nil),         // 4: qingshu.space.PostState
-	(*CommentWrite)(nil),      // 5: qingshu.space.CommentWrite
-	(*CommentDelete)(nil),     // 6: qingshu.space.CommentDelete
-	(*CommentQuery)(nil),      // 7: qingshu.space.CommentQuery
-	(*NotificationQuery)(nil), // 8: qingshu.space.NotificationQuery
-	(*ReadNotifications)(nil), // 9: qingshu.space.ReadNotifications
-	(*NotificationMute)(nil),  // 10: qingshu.space.NotificationMute
-	(*proto.Empty)(nil),       // 11: qingshu.common.Empty
-	(*ContentReport)(nil),     // 12: qingshu.space.ContentReport
-	(*proto.Cursor)(nil),      // 13: qingshu.common.Cursor
-	(*Post)(nil),              // 14: qingshu.space.Post
-	(*proto.Avatar)(nil),      // 15: qingshu.common.Avatar
-	(*Posts)(nil),             // 16: qingshu.space.Posts
-	(*Comment)(nil),           // 17: qingshu.space.Comment
-	(*Comments)(nil),          // 18: qingshu.space.Comments
-	(*Notifications)(nil),     // 19: qingshu.space.Notifications
-	(*proto.IDs)(nil),         // 20: qingshu.common.IDs
-	(*ReportStatus)(nil),      // 21: qingshu.space.ReportStatus
-	(*ReportList)(nil),        // 22: qingshu.space.ReportList
+	(*proto.Empty)(nil),            // 0: qingshu.common.Empty
+	(*SpaceAISetting)(nil),         // 1: qingshu.space.SpaceAISetting
+	(*SpaceAIQuery)(nil),           // 2: qingshu.space.SpaceAIQuery
+	(*PostWrite)(nil),              // 3: qingshu.space.PostWrite
+	(*PostDelete)(nil),             // 4: qingshu.space.PostDelete
+	(*PostID)(nil),                 // 5: qingshu.space.PostID
+	(*proto1.IndexRead)(nil),       // 6: qingshu.search.IndexRead
+	(*proto1.IndexBatch)(nil),      // 7: qingshu.search.IndexBatch
+	(*PostSearch)(nil),             // 8: qingshu.space.PostSearch
+	(*RecommendationFeedback)(nil), // 9: qingshu.space.RecommendationFeedback
+	(*FeedQuery)(nil),              // 10: qingshu.space.FeedQuery
+	(*PostState)(nil),              // 11: qingshu.space.PostState
+	(*CommentWrite)(nil),           // 12: qingshu.space.CommentWrite
+	(*CommentDelete)(nil),          // 13: qingshu.space.CommentDelete
+	(*CommentQuery)(nil),           // 14: qingshu.space.CommentQuery
+	(*NotificationQuery)(nil),      // 15: qingshu.space.NotificationQuery
+	(*ReadNotifications)(nil),      // 16: qingshu.space.ReadNotifications
+	(*NotificationMute)(nil),       // 17: qingshu.space.NotificationMute
+	(*ContentReport)(nil),          // 18: qingshu.space.ContentReport
+	(*proto.Cursor)(nil),           // 19: qingshu.common.Cursor
+	(*SpaceAI)(nil),                // 20: qingshu.space.SpaceAI
+	(*SpaceAISources)(nil),         // 21: qingshu.space.SpaceAISources
+	(*Post)(nil),                   // 22: qingshu.space.Post
+	(*proto.Avatar)(nil),           // 23: qingshu.common.Avatar
+	(*Posts)(nil),                  // 24: qingshu.space.Posts
+	(*Comment)(nil),                // 25: qingshu.space.Comment
+	(*Comments)(nil),               // 26: qingshu.space.Comments
+	(*Notifications)(nil),          // 27: qingshu.space.Notifications
+	(*proto.IDs)(nil),              // 28: qingshu.common.IDs
+	(*ReportStatus)(nil),           // 29: qingshu.space.ReportStatus
+	(*ReportList)(nil),             // 30: qingshu.space.ReportList
 }
 var file_services_space_proto_service_proto_depIdxs = []int32{
-	0,  // 0: qingshu.space.Space.CreatePost:input_type -> qingshu.space.PostWrite
-	0,  // 1: qingshu.space.Space.UpdatePost:input_type -> qingshu.space.PostWrite
-	1,  // 2: qingshu.space.Space.DeletePost:input_type -> qingshu.space.PostDelete
-	2,  // 3: qingshu.space.Space.GetPost:input_type -> qingshu.space.PostID
-	2,  // 4: qingshu.space.Space.GetPostImage:input_type -> qingshu.space.PostID
-	3,  // 5: qingshu.space.Space.ListPosts:input_type -> qingshu.space.FeedQuery
-	4,  // 6: qingshu.space.Space.SetPostLike:input_type -> qingshu.space.PostState
-	4,  // 7: qingshu.space.Space.SetFavorite:input_type -> qingshu.space.PostState
-	5,  // 8: qingshu.space.Space.CreateComment:input_type -> qingshu.space.CommentWrite
-	6,  // 9: qingshu.space.Space.DeleteComment:input_type -> qingshu.space.CommentDelete
-	7,  // 10: qingshu.space.Space.ListComments:input_type -> qingshu.space.CommentQuery
-	8,  // 11: qingshu.space.Space.ListNotifications:input_type -> qingshu.space.NotificationQuery
-	9,  // 12: qingshu.space.Space.MarkNotificationsRead:input_type -> qingshu.space.ReadNotifications
-	10, // 13: qingshu.space.Space.SetNotificationMute:input_type -> qingshu.space.NotificationMute
-	11, // 14: qingshu.space.Space.ListNotificationMutes:input_type -> qingshu.common.Empty
-	12, // 15: qingshu.space.Space.ReportContent:input_type -> qingshu.space.ContentReport
-	13, // 16: qingshu.space.Space.ListMyReports:input_type -> qingshu.common.Cursor
-	14, // 17: qingshu.space.Space.CreatePost:output_type -> qingshu.space.Post
-	14, // 18: qingshu.space.Space.UpdatePost:output_type -> qingshu.space.Post
-	11, // 19: qingshu.space.Space.DeletePost:output_type -> qingshu.common.Empty
-	14, // 20: qingshu.space.Space.GetPost:output_type -> qingshu.space.Post
-	15, // 21: qingshu.space.Space.GetPostImage:output_type -> qingshu.common.Avatar
-	16, // 22: qingshu.space.Space.ListPosts:output_type -> qingshu.space.Posts
-	14, // 23: qingshu.space.Space.SetPostLike:output_type -> qingshu.space.Post
-	14, // 24: qingshu.space.Space.SetFavorite:output_type -> qingshu.space.Post
-	17, // 25: qingshu.space.Space.CreateComment:output_type -> qingshu.space.Comment
-	11, // 26: qingshu.space.Space.DeleteComment:output_type -> qingshu.common.Empty
-	18, // 27: qingshu.space.Space.ListComments:output_type -> qingshu.space.Comments
-	19, // 28: qingshu.space.Space.ListNotifications:output_type -> qingshu.space.Notifications
-	11, // 29: qingshu.space.Space.MarkNotificationsRead:output_type -> qingshu.common.Empty
-	11, // 30: qingshu.space.Space.SetNotificationMute:output_type -> qingshu.common.Empty
-	20, // 31: qingshu.space.Space.ListNotificationMutes:output_type -> qingshu.common.IDs
-	21, // 32: qingshu.space.Space.ReportContent:output_type -> qingshu.space.ReportStatus
-	22, // 33: qingshu.space.Space.ListMyReports:output_type -> qingshu.space.ReportList
-	17, // [17:34] is the sub-list for method output_type
-	0,  // [0:17] is the sub-list for method input_type
+	0,  // 0: qingshu.space.Space.GetSpaceAI:input_type -> qingshu.common.Empty
+	1,  // 1: qingshu.space.Space.SetSpaceAI:input_type -> qingshu.space.SpaceAISetting
+	2,  // 2: qingshu.space.Space.GetSpaceAISources:input_type -> qingshu.space.SpaceAIQuery
+	3,  // 3: qingshu.space.Space.CreatePost:input_type -> qingshu.space.PostWrite
+	3,  // 4: qingshu.space.Space.UpdatePost:input_type -> qingshu.space.PostWrite
+	4,  // 5: qingshu.space.Space.DeletePost:input_type -> qingshu.space.PostDelete
+	5,  // 6: qingshu.space.Space.GetPost:input_type -> qingshu.space.PostID
+	5,  // 7: qingshu.space.Space.GetPostImage:input_type -> qingshu.space.PostID
+	6,  // 8: qingshu.space.Space.ReadPostIndex:input_type -> qingshu.search.IndexRead
+	7,  // 9: qingshu.space.Space.ConfirmPostIndex:input_type -> qingshu.search.IndexBatch
+	8,  // 10: qingshu.space.Space.SearchPosts:input_type -> qingshu.space.PostSearch
+	9,  // 11: qingshu.space.Space.RecordRecommendationFeedback:input_type -> qingshu.space.RecommendationFeedback
+	10, // 12: qingshu.space.Space.ListPosts:input_type -> qingshu.space.FeedQuery
+	11, // 13: qingshu.space.Space.SetPostLike:input_type -> qingshu.space.PostState
+	11, // 14: qingshu.space.Space.SetFavorite:input_type -> qingshu.space.PostState
+	12, // 15: qingshu.space.Space.CreateComment:input_type -> qingshu.space.CommentWrite
+	13, // 16: qingshu.space.Space.DeleteComment:input_type -> qingshu.space.CommentDelete
+	14, // 17: qingshu.space.Space.ListComments:input_type -> qingshu.space.CommentQuery
+	15, // 18: qingshu.space.Space.ListNotifications:input_type -> qingshu.space.NotificationQuery
+	16, // 19: qingshu.space.Space.MarkNotificationsRead:input_type -> qingshu.space.ReadNotifications
+	17, // 20: qingshu.space.Space.SetNotificationMute:input_type -> qingshu.space.NotificationMute
+	0,  // 21: qingshu.space.Space.ListNotificationMutes:input_type -> qingshu.common.Empty
+	18, // 22: qingshu.space.Space.ReportContent:input_type -> qingshu.space.ContentReport
+	19, // 23: qingshu.space.Space.ListMyReports:input_type -> qingshu.common.Cursor
+	20, // 24: qingshu.space.Space.GetSpaceAI:output_type -> qingshu.space.SpaceAI
+	20, // 25: qingshu.space.Space.SetSpaceAI:output_type -> qingshu.space.SpaceAI
+	21, // 26: qingshu.space.Space.GetSpaceAISources:output_type -> qingshu.space.SpaceAISources
+	22, // 27: qingshu.space.Space.CreatePost:output_type -> qingshu.space.Post
+	22, // 28: qingshu.space.Space.UpdatePost:output_type -> qingshu.space.Post
+	0,  // 29: qingshu.space.Space.DeletePost:output_type -> qingshu.common.Empty
+	22, // 30: qingshu.space.Space.GetPost:output_type -> qingshu.space.Post
+	23, // 31: qingshu.space.Space.GetPostImage:output_type -> qingshu.common.Avatar
+	7,  // 32: qingshu.space.Space.ReadPostIndex:output_type -> qingshu.search.IndexBatch
+	0,  // 33: qingshu.space.Space.ConfirmPostIndex:output_type -> qingshu.common.Empty
+	24, // 34: qingshu.space.Space.SearchPosts:output_type -> qingshu.space.Posts
+	0,  // 35: qingshu.space.Space.RecordRecommendationFeedback:output_type -> qingshu.common.Empty
+	24, // 36: qingshu.space.Space.ListPosts:output_type -> qingshu.space.Posts
+	22, // 37: qingshu.space.Space.SetPostLike:output_type -> qingshu.space.Post
+	22, // 38: qingshu.space.Space.SetFavorite:output_type -> qingshu.space.Post
+	25, // 39: qingshu.space.Space.CreateComment:output_type -> qingshu.space.Comment
+	0,  // 40: qingshu.space.Space.DeleteComment:output_type -> qingshu.common.Empty
+	26, // 41: qingshu.space.Space.ListComments:output_type -> qingshu.space.Comments
+	27, // 42: qingshu.space.Space.ListNotifications:output_type -> qingshu.space.Notifications
+	0,  // 43: qingshu.space.Space.MarkNotificationsRead:output_type -> qingshu.common.Empty
+	0,  // 44: qingshu.space.Space.SetNotificationMute:output_type -> qingshu.common.Empty
+	28, // 45: qingshu.space.Space.ListNotificationMutes:output_type -> qingshu.common.IDs
+	29, // 46: qingshu.space.Space.ReportContent:output_type -> qingshu.space.ReportStatus
+	30, // 47: qingshu.space.Space.ListMyReports:output_type -> qingshu.space.ReportList
+	24, // [24:48] is the sub-list for method output_type
+	0,  // [0:24] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name
@@ -120,6 +152,7 @@ func file_services_space_proto_service_proto_init() {
 	if File_services_space_proto_service_proto != nil {
 		return
 	}
+	file_services_space_proto_ai_proto_init()
 	file_services_space_proto_comment_proto_init()
 	file_services_space_proto_notification_proto_init()
 	file_services_space_proto_post_proto_init()

@@ -77,7 +77,7 @@ spec:
             ports: ["8080"]
             paths: [/api/command, /ws]
 {{- range $name,$w := .Values.workloads }}
-{{- if eq $w.type "rpc" }}
+{{- if and (eq $w.type "rpc") (or (ne $name "search") $.Values.search.enabled) }}
 {{- $canary := and (eq $name "friend") $.Values.canary.enabled }}
 ---
 apiVersion: networking.istio.io/v1
@@ -130,7 +130,7 @@ spec:
   action: ALLOW
   rules:
     {{- range $source,$paths := index $.Values.callers $name }}
-    {{- if or (ne $source "message-writer") $.Values.asyncWrites.enabled }}
+    {{- if and (or (ne $source "message-writer") $.Values.asyncWrites.enabled) (or (ne $source "search-indexer") $.Values.search.enabled) }}
     - from:
         - source:
             principals: ["{{ $mesh.trustDomain }}/ns/{{ $.Release.Namespace }}/sa/{{ $source }}"]
@@ -140,7 +140,9 @@ spec:
             methods: ["POST"]
             paths:
               {{- range $path := $paths }}
+              {{- if or (ne $source "message") (ne $path "MessageStore/GetHeads") (and $.Values.search.enabled $.Values.search.reads) }}
               - /qingshu.{{ replace "-" "_" $name }}.{{ $path }}
+              {{- end }}
               {{- end }}
     {{- end }}
     {{- end }}

@@ -140,7 +140,8 @@ type Suggestion struct {
 	DraftVersion    int64                  `protobuf:"varint,3,opt,name=draft_version,json=draftVersion,proto3" json:"draft_version,omitempty"`
 	Text            string                 `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
 	GroupVersion    int64                  `protobuf:"varint,5,opt,name=group_version,json=groupVersion,proto3" json:"group_version,omitempty"`
-	PersonalVersion int64                  `protobuf:"varint,6,opt,name=personal_version,json=personalVersion,proto3" json:"personal_version,omitempty"`
+	// Deprecated: Marked as deprecated in services/assistant/proto/completion.proto.
+	PersonalVersion int64 `protobuf:"varint,6,opt,name=personal_version,json=personalVersion,proto3" json:"personal_version,omitempty"` // mirrors group_version for older clients
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -210,6 +211,7 @@ func (x *Suggestion) GetGroupVersion() int64 {
 	return 0
 }
 
+// Deprecated: Marked as deprecated in services/assistant/proto/completion.proto.
 func (x *Suggestion) GetPersonalVersion() int64 {
 	if x != nil {
 		return x.PersonalVersion
@@ -229,15 +231,15 @@ const file_services_assistant_proto_completion_proto_rawDesc = "" +
 	"\rdraft_version\x18\x03 \x01(\x03R\fdraftVersion\x12\x12\n" +
 	"\x04text\x18\x04 \x01(\tR\x04text\"3\n" +
 	"\fDraftVersion\x12#\n" +
-	"\rdraft_version\x18\x01 \x01(\x03R\fdraftVersion\"\xe9\x01\n" +
+	"\rdraft_version\x18\x01 \x01(\x03R\fdraftVersion\"\xed\x01\n" +
 	"\n" +
 	"Suggestion\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12)\n" +
 	"\x10membership_epoch\x18\x02 \x01(\x03R\x0fmembershipEpoch\x12#\n" +
 	"\rdraft_version\x18\x03 \x01(\x03R\fdraftVersion\x12\x12\n" +
 	"\x04text\x18\x04 \x01(\tR\x04text\x12#\n" +
-	"\rgroup_version\x18\x05 \x01(\x03R\fgroupVersion\x12)\n" +
-	"\x10personal_version\x18\x06 \x01(\x03R\x0fpersonalVersionB8Z6qingbook/internal/services/assistant/proto;assistantpbb\x06proto3"
+	"\rgroup_version\x18\x05 \x01(\x03R\fgroupVersion\x12-\n" +
+	"\x10personal_version\x18\x06 \x01(\x03B\x02\x18\x01R\x0fpersonalVersionB8Z6qingbook/internal/services/assistant/proto;assistantpbb\x06proto3"
 
 var (
 	file_services_assistant_proto_completion_proto_rawDescOnce sync.Once

@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package qingshu.search;
+
+option go_package = "qingbook/internal/services/search/proto;searchpb";
+
+// Indexer input. Empty IDs select a bounded source scan. A message scan
+// without conversation_id lists conversation heads instead of message bodies.
+message IndexRead {
+  string conversation_id = 1;
+  repeated string ids = 2;
+  int64 after_seq = 3;
+  int64 through_seq = 4;
+  string cursor = 5;
+  int32 limit = 6;
+}
+
+message Document {
+  string id = 1;
+  string conversation_id = 2;
+  string text = 3;
+  int64 seq = 4;
+  int64 created_at = 5;
+  int64 version = 6;
+  bool active = 7;
+}
+
+message IndexBatch {
+  repeated Document documents = 1;
+  string next = 2;
+  int64 through_seq = 3;
+}

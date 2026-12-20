@@ -30,6 +30,7 @@ const (
 	Auth_BatchValidateSessions_FullMethodName = "/qingshu.auth.Auth/BatchValidateSessions"
 	Auth_ExistingUsers_FullMethodName         = "/qingshu.auth.Auth/ExistingUsers"
 	Auth_CheckSession_FullMethodName          = "/qingshu.auth.Auth/CheckSession"
+	Auth_CheckDraftOrigin_FullMethodName      = "/qingshu.auth.Auth/CheckDraftOrigin"
 )
 
 // AuthClient is the client API for Auth service.
@@ -46,6 +47,7 @@ type AuthClient interface {
 	BatchValidateSessions(ctx context.Context, in *SessionTokens, opts ...grpc.CallOption) (*Sessions, error)
 	ExistingUsers(ctx context.Context, in *UserLookup, opts ...grpc.CallOption) (*proto.IDs, error)
 	CheckSession(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*proto.Empty, error)
+	CheckDraftOrigin(ctx context.Context, in *DraftOrigin, opts ...grpc.CallOption) (*proto.Empty, error)
 }
 
 type authClient struct {
@@ -156,6 +158,16 @@ func (c *authClient) CheckSession(ctx context.Context, in *proto.Empty, opts ...
 	return out, nil
 }
 
+func (c *authClient) CheckDraftOrigin(ctx context.Context, in *DraftOrigin, opts ...grpc.CallOption) (*proto.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.Empty)
+	err := c.cc.Invoke(ctx, Auth_CheckDraftOrigin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthServer is the server API for Auth service.
 // All implementations must embed UnimplementedAuthServer
 // for forward compatibility.
@@ -170,6 +182,7 @@ type AuthServer interface {
 	BatchValidateSessions(context.Context, *SessionTokens) (*Sessions, error)
 	ExistingUsers(context.Context, *UserLookup) (*proto.IDs, error)
 	CheckSession(context.Context, *proto.Empty) (*proto.Empty, error)
+	CheckDraftOrigin(context.Context, *DraftOrigin) (*proto.Empty, error)
 	mustEmbedUnimplementedAuthServer()
 }
 
@@ -209,6 +222,9 @@ func (UnimplementedAuthServer) ExistingUsers(context.Context, *UserLookup) (*pro
 }
 func (UnimplementedAuthServer) CheckSession(context.Context, *proto.Empty) (*proto.Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CheckSession not implemented")
+}
+func (UnimplementedAuthServer) CheckDraftOrigin(context.Context, *DraftOrigin) (*proto.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CheckDraftOrigin not implemented")
 }
 func (UnimplementedAuthServer) mustEmbedUnimplementedAuthServer() {}
 func (UnimplementedAuthServer) testEmbeddedByValue()              {}
@@ -411,6 +427,24 @@ func _Auth_CheckSession_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Auth_CheckDraftOrigin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DraftOrigin)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServer).CheckDraftOrigin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Auth_CheckDraftOrigin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServer).CheckDraftOrigin(ctx, req.(*DraftOrigin))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Auth_ServiceDesc is the grpc.ServiceDesc for Auth service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -457,6 +491,10 @@ var Auth_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CheckSession",
 			Handler:    _Auth_CheckSession_Handler,
+		},
+		{
+			MethodName: "CheckDraftOrigin",
+			Handler:    _Auth_CheckDraftOrigin_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

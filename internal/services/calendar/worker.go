@@ -18,13 +18,27 @@ func departure() p.Fields {
 		"private_note": "", "remind": false, "minutes_before": 0}
 }
 
-// ProjectMembership handles only terminal membership events. The old epoch
-// makes replay safe even when delivery follows a rejoin and a second RSVP.
+// Only the old membership or an earlier AI policy can be invalidated.
+// Projector replay after a rejoin or new grant must leave new work intact.
 func (s *Service) ProjectMembership(ctx context.Context, e p.Event) error {
+	if e.Kind == "group_ai.changed" && e.Version > 0 {
+		return s.DB.WithContext(ctx).Model(&Plan{}).Where(p.Fields{"cid": e.CID, "state": "pending"}).
+			Where(p.Gt("group_version", 0)).Where(p.Lt("group_version", e.Version)).Updates(erasePreview("invalid")).Error
+	}
 	if e.Kind != "member.changed" || (!e.Dissolved && (e.Departed == "" || e.Epoch <= 0)) {
 		return nil
 	}
 	return s.DB.Write(ctx, func(tx *gorm.DB) error {
+		drafts := tx.Model(&Plan{}).Where(p.Fields{"cid": e.CID, "state": "pending"})
+		if !e.Dissolved {
+			drafts = drafts.Where(p.Fields{"uid": e.Departed, "epoch": e.Epoch})
+		}
+		if err := drafts.Updates(erasePreview("invalid")).Error; err != nil {
+			return err
+		}
+		if err := removePollMembership(tx, e); err != nil {
+			return err
+		}
 		entries := tx.Model(&Entry{}).Where(p.Fields{"cid": e.CID}).Where(p.Gt("end_ms", e.Time)).Session(&gorm.Session{})
 		if e.Dissolved {
 			err := entries.Where(p.Fields{"entry_status": []string{"active", "publishing"}}).

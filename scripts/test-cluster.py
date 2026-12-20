@@ -58,7 +58,7 @@ def provision(network):
                         "metadata": {"name": "qingbook-" + role}, "stringData": settings})
 
     roles = ("auth", "gateway", "push", "user", "friend", "group", "conversation", "receipt",
-             "message-store", "space", "calendar", "assistant", "config-center")
+             "message-store", "space", "recommendation", "calendar", "assistant", "config-center")
     for role in roles:
         env = services[role]["environment"]
         keys = {"QS_NATS_URL", "QS_AUTH_REDIS_URL", "QS_MYSQL_DSN"}

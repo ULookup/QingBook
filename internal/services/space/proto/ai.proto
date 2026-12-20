@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package qingshu.space;
+
+option go_package = "qingbook/internal/services/space/proto;spacepb";
+
+message SpaceAISetting {
+  string operation_id = 1;
+  bool enabled = 2;
+  int64 expected_version = 3;
+}
+
+message SpaceAI {
+  bool enabled = 1;
+  int64 version = 2;
+  string notice = 3;
+}
+
+// Internal. A greeting can only select one range in a public original.
+// Comment history checks are by exact source IDs, never a fresh time window.
+message SpaceAIQuery {
+  string post_id = 1;
+  string root_comment_id = 2;
+  repeated string comment_ids = 3;
+  int32 selection_start = 4;
+  int32 selection_end = 5;
+  int64 expected_version = 6;
+  bool verify_only = 7;
+}
+
+message AIComment {
+  string comment_id = 1;
+  string text = 2;
+  string parent_comment_id = 3;
+  int64 created_at = 4;
+  string source_version = 5;
+}
+
+message SpaceAISources {
+  string author_id = 1; // greeting only
+  string excerpt = 2;
+  string source_version = 3;
+  repeated AIComment comments = 4; // newest first
+  bool partial = 5;
+}

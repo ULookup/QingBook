@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 
 	p "qingbook/internal/platform"
 	commonpb "qingbook/internal/rpc/proto"
@@ -250,37 +249,16 @@ func (s *Service) markConflicts(ctx context.Context, live memberships, page []*c
 		start = min(start, x.Appointment.StartTime)
 		end = max(end, x.Appointment.EndTime)
 	}
-	join := p.Join(clause.InnerJoin, Entry{}, p.Eq(p.Col("participants", "entry_id"), p.Col("calendar_entries", "entry_id")))
-	q := s.DB.WithContext(ctx).Model(&Participant{}).Clauses(clause.From{Joins: []clause.Join{join}}).
-		Select("calendar_entries.entry_id", "cid", "epoch", "start_ms", "end_ms").
-		Where(p.Fields{"uid": p.UID(ctx), "active": true}).Where(p.Eq(p.Col("calendar_entries", "entry_status"), "active")).
-		Where(p.Lt("start_ms", end)).Where(p.Gt("end_ms", start)).
-		Order(p.Asc("start_ms")).Order(p.Asc("calendar_entries.entry_id"))
-	rows, err := q.Rows()
+	busy, err := s.busyIntervals(ctx, live, start, end, "")
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var row struct {
-			EntryID string `gorm:"column:entry_id"`
-			CID     string `gorm:"column:cid"`
-			Epoch   int64
-			StartMS int64 `gorm:"column:start_ms"`
-			EndMS   int64 `gorm:"column:end_ms"`
-		}
-		if err := q.ScanRows(rows, &row); err != nil {
-			return err
-		}
-		id, cid, epoch, from, to := row.EntryID, row.CID, row.Epoch, row.StartMS, row.EndMS
-		if live[cid] != epoch {
-			continue
-		}
+	for _, row := range busy {
 		for _, x := range page {
-			if x.ScheduleId != id && x.Appointment.StartTime < to && x.Appointment.EndTime > from && len(x.ConflictIds) < 100 {
-				x.ConflictIds = append(x.ConflictIds, id)
+			if x.ScheduleId != row.ID && x.Appointment.StartTime < row.To && x.Appointment.EndTime > row.From && len(x.ConflictIds) < 100 {
+				x.ConflictIds = append(x.ConflictIds, row.ID)
 			}
 		}
 	}
-	return rows.Err()
+	return nil
 }

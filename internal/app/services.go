@@ -27,6 +27,9 @@ import (
 	messagepb "qingbook/internal/services/message/proto"
 	"qingbook/internal/services/receipt"
 	receiptpb "qingbook/internal/services/receipt/proto"
+	"qingbook/internal/services/recommendation"
+	recommendationpb "qingbook/internal/services/recommendation/proto"
+	searchpb "qingbook/internal/services/search/proto"
 	"qingbook/internal/services/space"
 	spacepb "qingbook/internal/services/space/proto"
 	"qingbook/internal/services/user"
@@ -35,16 +38,17 @@ import (
 
 // The same list selects databases for migrations, local runs and relay validation.
 var schemas = map[string][]any{
-	"user":          user.Models,
-	"friend":        friend.Models,
-	"group":         group.Models,
-	"message-store": messagestore.Models,
-	"conversation":  conversation.Models,
-	"receipt":       receipt.Models,
-	"space":         space.Models,
-	"calendar":      calendar.Models,
-	"assistant":     assistant.Models,
-	"config-center": configcenter.Models,
+	"user":           user.Models,
+	"friend":         friend.Models,
+	"group":          group.Models,
+	"message-store":  messagestore.Models,
+	"conversation":   conversation.Models,
+	"receipt":        receipt.Models,
+	"space":          space.Models,
+	"recommendation": recommendation.Models,
+	"calendar":       calendar.Models,
+	"assistant":      assistant.Models,
+	"config-center":  configcenter.Models,
 }
 
 // These handlers also run in background roles that have no RPC listener.
@@ -63,7 +67,7 @@ func (a *Runtime) initServices() {
 	}
 	a.Store = &messagestore.Service{Cache: a.views,
 		DB: a.DB["message-store"], Shards: a.shards, Objects: a.objects,
-		RecallTTL: c.RecallTTL, AppendBatch: c.AppendBatch,
+		RecallTTL: c.RecallTTL, AppendBatch: c.AppendBatch, IndexToken: c.IndexToken,
 	}
 	a.message = &message.Service{
 		Auth: clients.Auth, Friend: clients.Friend, Group: clients.Group,
@@ -80,9 +84,17 @@ func (a *Runtime) initServices() {
 		DB: a.DB["conversation"], Friend: clients.Friend, Group: clients.Group,
 		Store: clients.Store, Receipt: clients.Receipt,
 	}
+	a.Recommendation = &recommendation.Service{DB: a.DB["recommendation"]}
 	a.Space = &space.Service{
+		Recommendation: clients.Recommendation, IndexToken: c.IndexToken,
 		DB: a.DB["space"], Objects: a.objects, Auth: clients.Auth,
 		Friend: clients.Friend, Calendar: clients.Calendar,
+	}
+	if c.SearchEnabled {
+		a.Space.Search, a.message.Search = clients.Search, clients.Search
+	}
+	if a.Search != nil && (c.Role == "search-indexer" || c.Role == "local") {
+		a.Indexer = a.Search.Indexer(clients.Space, clients.Store, c.IndexToken)
 	}
 	a.Calendar = &calendar.Service{
 		DB: a.DB["calendar"], Auth: clients.Auth, Group: clients.Group, Message: clients.Message,
@@ -116,6 +128,14 @@ func (a *Runtime) registerService(name string, server grpc.ServiceRegistrar) err
 			DB: db, Friend: clients.Friend, Group: clients.Group, Message: clients.Message,
 			SnapshotTTL: c.SnapshotTTL,
 		})
+	case "recommendation":
+		recommendationpb.RegisterRecommendationServer(server, a.Recommendation)
+	case "search":
+		if a.Search == nil {
+			searchpb.RegisterSearchServer(server, searchpb.UnimplementedSearchServer{})
+		} else {
+			searchpb.RegisterSearchServer(server, a.Search)
+		}
 	case "space":
 		spacepb.RegisterSpaceServer(server, a.Space)
 	case "calendar":
@@ -123,6 +143,7 @@ func (a *Runtime) registerService(name string, server grpc.ServiceRegistrar) err
 	case "assistant":
 		a.Assistant = assistant.New(db, assistant.Clients{
 			Auth: clients.Auth, Calendar: clients.Calendar, ConfigCenter: clients.ConfigCenter,
+			Friend: clients.Friend, Space: clients.Space,
 			Group: clients.Group, Message: clients.Message,
 		}, c.ConfigReadToken, loopback, c.AIConcurrency)
 		assistantpb.RegisterAssistantServer(server, a.Assistant)

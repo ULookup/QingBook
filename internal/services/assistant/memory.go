@@ -179,17 +179,20 @@ func terms(text string) map[string]bool {
 	return out
 }
 
-func recall(query string, memories []*assistantpb.Memory, limit int) []string {
+func recall(query string, memories []*assistantpb.Memory, limit int, excluded map[string]bool) []*assistantpb.Memory {
 	if limit <= 0 {
 		return nil
 	}
 	words := terms(query)
 	type match struct {
-		text  string
-		score int
+		memory *assistantpb.Memory
+		score  int
 	}
 	var matches []match
 	for _, m := range memories {
+		if excluded[m.MemoryId] {
+			continue
+		}
 		score := 0
 		for k := range terms(m.Text) {
 			if words[k] {
@@ -200,13 +203,13 @@ func recall(query string, memories []*assistantpb.Memory, limit int) []string {
 			score += 1024
 		}
 		if score > 0 {
-			matches = append(matches, match{m.Text, score})
+			matches = append(matches, match{m, score})
 		}
 	}
 	slices.SortStableFunc(matches, func(a, b match) int { return b.score - a.score })
-	var result []string
+	var result []*assistantpb.Memory
 	for _, m := range matches[:min(limit, len(matches))] {
-		result = append(result, m.text)
+		result = append(result, m.memory)
 	}
 	return result
 }

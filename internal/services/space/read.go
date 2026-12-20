@@ -16,16 +16,21 @@ import (
 	authpb "qingbook/internal/services/auth/proto"
 	calendarpb "qingbook/internal/services/calendar/proto"
 	friendpb "qingbook/internal/services/friend/proto"
+	recommendationpb "qingbook/internal/services/recommendation/proto"
+	searchpb "qingbook/internal/services/search/proto"
 	spacepb "qingbook/internal/services/space/proto"
 )
 
 type Service struct {
 	spacepb.UnimplementedSpaceServer
-	DB       *p.DB
-	Auth     authpb.AuthClient
-	Friend   friendpb.FriendClient
-	Calendar calendarpb.CalendarClient
-	Objects  media.Objects
+	DB             *p.DB
+	Auth           authpb.AuthClient
+	Friend         friendpb.FriendClient
+	Calendar       calendarpb.CalendarClient
+	Objects        media.Objects
+	Recommendation recommendationpb.RecommendationClient
+	Search         searchpb.SearchClient
+	IndexToken     string
 }
 
 const maxDepth = 8
@@ -250,6 +255,9 @@ func (s *Service) candidates(ctx context.Context, r *spacepb.FeedQuery, pos key,
 }
 
 func (s *Service) ListPosts(ctx context.Context, r *spacepb.FeedQuery) (*spacepb.Posts, error) {
+	if r.Feed == "recommended" {
+		return s.recommended(ctx, r)
+	}
 	at, id, err := p.ParseCursor(r.Cursor)
 	if err != nil || r.Limit < 0 || r.Feed != "author" && r.AuthorId != "" {
 		return nil, p.Invalid

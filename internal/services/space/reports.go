@@ -204,7 +204,7 @@ func (s *Service) resolveReport(ctx context.Context, id, reviewer, state, reason
 			case "post":
 				// The reviewed version alone may be removed. A subsequent edit was
 				// not part of this report and requires its own review.
-				if err = deletePost(tx, target, row.TargetVersion); err != nil {
+				if err = deletePost(ctx, tx, target, row.TargetVersion); err != nil {
 					return err
 				}
 			case "comment":
@@ -219,7 +219,7 @@ func (s *Service) resolveReport(ctx context.Context, id, reviewer, state, reason
 				if err != nil {
 					return err
 				}
-				if err = deleteComment(tx, c); err != nil {
+				if err = deleteComment(ctx, tx, c); err != nil {
 					return err
 				}
 			}

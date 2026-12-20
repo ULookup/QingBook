@@ -65,7 +65,7 @@ func TestChartRPCPaths(t *testing.T) {
 	if _, err := exec.LookPath("helm"); err != nil {
 		t.Skip("Helm not installed")
 	}
-	data, err := exec.Command("helm", "template", "qingbook", "../deploy/chart", "--show-only", "templates/mesh.yaml").Output()
+	data, err := exec.Command("helm", "template", "qingbook", "../deploy/chart", "--show-only", "templates/mesh.yaml", "--set", "search.enabled=true").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,13 @@ func TestChartAssistantBoundaries(t *testing.T) {
 		methods = append(methods, callers["assistant"]...)
 	}
 	slices.Sort(methods)
-	check(t, methods, []string{"Auth/CheckSession", "Calendar/CheckAvailability", "Calendar/CreateConfirmedSchedule", "Calendar/GetSchedule", "ConfigCenter/ReadModelConfig", "Group/GetGroupAI", "Message/GetGroupContext"})
+	check(t, methods, []string{
+		"Auth/CheckDraftOrigin", "Auth/CheckSession", "Calendar/CheckActivityEdit", "Calendar/CheckAvailability",
+		"Calendar/CreateConfirmedSchedule", "Calendar/GetActivity", "Calendar/GetPlan", "Calendar/GetSchedule", "Calendar/StageEvent",
+		"ConfigCenter/ReadModelConfig", "Friend/CheckDirectAccess", "Friend/CheckGreeting", "Friend/SendGreeting",
+		"Group/CheckGroupAccess", "Group/GetGroupAI", "Message/CheckVisible", "Message/GetGroupContext",
+		"Message/GetGroupSources", "Space/GetPost", "Space/GetSpaceAISources",
+	})
 	check(t, len(values.Callers["config-center"]), 1)
 	for _, key := range []string{"QS_CONFIG_ADMIN_TOKEN", "QS_CONFIG_READ_TOKEN", "QS_CONFIG_MASTER_KEY", "QS_MODERATION_TOKEN"} {
 		if _, exists := values.Env[key]; exists {

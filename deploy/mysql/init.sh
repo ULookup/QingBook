@@ -1,7 +1,7 @@
 #!/bin/sh
 # Compose runs this on fresh volumes. It can also be rerun on existing dev volumes.
 set -eu
-core="user friend message_store conversation space calendar assistant config_center"
+core="user friend message_store conversation space recommendation calendar assistant config_center"
 case "${QS_MYSQL_DOMAIN:-all}" in
   all) domains="$core group receipt" ;;
   core) domains="$core" ;;

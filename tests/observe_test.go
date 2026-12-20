@@ -265,10 +265,10 @@ func TestObserveDashboard(t *testing.T) {
 				}
 			}
 		}
-		ok := len(services) >= 29 && healthy >= 25
+		ok := len(services) >= 30 && healthy >= 25
 		if os.Getenv("QS_TEST_ASYNC") == "1" {
 			wantWriters, _ := strconv.Atoi(os.Getenv("QS_ASYNC_WRITERS"))
-			wantTargets := 29 + max(1, wantWriters)
+			wantTargets := 30 + max(1, wantWriters)
 			if os.Getenv("QS_ASYNC_REPLICAS") == "1" {
 				wantTargets += 4
 			}
