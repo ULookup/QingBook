@@ -122,7 +122,7 @@ func (s *Push) Process(ctx context.Context, batch []p.Event) error {
 		// A direct peer may refresh the receipt. Group reads never fan out
 		// to all group members. An evicted member gets only an invalidation.
 		users := e.Users
-		if e.Kind == "receipt.changed" && strings.HasPrefix(e.CID, "d-") || e.Kind == "member.changed" || e.Kind == "activity.changed" || e.Kind == "group_ai.changed" {
+		if e.Kind == "receipt.changed" && strings.HasPrefix(e.CID, "d-") || e.Kind == "member.changed" || e.Kind == "activity.changed" || e.Kind == "album.changed" || e.Kind == "group_ai.changed" {
 			members, err := s.audience(ctx, e.CID)
 			if err != nil {
 				return err

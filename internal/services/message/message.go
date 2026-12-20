@@ -48,17 +48,37 @@ func emoji(s string) bool {
 	return r >= 0x1f000 && r <= 0x1faff || r >= 0x2600 && r <= 0x27bf || strings.ContainsRune("©®™‼⁉↔↕↖↗↘↙↩↪⌚⌛⌨⏰⭐⭕〰㊗㊙", r) || strings.HasSuffix(s, "\u20e3")
 }
 
-func validateSend(r *messagepb.Send) error {
+func validClientID(id string) bool {
+	return p.ValidID(id) && !strings.HasPrefix(id, "hello-") && !strings.HasPrefix(id, "card-")
+}
+
+func validateSend(r *messagepb.Send, async bool) error {
 	if r == nil || !p.ValidID(r.ConversationId) || r.ReplyTo != "" && !p.ValidID(r.ReplyTo) {
 		return p.Invalid
 	}
 	if r.Type == "" {
 		r.Type = "text"
 	}
-	if r.Activity != nil || strings.HasPrefix(r.ClientMsgId, "card-") || !p.ValidID(r.ClientMsgId) || !p.ValidText(r.Text, 4096) || strings.HasPrefix(r.ClientMsgId, "hello-") || len(r.MentionIds) > 100 {
+	if r.Activity != nil || r.MeetupId != "" || !validClientID(r.ClientMsgId) || len(r.MentionIds) > 100 {
 		return p.Invalid
 	}
-	if r.Type != "text" && (r.Type != "emoji" || !emoji(r.Text)) {
+	if r.Type == "image" || r.Type == "pdf" {
+		if async || !p.ValidID(r.UploadId) || r.Text != "" || r.ReplyTo != "" || len(r.MentionIds) > 0 || r.ThreadRootId != "" {
+			return p.Invalid
+		}
+		r.Text = "[图片]"
+		if r.Type == "pdf" {
+			if !strings.HasPrefix(r.ConversationId, "g-") {
+				return p.Invalid
+			}
+			r.Text = "[PDF]"
+		}
+		return nil
+	}
+	if r.UploadId != "" || !p.ValidText(r.Text, 4096) || r.Type != "text" && (r.Type != "emoji" || !emoji(r.Text)) {
+		return p.Invalid
+	}
+	if r.ThreadRootId != "" && (async || !strings.HasPrefix(r.ConversationId, "g-") || !p.ValidID(r.ThreadRootId) || r.Type != "text" || r.ReplyTo == "") {
 		return p.Invalid
 	}
 	for _, id := range r.MentionIds {
@@ -72,7 +92,11 @@ func validateSend(r *messagepb.Send) error {
 func (s *Service) authorize(ctx context.Context, r *messagepb.Send) error {
 	_, e := access.Check(ctx, s.Friend, s.Group, r.ConversationId, r.MembershipEpoch, "send", r.MentionIds...)
 	if e == nil && r.ReplyTo != "" {
-		_, e = s.visible(ctx, &messagepb.Targets{ConversationId: r.ConversationId, MessageIds: []string{r.ReplyTo}})
+		ids := []string{r.ReplyTo}
+		if r.ThreadRootId != "" && r.ThreadRootId != r.ReplyTo {
+			ids = append(ids, r.ThreadRootId)
+		}
+		_, e = s.visible(ctx, &messagepb.Targets{ConversationId: r.ConversationId, MessageIds: ids})
 	}
 	return e
 }
@@ -89,7 +113,7 @@ func (s *Service) EnqueueMessage(ctx context.Context, r *messagepb.Send) (*messa
 }
 
 func (s *Service) send(ctx context.Context, r *messagepb.Send, async bool) (*messagepb.Commit, error) {
-	if err := validateSend(r); err != nil {
+	if err := validateSend(r, async); err != nil {
 		return nil, err
 	}
 	// A changed permission or deleted quote must not hide an earlier receipt.
@@ -261,6 +285,12 @@ func (s *Service) page(ctx context.Context, r *messagepb.Page, backwards bool) (
 			return nil, e
 		}
 	}
+	return s.decorate(ctx, r, page, grant)
+}
+
+// The main timeline and the thread view share personal deletion, mention
+// and quotation handling. A thread does not advance download or read cursors.
+func (s *Service) decorate(ctx context.Context, r *messagepb.Page, page *messagepb.Timeline, grant *commonpb.Grant) (*messagepb.Timeline, error) {
 	if len(page.Messages) == 0 {
 		return page, nil
 	}

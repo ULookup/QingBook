@@ -11,6 +11,8 @@ import "services/conversation/proto/changes.proto";
 import "services/conversation/proto/overview.proto";
 import "services/message/proto/timeline.proto";
 
+import "services/conversation/proto/collaboration.proto";
+
 service Conversation {
   rpc DeleteForMe(PersonalCommand) returns (Change) { option (qingshu.common.access) = SESSION; }
   rpc ClearBadge(PersonalCommand) returns (Change) { option (qingshu.common.access) = SESSION; }
@@ -20,4 +22,11 @@ service Conversation {
   rpc GetGroupUnread(qingshu.common.Scope) returns (GroupUnread);
   rpc BatchHidden(qingshu.message.Targets) returns (Hidden);
   rpc BatchViewerHidden(ViewerTargets) returns (ViewerMask);
+  rpc SaveForLater(LaterWrite) returns (LaterItem) { option (qingshu.common.access) = SESSION; }
+  rpc SetLaterItem(LaterChange) returns (LaterItem) { option (qingshu.common.access) = SESSION; }
+  rpc ListLaterItems(LaterQuery) returns (LaterItems) { option (qingshu.common.access) = SESSION; }
+  rpc LocateLaterItem(LaterID) returns (LaterItem) { option (qingshu.common.access) = SESSION; }
+  rpc SetThreadPreference(ThreadSetting) returns (ThreadPreference) { option (qingshu.common.access) = SESSION; }
+  rpc GetThreadPreference(ThreadSetting) returns (ThreadPreference) { option (qingshu.common.access) = SESSION; }
+  rpc CheckReminderLinks(ReminderRefs) returns (ReminderLinks);
 }

@@ -29,6 +29,9 @@ type ActivityWrite struct {
 	Appointment     *Appointment           `protobuf:"bytes,4,opt,name=appointment,proto3" json:"appointment,omitempty"`
 	ActivityId      string                 `protobuf:"bytes,5,opt,name=activity_id,json=activityId,proto3" json:"activity_id,omitempty"`
 	ExpectedVersion int64                  `protobuf:"varint,6,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	Capacity        int32                  `protobuf:"varint,7,opt,name=capacity,proto3" json:"capacity,omitempty"`
+	SignupDeadline  int64                  `protobuf:"varint,8,opt,name=signup_deadline,json=signupDeadline,proto3" json:"signup_deadline,omitempty"`
+	EnableFeedback  bool                   `protobuf:"varint,9,opt,name=enable_feedback,json=enableFeedback,proto3" json:"enable_feedback,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -103,6 +106,27 @@ func (x *ActivityWrite) GetExpectedVersion() int64 {
 		return x.ExpectedVersion
 	}
 	return 0
+}
+
+func (x *ActivityWrite) GetCapacity() int32 {
+	if x != nil {
+		return x.Capacity
+	}
+	return 0
+}
+
+func (x *ActivityWrite) GetSignupDeadline() int64 {
+	if x != nil {
+		return x.SignupDeadline
+	}
+	return 0
+}
+
+func (x *ActivityWrite) GetEnableFeedback() bool {
+	if x != nil {
+		return x.EnableFeedback
+	}
+	return false
 }
 
 type ActivityQuery struct {
@@ -269,7 +293,7 @@ var File_services_calendar_proto_activity_proto protoreflect.FileDescriptor
 
 const file_services_calendar_proto_activity_proto_rawDesc = "" +
 	"\n" +
-	"&services/calendar/proto/activity.proto\x12\x10qingshu.calendar\x1a&services/calendar/proto/schedule.proto\"\x93\x02\n" +
+	"&services/calendar/proto/activity.proto\x12\x10qingshu.calendar\x1a&services/calendar/proto/schedule.proto\"\x81\x03\n" +
 	"\rActivityWrite\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12)\n" +
 	"\x10membership_epoch\x18\x02 \x01(\x03R\x0fmembershipEpoch\x12!\n" +
@@ -277,7 +301,10 @@ const file_services_calendar_proto_activity_proto_rawDesc = "" +
 	"\vappointment\x18\x04 \x01(\v2\x1d.qingshu.calendar.AppointmentR\vappointment\x12\x1f\n" +
 	"\vactivity_id\x18\x05 \x01(\tR\n" +
 	"activityId\x12)\n" +
-	"\x10expected_version\x18\x06 \x01(\x03R\x0fexpectedVersion\"\x84\x01\n" +
+	"\x10expected_version\x18\x06 \x01(\x03R\x0fexpectedVersion\x12\x1a\n" +
+	"\bcapacity\x18\a \x01(\x05R\bcapacity\x12'\n" +
+	"\x0fsignup_deadline\x18\b \x01(\x03R\x0esignupDeadline\x12'\n" +
+	"\x0fenable_feedback\x18\t \x01(\bR\x0eenableFeedback\"\x84\x01\n" +
 	"\rActivityQuery\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12)\n" +
 	"\x10membership_epoch\x18\x02 \x01(\x03R\x0fmembershipEpoch\x12\x1f\n" +

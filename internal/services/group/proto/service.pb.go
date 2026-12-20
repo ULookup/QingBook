@@ -25,7 +25,7 @@ var File_services_group_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_group_proto_service_proto_rawDesc = "" +
 	"\n" +
-	"\"services/group/proto/service.proto\x12\rqingshu.group\x1a\x16rpc/proto/access.proto\x1a\x1crpc/proto/conversation.proto\x1a\x15rpc/proto/types.proto\x1a\x1dservices/group/proto/ai.proto\x1a services/group/proto/group.proto2\xc2\b\n" +
+	"\"services/group/proto/service.proto\x12\rqingshu.group\x1a\x16rpc/proto/access.proto\x1a$services/group/proto/community.proto\x1a\x1crpc/proto/conversation.proto\x1a\x15rpc/proto/types.proto\x1a\x1dservices/group/proto/ai.proto\x1a services/group/proto/group.proto2\x83\x13\n" +
 	"\x05Group\x12D\n" +
 	"\vCreateGroup\x12\x15.qingshu.group.Create\x1a\x18.qingshu.group.GroupInfo\"\x04\xc8\xf3\x18\x02\x12K\n" +
 	"\fChangeMember\x12\x1b.qingshu.group.MemberChange\x1a\x18.qingshu.group.GroupInfo\"\x04\xc8\xf3\x18\x02\x12J\n" +
@@ -45,27 +45,63 @@ const file_services_group_proto_service_proto_rawDesc = "" +
 	"\x13BatchCheckGroupRead\x12\x19.qingshu.group.ReadScopes\x1a\x16.qingshu.common.Grants\x12?\n" +
 	"\vListMembers\x12\x15.qingshu.common.Scope\x1a\x19.qingshu.group.Membership\x12D\n" +
 	"\rListMemberIDs\x12\x1e.qingshu.common.ConversationID\x1a\x13.qingshu.common.IDs\x12@\n" +
-	"\x0fListMemberships\x12\x15.qingshu.common.Empty\x1a\x16.qingshu.common.GrantsB0Z.qingbook/internal/services/group/proto;grouppbb\x06proto3"
+	"\x0fListMemberships\x12\x15.qingshu.common.Empty\x1a\x16.qingshu.common.Grants\x12Q\n" +
+	"\x12GetAnnouncementAck\x12\x15.qingshu.common.Scope\x1a\x1e.qingshu.group.AnnouncementAck\"\x04\xc8\xf3\x18\x02\x12b\n" +
+	"\x17AcknowledgeAnnouncement\x12!.qingshu.group.AnnouncementAction\x1a\x1e.qingshu.group.AnnouncementAck\"\x04\xc8\xf3\x18\x02\x12\\\n" +
+	"\x11NudgeAnnouncement\x12!.qingshu.group.AnnouncementAction\x1a\x1e.qingshu.group.AnnouncementAck\"\x04\xc8\xf3\x18\x02\x12F\n" +
+	"\x0eCreateJoinLink\x12\x19.qingshu.group.CreateLink\x1a\x13.qingshu.group.Link\"\x04\xc8\xf3\x18\x02\x12E\n" +
+	"\rListJoinLinks\x12\x18.qingshu.group.EntryPage\x1a\x14.qingshu.group.Links\"\x04\xc8\xf3\x18\x02\x12F\n" +
+	"\x0eRevokeJoinLink\x12\x19.qingshu.group.RevokeLink\x1a\x13.qingshu.group.Link\"\x04\xc8\xf3\x18\x02\x12P\n" +
+	"\x0fResolveJoinLink\x12\x1a.qingshu.group.ResolveLink\x1a\x1b.qingshu.group.EntryPreview\"\x04\xc8\xf3\x18\x02\x12N\n" +
+	"\x0eApplyFromEntry\x12\x19.qingshu.group.EntryApply\x1a\x1b.qingshu.group.EntryRequest\"\x04\xc8\xf3\x18\x02\x12S\n" +
+	"\x0fGetEntryRequest\x12\x1d.qingshu.group.EntryRequestID\x1a\x1b.qingshu.group.EntryRequest\"\x04\xc8\xf3\x18\x02\x12Q\n" +
+	"\x13ListMyEntryRequests\x12\x16.qingshu.common.Cursor\x1a\x1c.qingshu.group.EntryRequests\"\x04\xc8\xf3\x18\x02\x12W\n" +
+	"\x14WithdrawEntryRequest\x12\x1c.qingshu.group.EntryWithdraw\x1a\x1b.qingshu.group.EntryRequest\"\x04\xc8\xf3\x18\x02\x12Q\n" +
+	"\x11ListEntryRequests\x12\x18.qingshu.group.EntryPage\x1a\x1c.qingshu.group.EntryRequests\"\x04\xc8\xf3\x18\x02\x12^\n" +
+	"\x18CheckAnnouncementNotices\x12\x1f.qingshu.group.AnnouncementRefs\x1a!.qingshu.group.AnnouncementAccess\x12V\n" +
+	"\x18FilterAnnouncementNudges\x12%.qingshu.group.AnnouncementNudgeBatch\x1a\x13.qingshu.common.IDs\x12S\n" +
+	"\x12PreviewRecruitment\x12 .qingshu.group.RecruitmentSource\x1a\x1b.qingshu.group.EntryPreview\x12P\n" +
+	"\x17GetRecruitmentAuthority\x12\x15.qingshu.common.Scope\x1a\x1e.qingshu.group.OwnerGenerationB0Z.qingbook/internal/services/group/proto;grouppbb\x06proto3"
 
 var file_services_group_proto_service_proto_goTypes = []any{
-	(*Create)(nil),               // 0: qingshu.group.Create
-	(*MemberChange)(nil),         // 1: qingshu.group.MemberChange
-	(*proto.ConversationID)(nil), // 2: qingshu.common.ConversationID
-	(*proto.Empty)(nil),          // 3: qingshu.common.Empty
-	(*proto.Scope)(nil),          // 4: qingshu.common.Scope
-	(*AISetting)(nil),            // 5: qingshu.group.AISetting
-	(*proto.AccessQuery)(nil),    // 6: qingshu.common.AccessQuery
-	(*SendAccessBatch)(nil),      // 7: qingshu.group.SendAccessBatch
-	(*ReadScopes)(nil),           // 8: qingshu.group.ReadScopes
-	(*GroupInfo)(nil),            // 9: qingshu.group.GroupInfo
-	(*Groups)(nil),               // 10: qingshu.group.Groups
-	(*Audit)(nil),                // 11: qingshu.group.Audit
-	(*GroupAI)(nil),              // 12: qingshu.group.GroupAI
-	(*proto.Grant)(nil),          // 13: qingshu.common.Grant
-	(*SendDecisions)(nil),        // 14: qingshu.group.SendDecisions
-	(*proto.Grants)(nil),         // 15: qingshu.common.Grants
-	(*Membership)(nil),           // 16: qingshu.group.Membership
-	(*proto.IDs)(nil),            // 17: qingshu.common.IDs
+	(*Create)(nil),                 // 0: qingshu.group.Create
+	(*MemberChange)(nil),           // 1: qingshu.group.MemberChange
+	(*proto.ConversationID)(nil),   // 2: qingshu.common.ConversationID
+	(*proto.Empty)(nil),            // 3: qingshu.common.Empty
+	(*proto.Scope)(nil),            // 4: qingshu.common.Scope
+	(*AISetting)(nil),              // 5: qingshu.group.AISetting
+	(*proto.AccessQuery)(nil),      // 6: qingshu.common.AccessQuery
+	(*SendAccessBatch)(nil),        // 7: qingshu.group.SendAccessBatch
+	(*ReadScopes)(nil),             // 8: qingshu.group.ReadScopes
+	(*AnnouncementAction)(nil),     // 9: qingshu.group.AnnouncementAction
+	(*CreateLink)(nil),             // 10: qingshu.group.CreateLink
+	(*EntryPage)(nil),              // 11: qingshu.group.EntryPage
+	(*RevokeLink)(nil),             // 12: qingshu.group.RevokeLink
+	(*ResolveLink)(nil),            // 13: qingshu.group.ResolveLink
+	(*EntryApply)(nil),             // 14: qingshu.group.EntryApply
+	(*EntryRequestID)(nil),         // 15: qingshu.group.EntryRequestID
+	(*proto.Cursor)(nil),           // 16: qingshu.common.Cursor
+	(*EntryWithdraw)(nil),          // 17: qingshu.group.EntryWithdraw
+	(*AnnouncementRefs)(nil),       // 18: qingshu.group.AnnouncementRefs
+	(*AnnouncementNudgeBatch)(nil), // 19: qingshu.group.AnnouncementNudgeBatch
+	(*RecruitmentSource)(nil),      // 20: qingshu.group.RecruitmentSource
+	(*GroupInfo)(nil),              // 21: qingshu.group.GroupInfo
+	(*Groups)(nil),                 // 22: qingshu.group.Groups
+	(*Audit)(nil),                  // 23: qingshu.group.Audit
+	(*GroupAI)(nil),                // 24: qingshu.group.GroupAI
+	(*proto.Grant)(nil),            // 25: qingshu.common.Grant
+	(*SendDecisions)(nil),          // 26: qingshu.group.SendDecisions
+	(*proto.Grants)(nil),           // 27: qingshu.common.Grants
+	(*Membership)(nil),             // 28: qingshu.group.Membership
+	(*proto.IDs)(nil),              // 29: qingshu.common.IDs
+	(*AnnouncementAck)(nil),        // 30: qingshu.group.AnnouncementAck
+	(*Link)(nil),                   // 31: qingshu.group.Link
+	(*Links)(nil),                  // 32: qingshu.group.Links
+	(*EntryPreview)(nil),           // 33: qingshu.group.EntryPreview
+	(*EntryRequest)(nil),           // 34: qingshu.group.EntryRequest
+	(*EntryRequests)(nil),          // 35: qingshu.group.EntryRequests
+	(*AnnouncementAccess)(nil),     // 36: qingshu.group.AnnouncementAccess
+	(*OwnerGeneration)(nil),        // 37: qingshu.group.OwnerGeneration
 }
 var file_services_group_proto_service_proto_depIdxs = []int32{
 	0,  // 0: qingshu.group.Group.CreateGroup:input_type -> qingshu.group.Create
@@ -83,23 +119,55 @@ var file_services_group_proto_service_proto_depIdxs = []int32{
 	4,  // 12: qingshu.group.Group.ListMembers:input_type -> qingshu.common.Scope
 	2,  // 13: qingshu.group.Group.ListMemberIDs:input_type -> qingshu.common.ConversationID
 	3,  // 14: qingshu.group.Group.ListMemberships:input_type -> qingshu.common.Empty
-	9,  // 15: qingshu.group.Group.CreateGroup:output_type -> qingshu.group.GroupInfo
-	9,  // 16: qingshu.group.Group.ChangeMember:output_type -> qingshu.group.GroupInfo
-	9,  // 17: qingshu.group.Group.GetGroup:output_type -> qingshu.group.GroupInfo
-	10, // 18: qingshu.group.Group.ListGroups:output_type -> qingshu.group.Groups
-	11, // 19: qingshu.group.Group.GroupAudit:output_type -> qingshu.group.Audit
-	12, // 20: qingshu.group.Group.GetGroupAI:output_type -> qingshu.group.GroupAI
-	12, // 21: qingshu.group.Group.SetGroupAI:output_type -> qingshu.group.GroupAI
-	12, // 22: qingshu.group.Group.SetMyGroupAI:output_type -> qingshu.group.GroupAI
-	13, // 23: qingshu.group.Group.CheckGroupAccess:output_type -> qingshu.common.Grant
-	14, // 24: qingshu.group.Group.BatchCheckGroupAccess:output_type -> qingshu.group.SendDecisions
-	14, // 25: qingshu.group.Group.BatchCheckReaders:output_type -> qingshu.group.SendDecisions
-	15, // 26: qingshu.group.Group.BatchCheckGroupRead:output_type -> qingshu.common.Grants
-	16, // 27: qingshu.group.Group.ListMembers:output_type -> qingshu.group.Membership
-	17, // 28: qingshu.group.Group.ListMemberIDs:output_type -> qingshu.common.IDs
-	15, // 29: qingshu.group.Group.ListMemberships:output_type -> qingshu.common.Grants
-	15, // [15:30] is the sub-list for method output_type
-	0,  // [0:15] is the sub-list for method input_type
+	4,  // 15: qingshu.group.Group.GetAnnouncementAck:input_type -> qingshu.common.Scope
+	9,  // 16: qingshu.group.Group.AcknowledgeAnnouncement:input_type -> qingshu.group.AnnouncementAction
+	9,  // 17: qingshu.group.Group.NudgeAnnouncement:input_type -> qingshu.group.AnnouncementAction
+	10, // 18: qingshu.group.Group.CreateJoinLink:input_type -> qingshu.group.CreateLink
+	11, // 19: qingshu.group.Group.ListJoinLinks:input_type -> qingshu.group.EntryPage
+	12, // 20: qingshu.group.Group.RevokeJoinLink:input_type -> qingshu.group.RevokeLink
+	13, // 21: qingshu.group.Group.ResolveJoinLink:input_type -> qingshu.group.ResolveLink
+	14, // 22: qingshu.group.Group.ApplyFromEntry:input_type -> qingshu.group.EntryApply
+	15, // 23: qingshu.group.Group.GetEntryRequest:input_type -> qingshu.group.EntryRequestID
+	16, // 24: qingshu.group.Group.ListMyEntryRequests:input_type -> qingshu.common.Cursor
+	17, // 25: qingshu.group.Group.WithdrawEntryRequest:input_type -> qingshu.group.EntryWithdraw
+	11, // 26: qingshu.group.Group.ListEntryRequests:input_type -> qingshu.group.EntryPage
+	18, // 27: qingshu.group.Group.CheckAnnouncementNotices:input_type -> qingshu.group.AnnouncementRefs
+	19, // 28: qingshu.group.Group.FilterAnnouncementNudges:input_type -> qingshu.group.AnnouncementNudgeBatch
+	20, // 29: qingshu.group.Group.PreviewRecruitment:input_type -> qingshu.group.RecruitmentSource
+	4,  // 30: qingshu.group.Group.GetRecruitmentAuthority:input_type -> qingshu.common.Scope
+	21, // 31: qingshu.group.Group.CreateGroup:output_type -> qingshu.group.GroupInfo
+	21, // 32: qingshu.group.Group.ChangeMember:output_type -> qingshu.group.GroupInfo
+	21, // 33: qingshu.group.Group.GetGroup:output_type -> qingshu.group.GroupInfo
+	22, // 34: qingshu.group.Group.ListGroups:output_type -> qingshu.group.Groups
+	23, // 35: qingshu.group.Group.GroupAudit:output_type -> qingshu.group.Audit
+	24, // 36: qingshu.group.Group.GetGroupAI:output_type -> qingshu.group.GroupAI
+	24, // 37: qingshu.group.Group.SetGroupAI:output_type -> qingshu.group.GroupAI
+	24, // 38: qingshu.group.Group.SetMyGroupAI:output_type -> qingshu.group.GroupAI
+	25, // 39: qingshu.group.Group.CheckGroupAccess:output_type -> qingshu.common.Grant
+	26, // 40: qingshu.group.Group.BatchCheckGroupAccess:output_type -> qingshu.group.SendDecisions
+	26, // 41: qingshu.group.Group.BatchCheckReaders:output_type -> qingshu.group.SendDecisions
+	27, // 42: qingshu.group.Group.BatchCheckGroupRead:output_type -> qingshu.common.Grants
+	28, // 43: qingshu.group.Group.ListMembers:output_type -> qingshu.group.Membership
+	29, // 44: qingshu.group.Group.ListMemberIDs:output_type -> qingshu.common.IDs
+	27, // 45: qingshu.group.Group.ListMemberships:output_type -> qingshu.common.Grants
+	30, // 46: qingshu.group.Group.GetAnnouncementAck:output_type -> qingshu.group.AnnouncementAck
+	30, // 47: qingshu.group.Group.AcknowledgeAnnouncement:output_type -> qingshu.group.AnnouncementAck
+	30, // 48: qingshu.group.Group.NudgeAnnouncement:output_type -> qingshu.group.AnnouncementAck
+	31, // 49: qingshu.group.Group.CreateJoinLink:output_type -> qingshu.group.Link
+	32, // 50: qingshu.group.Group.ListJoinLinks:output_type -> qingshu.group.Links
+	31, // 51: qingshu.group.Group.RevokeJoinLink:output_type -> qingshu.group.Link
+	33, // 52: qingshu.group.Group.ResolveJoinLink:output_type -> qingshu.group.EntryPreview
+	34, // 53: qingshu.group.Group.ApplyFromEntry:output_type -> qingshu.group.EntryRequest
+	34, // 54: qingshu.group.Group.GetEntryRequest:output_type -> qingshu.group.EntryRequest
+	35, // 55: qingshu.group.Group.ListMyEntryRequests:output_type -> qingshu.group.EntryRequests
+	34, // 56: qingshu.group.Group.WithdrawEntryRequest:output_type -> qingshu.group.EntryRequest
+	35, // 57: qingshu.group.Group.ListEntryRequests:output_type -> qingshu.group.EntryRequests
+	36, // 58: qingshu.group.Group.CheckAnnouncementNotices:output_type -> qingshu.group.AnnouncementAccess
+	29, // 59: qingshu.group.Group.FilterAnnouncementNudges:output_type -> qingshu.common.IDs
+	33, // 60: qingshu.group.Group.PreviewRecruitment:output_type -> qingshu.group.EntryPreview
+	37, // 61: qingshu.group.Group.GetRecruitmentAuthority:output_type -> qingshu.group.OwnerGeneration
+	31, // [31:62] is the sub-list for method output_type
+	0,  // [0:31] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name
@@ -110,6 +178,7 @@ func file_services_group_proto_service_proto_init() {
 	if File_services_group_proto_service_proto != nil {
 		return
 	}
+	file_services_group_proto_community_proto_init()
 	file_services_group_proto_ai_proto_init()
 	file_services_group_proto_group_proto_init()
 	type x struct{}

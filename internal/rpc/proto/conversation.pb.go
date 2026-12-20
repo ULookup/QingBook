@@ -186,18 +186,19 @@ func (x *AccessQuery) GetMentionIds() []string {
 }
 
 type Grant struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	ConversationId  string                 `protobuf:"bytes,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
-	MembershipEpoch int64                  `protobuf:"varint,2,opt,name=membership_epoch,json=membershipEpoch,proto3" json:"membership_epoch,omitempty"`
-	JoinedAtSeq     int64                  `protobuf:"varint,3,opt,name=joined_at_seq,json=joinedAtSeq,proto3" json:"joined_at_seq,omitempty"`
-	PeerId          string                 `protobuf:"bytes,4,opt,name=peer_id,json=peerId,proto3" json:"peer_id,omitempty"`
-	Name            string                 `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
-	CanSend         bool                   `protobuf:"varint,6,opt,name=can_send,json=canSend,proto3" json:"can_send,omitempty"`
-	MemberVersion   int64                  `protobuf:"varint,7,opt,name=member_version,json=memberVersion,proto3" json:"member_version,omitempty"`
-	Pending         bool                   `protobuf:"varint,8,opt,name=pending,proto3" json:"pending,omitempty"`
-	Role            string                 `protobuf:"bytes,9,opt,name=role,proto3" json:"role,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	ConversationId   string                 `protobuf:"bytes,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	MembershipEpoch  int64                  `protobuf:"varint,2,opt,name=membership_epoch,json=membershipEpoch,proto3" json:"membership_epoch,omitempty"`
+	JoinedAtSeq      int64                  `protobuf:"varint,3,opt,name=joined_at_seq,json=joinedAtSeq,proto3" json:"joined_at_seq,omitempty"`
+	PeerId           string                 `protobuf:"bytes,4,opt,name=peer_id,json=peerId,proto3" json:"peer_id,omitempty"`
+	Name             string                 `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
+	CanSend          bool                   `protobuf:"varint,6,opt,name=can_send,json=canSend,proto3" json:"can_send,omitempty"`
+	MemberVersion    int64                  `protobuf:"varint,7,opt,name=member_version,json=memberVersion,proto3" json:"member_version,omitempty"`
+	Pending          bool                   `protobuf:"varint,8,opt,name=pending,proto3" json:"pending,omitempty"`
+	Role             string                 `protobuf:"bytes,9,opt,name=role,proto3" json:"role,omitempty"`
+	DirectGeneration int64                  `protobuf:"varint,10,opt,name=direct_generation,json=directGeneration,proto3" json:"direct_generation,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Grant) Reset() {
@@ -291,6 +292,13 @@ func (x *Grant) GetRole() string {
 		return x.Role
 	}
 	return ""
+}
+
+func (x *Grant) GetDirectGeneration() int64 {
+	if x != nil {
+		return x.DirectGeneration
+	}
+	return 0
 }
 
 type Grants struct {
@@ -404,7 +412,7 @@ const file_rpc_proto_conversation_proto_rawDesc = "" +
 	"\x10membership_epoch\x18\x02 \x01(\x03R\x0fmembershipEpoch\x12\x16\n" +
 	"\x06action\x18\x03 \x01(\tR\x06action\x12\x1f\n" +
 	"\vmention_ids\x18\x04 \x03(\tR\n" +
-	"mentionIds\"\x9c\x02\n" +
+	"mentionIds\"\xc9\x02\n" +
 	"\x05Grant\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12)\n" +
 	"\x10membership_epoch\x18\x02 \x01(\x03R\x0fmembershipEpoch\x12\"\n" +
@@ -414,7 +422,9 @@ const file_rpc_proto_conversation_proto_rawDesc = "" +
 	"\bcan_send\x18\x06 \x01(\bR\acanSend\x12%\n" +
 	"\x0emember_version\x18\a \x01(\x03R\rmemberVersion\x12\x18\n" +
 	"\apending\x18\b \x01(\bR\apending\x12\x12\n" +
-	"\x04role\x18\t \x01(\tR\x04role\"7\n" +
+	"\x04role\x18\t \x01(\tR\x04role\x12+\n" +
+	"\x11direct_generation\x18\n" +
+	" \x01(\x03R\x10directGeneration\"7\n" +
 	"\x06Grants\x12-\n" +
 	"\x06grants\x18\x01 \x03(\v2\x15.qingshu.common.GrantR\x06grants\".\n" +
 	"\x04Span\x12\x14\n" +

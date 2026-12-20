@@ -11,7 +11,7 @@ import (
 	messagepb "qingbook/internal/services/message/proto"
 )
 
-// BatchCheckVisible is private to Receipt. The decision contains only
+// BatchCheckVisible is private to Receipt and Calendar. The decision contains only
 // verified sequence numbers, never a message body or another user's state.
 func (s *Service) BatchCheckVisible(ctx context.Context, r *messagepb.ViewerBatch) (*messagepb.ViewDecisions, error) {
 	cid := r.GetConversationId()

@@ -97,7 +97,8 @@ func (r *Shards) checkLayout(ctx context.Context, dbs []*p.DB, migrate bool) err
 		if current.Route == copyingRoute {
 			return fmt.Errorf("message-store primary %d holds an incomplete offline copy", i)
 		}
-		if current.Generation == "" || current.Generation != first.Generation || current.Route != routeVersion ||
+		upgrade := migrate && current.Route == legacyRoute
+		if current.Generation == "" || current.Generation != first.Generation || (!upgrade && current.Route != routeVersion) ||
 			current.Database != i || current.Databases != r.databases || current.Tables != r.tables {
 			return fmt.Errorf("message-store primary %d layout mismatch, check primary order or migrate data offline", i)
 		}
@@ -105,8 +106,29 @@ func (r *Shards) checkLayout(ctx context.Context, dbs []*p.DB, migrate bool) err
 			return fmt.Errorf("message-store primary %d incomplete bootstrap, run migrate", i)
 		}
 		start := i * r.tables
-		if err := ensureTables(ctx, db, r.physical[start:start+r.tables], names, migrate && !current.Ready); err != nil {
+		// An in-place metadata extension must never recreate missing original
+		// data tables, and must not recreate lost extensions on later starts.
+		if upgrade && current.Ready {
+			for _, sh := range r.physical[start : start+r.tables] {
+				for _, model := range Models {
+					switch model.(type) {
+					case *ShardLayout, *ChatUpload, *ChatPart, *ThreadReply:
+						continue
+					}
+					name := sh.Name(model.(storageModel).TableName())
+					if !names[name] {
+						return fmt.Errorf("message-store primary %d missing %s, check restore", i, name)
+					}
+				}
+			}
+		}
+		if err := ensureTables(ctx, db, r.physical[start:start+r.tables], names, upgrade || (migrate && !current.Ready)); err != nil {
 			return fmt.Errorf("message-store primary %d: %w", i, err)
+		}
+		if upgrade {
+			if err := q.Model(&ShardLayout{}).Where(p.Fields{"id": 1, "route": legacyRoute, "generation": current.Generation}).Update("route", routeVersion).Error; err != nil {
+				return fmt.Errorf("message-store primary %d upgrade: %w", i, err)
+			}
 		}
 	}
 

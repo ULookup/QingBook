@@ -143,6 +143,9 @@ type Send struct {
 	ReplyTo         string                 `protobuf:"bytes,6,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	MentionIds      []string               `protobuf:"bytes,7,rep,name=mention_ids,json=mentionIds,proto3" json:"mention_ids,omitempty"`
 	Activity        *ActivityCard          `protobuf:"bytes,8,opt,name=activity,proto3" json:"activity,omitempty"` // Internal only. SendMessage rejects this field.
+	UploadId        string                 `protobuf:"bytes,9,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
+	ThreadRootId    string                 `protobuf:"bytes,10,opt,name=thread_root_id,json=threadRootId,proto3" json:"thread_root_id,omitempty"`
+	MeetupId        string                 `protobuf:"bytes,32,opt,name=meetup_id,json=meetupId,proto3" json:"meetup_id,omitempty"` // Internal only.
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -231,6 +234,27 @@ func (x *Send) GetActivity() *ActivityCard {
 		return x.Activity
 	}
 	return nil
+}
+
+func (x *Send) GetUploadId() string {
+	if x != nil {
+		return x.UploadId
+	}
+	return ""
+}
+
+func (x *Send) GetThreadRootId() string {
+	if x != nil {
+		return x.ThreadRootId
+	}
+	return ""
+}
+
+func (x *Send) GetMeetupId() string {
+	if x != nil {
+		return x.MeetupId
+	}
+	return ""
 }
 
 type Lookup struct {
@@ -558,7 +582,7 @@ const file_services_message_proto_message_proto_rawDesc = "" +
 	"\vPublishCard\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12)\n" +
 	"\x10membership_epoch\x18\x02 \x01(\x03R\x0fmembershipEpoch\x121\n" +
-	"\x04card\x18\x03 \x01(\v2\x1d.qingshu.message.ActivityCardR\x04card\"\x9d\x02\n" +
+	"\x04card\x18\x03 \x01(\v2\x1d.qingshu.message.ActivityCardR\x04card\"\xfd\x02\n" +
 	"\x04Send\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12)\n" +
 	"\x10membership_epoch\x18\x02 \x01(\x03R\x0fmembershipEpoch\x12\"\n" +
@@ -568,7 +592,11 @@ const file_services_message_proto_message_proto_rawDesc = "" +
 	"\breply_to\x18\x06 \x01(\tR\areplyTo\x12\x1f\n" +
 	"\vmention_ids\x18\a \x03(\tR\n" +
 	"mentionIds\x129\n" +
-	"\bactivity\x18\b \x01(\v2\x1d.qingshu.message.ActivityCardR\bactivity\"z\n" +
+	"\bactivity\x18\b \x01(\v2\x1d.qingshu.message.ActivityCardR\bactivity\x12\x1b\n" +
+	"\tupload_id\x18\t \x01(\tR\buploadId\x12$\n" +
+	"\x0ethread_root_id\x18\n" +
+	" \x01(\tR\fthreadRootId\x12\x1b\n" +
+	"\tmeetup_id\x18  \x01(\tR\bmeetupId\"z\n" +
 	"\x06Lookup\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12\"\n" +
 	"\rclient_msg_id\x18\x02 \x01(\tR\vclientMsgId\x12#\n" +

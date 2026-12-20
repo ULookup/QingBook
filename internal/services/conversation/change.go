@@ -61,6 +61,9 @@ func publish(ctx context.Context, tx *gorm.DB, uid string, c *conversationpb.Cha
 // Project treats relation and membership changes as invalidations. Client
 // grants always come from their current owners, never from stale events.
 func (s *Service) Project(ctx context.Context, e p.Event) error {
+	if e.Kind == "thread.replied" {
+		return s.projectReply(ctx, e)
+	}
 	if e.Kind == "conversation.changed" {
 		return s.ProjectHeads(ctx, map[string]int64{e.CID: e.Seq})
 	}
@@ -81,6 +84,19 @@ func (s *Service) Project(ctx context.Context, e p.Event) error {
 			rev, err := lockRevision(tx, uid)
 			if err != nil {
 				return err
+			}
+			// A late departure must never touch a subsequent membership.
+			if e.Kind == "member.changed" && (e.Dissolved || e.Departed == uid && e.Epoch > 0) {
+				key := p.Fields{"owner": uid, "cid": e.CID}
+				if !e.Dissolved {
+					key["epoch"] = e.Epoch
+				}
+				if err := expireLater(tx, key); err != nil {
+					return err
+				}
+				if err := tx.Where(key).Delete(&Subscription{}).Error; err != nil {
+					return err
+				}
 			}
 			return publish(ctx, tx, uid, &conversationpb.Change{Kind: e.Kind, ConversationId: e.CID, Revision: rev + 1, MembershipEpoch: e.Epoch, Viewed: e.Ranges})
 		})
@@ -198,6 +214,9 @@ func (s *Service) change(ctx context.Context, r *conversationpb.PersonalCommand,
 			switch kind {
 			case "delete":
 				c.MessageId = r.MessageId
+				if e := invalidateLater(tx, uid, cid, r.MessageId); e != nil {
+					return e
+				}
 				e = tx.Create(&HiddenMessage{UID: uid, MID: r.MessageId, CID: cid, Seq: hiddenSeq, Revision: c.Revision}).Error
 				if p.Unique(e) {
 					var hidden HiddenMessage

@@ -33,7 +33,7 @@ func (s *Service) CreateActivity(ctx context.Context, r *calendarpb.ActivityWrit
 				return closed
 			}
 			ref.ScheduleId = p.ID("act")
-			return insertEntry(ctx, tx, ref.ScheduleId, r.ConversationId, r.MembershipEpoch, r.Appointment, "publishing")
+			return createWithPolicy(ctx, tx, ref.ScheduleId, r)
 		})
 	})
 	if err != nil {
@@ -94,6 +94,9 @@ func (s *Service) publish(ctx context.Context, id string) error {
 }
 
 func (s *Service) RecoverCards(ctx context.Context) error {
+	if err := s.DB.WithContext(ctx).Where(p.Lte("expires_at", p.Now())).Delete(&WeeklyPreview{}).Error; err != nil {
+		return err
+	}
 	if err := s.DB.WithContext(ctx).Model(&Plan{}).Where(p.Fields{"state": "pending"}).Where(p.Lte("expires_at", p.Now())).Updates(erasePreview("expired")).Error; err != nil {
 		return err
 	}
@@ -196,6 +199,9 @@ func (s *Service) writeActivity(ctx context.Context, tx *gorm.DB, r *calendarpb.
 	if x.Version != r.ExpectedVersion {
 		return p.Conflict
 	}
+	if err = changePolicy(ctx, tx, x, r, cancel); err != nil {
+		return err
+	}
 	notice := "activity_updated"
 	if cancel {
 		notice = "activity_cancelled"
@@ -268,6 +274,9 @@ func (s *Service) participation(ctx context.Context, r *calendarpb.Participation
 	var live memberships
 	var err error
 	if kind == "join" {
+		if err = s.refreshSeats(ctx, &calendarpb.ActivityQuery{ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch, ActivityId: r.ActivityId}); err != nil {
+			return nil, err
+		}
 		if live, err = s.memberships(ctx); err != nil {
 			return nil, err
 		}
@@ -326,6 +335,21 @@ func (s *Service) writeParticipation(ctx context.Context, tx *gorm.DB, live memb
 		if err = tx.Model(&Participant{}).Where(p.Fields{"entry_id": r.ActivityId, "uid": p.UID(ctx)}).Updates(departure()).Error; err != nil {
 			return err
 		}
+		if err = releaseTasks(tx, p.Fields{"entry_id": r.ActivityId, "epoch": r.MembershipEpoch}, p.UID(ctx)); err != nil {
+			return err
+		}
+		if err = preserveReport(tx, x, p.UID(ctx)); err != nil {
+			return err
+		}
+		policy, e := activityPolicy(tx, r.ActivityId)
+		if e != nil {
+			return e
+		}
+		if x.Status == "active" {
+			if err = promote(ctx, tx, policy, p.Now()); err != nil {
+				return err
+			}
+		}
 		return p.Emit(ctx, tx, p.Event{Kind: "calendar.changed", Key: r.ActivityId, Users: []string{p.UID(ctx)}, Version: x.Version})
 	}
 	if x.Status != "active" || x.Appointment.EndTime <= p.Now() {
@@ -334,6 +358,9 @@ func (s *Service) writeParticipation(ctx context.Context, tx *gorm.DB, live memb
 	if kind == "join" {
 		if joined {
 			return nil
+		}
+		if err = canJoin(tx, r.ActivityId, p.UID(ctx), p.Now()); err != nil {
+			return err
 		}
 		if err = conflicts(ctx, tx, live, x.Appointment, x.ScheduleId, r.AllowConflicts, result, reviewed); err != nil {
 			return err

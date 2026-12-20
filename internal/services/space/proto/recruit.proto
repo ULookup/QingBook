@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package qingshu.space;
+
+option go_package = "qingbook/internal/services/space/proto;spacepb";
+
+// Closed vocabularies, no copied group data or unreviewed free text.
+message RecruitmentFields {
+  string topic = 1;
+  string area = 2;
+  string time_period = 3;
+  int32 openings = 4;
+}
+message RecruitmentDraft {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string activity_id = 3;
+  RecruitmentFields public_fields = 4;
+  int64 deadline = 5;
+  string operation_id = 6;
+}
+message RecruitmentPublish {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string draft_id = 3;
+  int64 version = 4;
+  bool acknowledge_history = 5;
+  string operation_id = 6;
+}
+message RecruitmentClose {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string recruitment_id = 3;
+  int64 version = 4;
+  string operation_id = 5;
+}
+message RecruitmentManagement {
+  string draft_id = 1;
+  string recruitment_id = 2;
+  string post_id = 3;
+  int64 version = 4;
+  string status = 5;
+  string public_text = 6;
+  int64 deadline = 7;
+  string history_notice = 8;
+}
+message Recruitment {
+  RecruitmentFields public_fields = 1;
+  int64 deadline = 2;
+  string my_state = 3;
+  string entry_ref = 4;
+  int64 source_version = 5;
+  string history_notice = 6;
+  int64 ref_expires_at = 7;
+}
+// Internal only. Never embed these fields in public posts or search documents.
+message RecruitmentAccess {
+  string conversation_id = 1;
+  string owner_id = 2;
+  int64 membership_epoch = 3;
+  int64 generation = 4;
+  int64 source_version = 5;
+  int64 deadline = 6;
+  string activity_id = 7;
+  int64 activity_round = 8;
+}

@@ -14,6 +14,7 @@ import (
 	commonpb "qingbook/internal/rpc/proto"
 	authpb "qingbook/internal/services/auth/proto"
 	calendarpb "qingbook/internal/services/calendar/proto"
+	friendpb "qingbook/internal/services/friend/proto"
 	grouppb "qingbook/internal/services/group/proto"
 	messagepb "qingbook/internal/services/message/proto"
 )
@@ -24,6 +25,7 @@ type Service struct {
 	Auth    authpb.AuthClient
 	Group   grouppb.GroupClient
 	Message messagepb.MessageClient
+	Friend  friendpb.FriendClient
 }
 
 type entry struct {
@@ -82,7 +84,7 @@ func (s *Service) GetSchedule(ctx context.Context, r *calendarpb.ScheduleID) (*c
 			return nil, err
 		}
 	}
-	return x.Schedule, nil
+	return x.Schedule, s.addSeriesInfo(ctx, x.Schedule)
 }
 
 func (s *Service) access(ctx context.Context, cid string, epoch int64, action string) (*commonpb.Grant, error) {
@@ -93,21 +95,33 @@ func (s *Service) access(ctx context.Context, cid string, epoch int64, action st
 }
 
 func (s *Service) GetActivity(ctx context.Context, r *calendarpb.ActivityQuery) (*calendarpb.Schedule, error) {
-	if _, err := s.access(ctx, r.ConversationId, r.MembershipEpoch, "read"); err != nil {
-		return nil, err
+	if !p.ValidID(r.ConversationId) || !strings.HasPrefix(r.ConversationId, "g-") || r.MembershipEpoch < 1 {
+		return nil, p.Invalid
 	}
-	x, err := get(ctx, s.DB.WithContext(ctx), r.ActivityId)
+	members, err := s.roster(ctx, r.ConversationId, r.MembershipEpoch)
 	if err != nil {
 		return nil, err
 	}
-	if x.ConversationId != r.ConversationId || ((x.Status == "publishing" || x.Status == "failed") && (x.OrganizerId != p.UID(ctx) || x.organizerEpoch != r.MembershipEpoch)) {
-		return nil, p.Missing
-	}
-	if !x.Joined || x.MembershipEpoch != r.MembershipEpoch {
-		x.Joined, x.Preferences, x.ParticipationVersion, x.ReminderTime = false, nil, 0, 0
-		x.MembershipEpoch = r.MembershipEpoch
-	}
-	return x.Schedule, nil
+	var out *calendarpb.Schedule
+	err = s.DB.Snapshot(ctx, func(tx *gorm.DB) error {
+		x, e := get(ctx, tx, r.ActivityId)
+		if e != nil {
+			return e
+		}
+		if x.ConversationId != r.ConversationId || ((x.Status == "publishing" || x.Status == "failed") && !isOrganizer(ctx, x, r.MembershipEpoch)) {
+			return p.Missing
+		}
+		if !x.Joined || x.MembershipEpoch != r.MembershipEpoch {
+			x.Joined, x.Preferences, x.ParticipationVersion, x.ReminderTime = false, nil, 0, 0
+			x.MembershipEpoch = r.MembershipEpoch
+		}
+		if e = seatInfo(ctx, tx, x, r, members); e != nil {
+			return e
+		}
+		out = x.Schedule
+		return nil
+	})
+	return out, err
 }
 
 type memberships map[string]int64
@@ -177,7 +191,7 @@ func (s *Service) ListSchedules(ctx context.Context, r *calendarpb.CalendarQuery
 	if err = s.markConflicts(ctx, live, page.Schedules); err != nil {
 		return nil, err
 	}
-	return page, nil
+	return page, s.addSeriesInfo(ctx, page.Schedules...)
 }
 
 func (s *Service) CheckScheduleConflicts(ctx context.Context, r *calendarpb.CalendarQuery) (*calendarpb.Schedules, error) {
@@ -198,8 +212,13 @@ func (s *Service) CheckNotices(ctx context.Context, r *calendarpb.NoticeRefs) (*
 	if err != nil {
 		return nil, err
 	}
+	var offers []string
 	ids := make([]string, 0, len(r.Items))
 	for _, n := range r.Items {
+		if n.Kind == "seat_offer" {
+			offers = append(offers, n.OfferId)
+			continue
+		}
 		ids = append(ids, n.ScheduleId)
 	}
 	var rows []Entry
@@ -216,7 +235,29 @@ func (s *Service) CheckNotices(ctx context.Context, r *calendarpb.NoticeRefs) (*
 		}
 	}
 	out := new(calendarpb.NoticeAccess)
+	validOffers := map[string]Ticket{}
+	if len(offers) > 0 {
+		var tickets []Ticket
+		if err = s.DB.WithContext(ctx).Where(p.Fields{"uid": p.UID(ctx), "offer_id": offers}).Where(p.Gt("expires_at", p.Now())).Find(&tickets).Error; err != nil {
+			return nil, err
+		}
+		for _, t := range tickets {
+			if t.OfferID != "" && live[t.CID] == t.Epoch {
+				validOffers[t.OfferID] = t
+			}
+		}
+	}
 	for _, n := range r.Items {
+		if n.Kind == "seat_offer" {
+			if ticket, ok := validOffers[n.OfferId]; ok {
+				out.OfferLinks = append(out.OfferLinks, &calendarpb.SeatOfferLink{
+					NotificationId: n.NotificationId, ActivityId: ticket.EntryID, ConversationId: ticket.CID,
+					MembershipEpoch: ticket.Epoch, OfferId: ticket.OfferID, ExpiresAt: ticket.ExpiresAt,
+				})
+				out.VisibleIds = append(out.VisibleIds, n.NotificationId)
+			}
+			continue
+		}
 		if x := visible[n.ScheduleId]; x != nil && n.CreatedAt >= x.joinedAt && n.Version >= x.joinedVersion {
 			out.VisibleIds = append(out.VisibleIds, n.NotificationId)
 		}

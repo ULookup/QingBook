@@ -9,6 +9,8 @@ import "rpc/proto/conversation.proto";
 import "rpc/proto/types.proto";
 import "services/friend/proto/contact.proto";
 
+import "services/friend/proto/collaboration.proto";
+
 service Friend {
   rpc GetContact(qingshu.common.UserID) returns (Contact) { option (qingshu.common.access) = SESSION; }
   rpc ListContacts(qingshu.common.Empty) returns (Contacts) { option (qingshu.common.access) = SESSION; }
@@ -28,4 +30,7 @@ service Friend {
   rpc ListFriendIDs(qingshu.common.Empty) returns (qingshu.common.IDs);
   rpc ListDirects(qingshu.common.Empty) returns (qingshu.common.Grants);
   rpc GreetingEvidence(Report) returns (Evidence);
+  rpc SetContactLabel(LabelWrite) returns (ContactLabel) { option (qingshu.common.access) = SESSION; }
+  rpc ManageContactGroup(GroupEdit) returns (ContactGroup) { option (qingshu.common.access) = SESSION; }
+  rpc ListContactLabels(LabelQuery) returns (Labels) { option (qingshu.common.access) = SESSION; }
 }

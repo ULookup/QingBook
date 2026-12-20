@@ -20,21 +20,37 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Group_CreateGroup_FullMethodName           = "/qingshu.group.Group/CreateGroup"
-	Group_ChangeMember_FullMethodName          = "/qingshu.group.Group/ChangeMember"
-	Group_GetGroup_FullMethodName              = "/qingshu.group.Group/GetGroup"
-	Group_ListGroups_FullMethodName            = "/qingshu.group.Group/ListGroups"
-	Group_GroupAudit_FullMethodName            = "/qingshu.group.Group/GroupAudit"
-	Group_GetGroupAI_FullMethodName            = "/qingshu.group.Group/GetGroupAI"
-	Group_SetGroupAI_FullMethodName            = "/qingshu.group.Group/SetGroupAI"
-	Group_SetMyGroupAI_FullMethodName          = "/qingshu.group.Group/SetMyGroupAI"
-	Group_CheckGroupAccess_FullMethodName      = "/qingshu.group.Group/CheckGroupAccess"
-	Group_BatchCheckGroupAccess_FullMethodName = "/qingshu.group.Group/BatchCheckGroupAccess"
-	Group_BatchCheckReaders_FullMethodName     = "/qingshu.group.Group/BatchCheckReaders"
-	Group_BatchCheckGroupRead_FullMethodName   = "/qingshu.group.Group/BatchCheckGroupRead"
-	Group_ListMembers_FullMethodName           = "/qingshu.group.Group/ListMembers"
-	Group_ListMemberIDs_FullMethodName         = "/qingshu.group.Group/ListMemberIDs"
-	Group_ListMemberships_FullMethodName       = "/qingshu.group.Group/ListMemberships"
+	Group_CreateGroup_FullMethodName              = "/qingshu.group.Group/CreateGroup"
+	Group_ChangeMember_FullMethodName             = "/qingshu.group.Group/ChangeMember"
+	Group_GetGroup_FullMethodName                 = "/qingshu.group.Group/GetGroup"
+	Group_ListGroups_FullMethodName               = "/qingshu.group.Group/ListGroups"
+	Group_GroupAudit_FullMethodName               = "/qingshu.group.Group/GroupAudit"
+	Group_GetGroupAI_FullMethodName               = "/qingshu.group.Group/GetGroupAI"
+	Group_SetGroupAI_FullMethodName               = "/qingshu.group.Group/SetGroupAI"
+	Group_SetMyGroupAI_FullMethodName             = "/qingshu.group.Group/SetMyGroupAI"
+	Group_CheckGroupAccess_FullMethodName         = "/qingshu.group.Group/CheckGroupAccess"
+	Group_BatchCheckGroupAccess_FullMethodName    = "/qingshu.group.Group/BatchCheckGroupAccess"
+	Group_BatchCheckReaders_FullMethodName        = "/qingshu.group.Group/BatchCheckReaders"
+	Group_BatchCheckGroupRead_FullMethodName      = "/qingshu.group.Group/BatchCheckGroupRead"
+	Group_ListMembers_FullMethodName              = "/qingshu.group.Group/ListMembers"
+	Group_ListMemberIDs_FullMethodName            = "/qingshu.group.Group/ListMemberIDs"
+	Group_ListMemberships_FullMethodName          = "/qingshu.group.Group/ListMemberships"
+	Group_GetAnnouncementAck_FullMethodName       = "/qingshu.group.Group/GetAnnouncementAck"
+	Group_AcknowledgeAnnouncement_FullMethodName  = "/qingshu.group.Group/AcknowledgeAnnouncement"
+	Group_NudgeAnnouncement_FullMethodName        = "/qingshu.group.Group/NudgeAnnouncement"
+	Group_CreateJoinLink_FullMethodName           = "/qingshu.group.Group/CreateJoinLink"
+	Group_ListJoinLinks_FullMethodName            = "/qingshu.group.Group/ListJoinLinks"
+	Group_RevokeJoinLink_FullMethodName           = "/qingshu.group.Group/RevokeJoinLink"
+	Group_ResolveJoinLink_FullMethodName          = "/qingshu.group.Group/ResolveJoinLink"
+	Group_ApplyFromEntry_FullMethodName           = "/qingshu.group.Group/ApplyFromEntry"
+	Group_GetEntryRequest_FullMethodName          = "/qingshu.group.Group/GetEntryRequest"
+	Group_ListMyEntryRequests_FullMethodName      = "/qingshu.group.Group/ListMyEntryRequests"
+	Group_WithdrawEntryRequest_FullMethodName     = "/qingshu.group.Group/WithdrawEntryRequest"
+	Group_ListEntryRequests_FullMethodName        = "/qingshu.group.Group/ListEntryRequests"
+	Group_CheckAnnouncementNotices_FullMethodName = "/qingshu.group.Group/CheckAnnouncementNotices"
+	Group_FilterAnnouncementNudges_FullMethodName = "/qingshu.group.Group/FilterAnnouncementNudges"
+	Group_PreviewRecruitment_FullMethodName       = "/qingshu.group.Group/PreviewRecruitment"
+	Group_GetRecruitmentAuthority_FullMethodName  = "/qingshu.group.Group/GetRecruitmentAuthority"
 )
 
 // GroupClient is the client API for Group service.
@@ -57,6 +73,22 @@ type GroupClient interface {
 	ListMembers(ctx context.Context, in *proto.Scope, opts ...grpc.CallOption) (*Membership, error)
 	ListMemberIDs(ctx context.Context, in *proto.ConversationID, opts ...grpc.CallOption) (*proto.IDs, error)
 	ListMemberships(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*proto.Grants, error)
+	GetAnnouncementAck(ctx context.Context, in *proto.Scope, opts ...grpc.CallOption) (*AnnouncementAck, error)
+	AcknowledgeAnnouncement(ctx context.Context, in *AnnouncementAction, opts ...grpc.CallOption) (*AnnouncementAck, error)
+	NudgeAnnouncement(ctx context.Context, in *AnnouncementAction, opts ...grpc.CallOption) (*AnnouncementAck, error)
+	CreateJoinLink(ctx context.Context, in *CreateLink, opts ...grpc.CallOption) (*Link, error)
+	ListJoinLinks(ctx context.Context, in *EntryPage, opts ...grpc.CallOption) (*Links, error)
+	RevokeJoinLink(ctx context.Context, in *RevokeLink, opts ...grpc.CallOption) (*Link, error)
+	ResolveJoinLink(ctx context.Context, in *ResolveLink, opts ...grpc.CallOption) (*EntryPreview, error)
+	ApplyFromEntry(ctx context.Context, in *EntryApply, opts ...grpc.CallOption) (*EntryRequest, error)
+	GetEntryRequest(ctx context.Context, in *EntryRequestID, opts ...grpc.CallOption) (*EntryRequest, error)
+	ListMyEntryRequests(ctx context.Context, in *proto.Cursor, opts ...grpc.CallOption) (*EntryRequests, error)
+	WithdrawEntryRequest(ctx context.Context, in *EntryWithdraw, opts ...grpc.CallOption) (*EntryRequest, error)
+	ListEntryRequests(ctx context.Context, in *EntryPage, opts ...grpc.CallOption) (*EntryRequests, error)
+	CheckAnnouncementNotices(ctx context.Context, in *AnnouncementRefs, opts ...grpc.CallOption) (*AnnouncementAccess, error)
+	FilterAnnouncementNudges(ctx context.Context, in *AnnouncementNudgeBatch, opts ...grpc.CallOption) (*proto.IDs, error)
+	PreviewRecruitment(ctx context.Context, in *RecruitmentSource, opts ...grpc.CallOption) (*EntryPreview, error)
+	GetRecruitmentAuthority(ctx context.Context, in *proto.Scope, opts ...grpc.CallOption) (*OwnerGeneration, error)
 }
 
 type groupClient struct {
@@ -218,6 +250,166 @@ func (c *groupClient) ListMemberships(ctx context.Context, in *proto.Empty, opts
 	return out, nil
 }
 
+func (c *groupClient) GetAnnouncementAck(ctx context.Context, in *proto.Scope, opts ...grpc.CallOption) (*AnnouncementAck, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AnnouncementAck)
+	err := c.cc.Invoke(ctx, Group_GetAnnouncementAck_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) AcknowledgeAnnouncement(ctx context.Context, in *AnnouncementAction, opts ...grpc.CallOption) (*AnnouncementAck, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AnnouncementAck)
+	err := c.cc.Invoke(ctx, Group_AcknowledgeAnnouncement_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) NudgeAnnouncement(ctx context.Context, in *AnnouncementAction, opts ...grpc.CallOption) (*AnnouncementAck, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AnnouncementAck)
+	err := c.cc.Invoke(ctx, Group_NudgeAnnouncement_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) CreateJoinLink(ctx context.Context, in *CreateLink, opts ...grpc.CallOption) (*Link, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Link)
+	err := c.cc.Invoke(ctx, Group_CreateJoinLink_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) ListJoinLinks(ctx context.Context, in *EntryPage, opts ...grpc.CallOption) (*Links, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Links)
+	err := c.cc.Invoke(ctx, Group_ListJoinLinks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) RevokeJoinLink(ctx context.Context, in *RevokeLink, opts ...grpc.CallOption) (*Link, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Link)
+	err := c.cc.Invoke(ctx, Group_RevokeJoinLink_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) ResolveJoinLink(ctx context.Context, in *ResolveLink, opts ...grpc.CallOption) (*EntryPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EntryPreview)
+	err := c.cc.Invoke(ctx, Group_ResolveJoinLink_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) ApplyFromEntry(ctx context.Context, in *EntryApply, opts ...grpc.CallOption) (*EntryRequest, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EntryRequest)
+	err := c.cc.Invoke(ctx, Group_ApplyFromEntry_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) GetEntryRequest(ctx context.Context, in *EntryRequestID, opts ...grpc.CallOption) (*EntryRequest, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EntryRequest)
+	err := c.cc.Invoke(ctx, Group_GetEntryRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) ListMyEntryRequests(ctx context.Context, in *proto.Cursor, opts ...grpc.CallOption) (*EntryRequests, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EntryRequests)
+	err := c.cc.Invoke(ctx, Group_ListMyEntryRequests_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) WithdrawEntryRequest(ctx context.Context, in *EntryWithdraw, opts ...grpc.CallOption) (*EntryRequest, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EntryRequest)
+	err := c.cc.Invoke(ctx, Group_WithdrawEntryRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) ListEntryRequests(ctx context.Context, in *EntryPage, opts ...grpc.CallOption) (*EntryRequests, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EntryRequests)
+	err := c.cc.Invoke(ctx, Group_ListEntryRequests_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) CheckAnnouncementNotices(ctx context.Context, in *AnnouncementRefs, opts ...grpc.CallOption) (*AnnouncementAccess, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AnnouncementAccess)
+	err := c.cc.Invoke(ctx, Group_CheckAnnouncementNotices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) FilterAnnouncementNudges(ctx context.Context, in *AnnouncementNudgeBatch, opts ...grpc.CallOption) (*proto.IDs, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.IDs)
+	err := c.cc.Invoke(ctx, Group_FilterAnnouncementNudges_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) PreviewRecruitment(ctx context.Context, in *RecruitmentSource, opts ...grpc.CallOption) (*EntryPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EntryPreview)
+	err := c.cc.Invoke(ctx, Group_PreviewRecruitment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupClient) GetRecruitmentAuthority(ctx context.Context, in *proto.Scope, opts ...grpc.CallOption) (*OwnerGeneration, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OwnerGeneration)
+	err := c.cc.Invoke(ctx, Group_GetRecruitmentAuthority_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GroupServer is the server API for Group service.
 // All implementations must embed UnimplementedGroupServer
 // for forward compatibility.
@@ -238,6 +430,22 @@ type GroupServer interface {
 	ListMembers(context.Context, *proto.Scope) (*Membership, error)
 	ListMemberIDs(context.Context, *proto.ConversationID) (*proto.IDs, error)
 	ListMemberships(context.Context, *proto.Empty) (*proto.Grants, error)
+	GetAnnouncementAck(context.Context, *proto.Scope) (*AnnouncementAck, error)
+	AcknowledgeAnnouncement(context.Context, *AnnouncementAction) (*AnnouncementAck, error)
+	NudgeAnnouncement(context.Context, *AnnouncementAction) (*AnnouncementAck, error)
+	CreateJoinLink(context.Context, *CreateLink) (*Link, error)
+	ListJoinLinks(context.Context, *EntryPage) (*Links, error)
+	RevokeJoinLink(context.Context, *RevokeLink) (*Link, error)
+	ResolveJoinLink(context.Context, *ResolveLink) (*EntryPreview, error)
+	ApplyFromEntry(context.Context, *EntryApply) (*EntryRequest, error)
+	GetEntryRequest(context.Context, *EntryRequestID) (*EntryRequest, error)
+	ListMyEntryRequests(context.Context, *proto.Cursor) (*EntryRequests, error)
+	WithdrawEntryRequest(context.Context, *EntryWithdraw) (*EntryRequest, error)
+	ListEntryRequests(context.Context, *EntryPage) (*EntryRequests, error)
+	CheckAnnouncementNotices(context.Context, *AnnouncementRefs) (*AnnouncementAccess, error)
+	FilterAnnouncementNudges(context.Context, *AnnouncementNudgeBatch) (*proto.IDs, error)
+	PreviewRecruitment(context.Context, *RecruitmentSource) (*EntryPreview, error)
+	GetRecruitmentAuthority(context.Context, *proto.Scope) (*OwnerGeneration, error)
 	mustEmbedUnimplementedGroupServer()
 }
 
@@ -292,6 +500,54 @@ func (UnimplementedGroupServer) ListMemberIDs(context.Context, *proto.Conversati
 }
 func (UnimplementedGroupServer) ListMemberships(context.Context, *proto.Empty) (*proto.Grants, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListMemberships not implemented")
+}
+func (UnimplementedGroupServer) GetAnnouncementAck(context.Context, *proto.Scope) (*AnnouncementAck, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAnnouncementAck not implemented")
+}
+func (UnimplementedGroupServer) AcknowledgeAnnouncement(context.Context, *AnnouncementAction) (*AnnouncementAck, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AcknowledgeAnnouncement not implemented")
+}
+func (UnimplementedGroupServer) NudgeAnnouncement(context.Context, *AnnouncementAction) (*AnnouncementAck, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method NudgeAnnouncement not implemented")
+}
+func (UnimplementedGroupServer) CreateJoinLink(context.Context, *CreateLink) (*Link, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateJoinLink not implemented")
+}
+func (UnimplementedGroupServer) ListJoinLinks(context.Context, *EntryPage) (*Links, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListJoinLinks not implemented")
+}
+func (UnimplementedGroupServer) RevokeJoinLink(context.Context, *RevokeLink) (*Link, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RevokeJoinLink not implemented")
+}
+func (UnimplementedGroupServer) ResolveJoinLink(context.Context, *ResolveLink) (*EntryPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ResolveJoinLink not implemented")
+}
+func (UnimplementedGroupServer) ApplyFromEntry(context.Context, *EntryApply) (*EntryRequest, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ApplyFromEntry not implemented")
+}
+func (UnimplementedGroupServer) GetEntryRequest(context.Context, *EntryRequestID) (*EntryRequest, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetEntryRequest not implemented")
+}
+func (UnimplementedGroupServer) ListMyEntryRequests(context.Context, *proto.Cursor) (*EntryRequests, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListMyEntryRequests not implemented")
+}
+func (UnimplementedGroupServer) WithdrawEntryRequest(context.Context, *EntryWithdraw) (*EntryRequest, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method WithdrawEntryRequest not implemented")
+}
+func (UnimplementedGroupServer) ListEntryRequests(context.Context, *EntryPage) (*EntryRequests, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListEntryRequests not implemented")
+}
+func (UnimplementedGroupServer) CheckAnnouncementNotices(context.Context, *AnnouncementRefs) (*AnnouncementAccess, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CheckAnnouncementNotices not implemented")
+}
+func (UnimplementedGroupServer) FilterAnnouncementNudges(context.Context, *AnnouncementNudgeBatch) (*proto.IDs, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method FilterAnnouncementNudges not implemented")
+}
+func (UnimplementedGroupServer) PreviewRecruitment(context.Context, *RecruitmentSource) (*EntryPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PreviewRecruitment not implemented")
+}
+func (UnimplementedGroupServer) GetRecruitmentAuthority(context.Context, *proto.Scope) (*OwnerGeneration, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetRecruitmentAuthority not implemented")
 }
 func (UnimplementedGroupServer) mustEmbedUnimplementedGroupServer() {}
 func (UnimplementedGroupServer) testEmbeddedByValue()               {}
@@ -584,6 +840,294 @@ func _Group_ListMemberships_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Group_GetAnnouncementAck_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.Scope)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).GetAnnouncementAck(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_GetAnnouncementAck_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).GetAnnouncementAck(ctx, req.(*proto.Scope))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_AcknowledgeAnnouncement_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AnnouncementAction)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).AcknowledgeAnnouncement(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_AcknowledgeAnnouncement_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).AcknowledgeAnnouncement(ctx, req.(*AnnouncementAction))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_NudgeAnnouncement_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AnnouncementAction)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).NudgeAnnouncement(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_NudgeAnnouncement_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).NudgeAnnouncement(ctx, req.(*AnnouncementAction))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_CreateJoinLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateLink)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).CreateJoinLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_CreateJoinLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).CreateJoinLink(ctx, req.(*CreateLink))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_ListJoinLinks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EntryPage)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).ListJoinLinks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_ListJoinLinks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).ListJoinLinks(ctx, req.(*EntryPage))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_RevokeJoinLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeLink)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).RevokeJoinLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_RevokeJoinLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).RevokeJoinLink(ctx, req.(*RevokeLink))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_ResolveJoinLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResolveLink)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).ResolveJoinLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_ResolveJoinLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).ResolveJoinLink(ctx, req.(*ResolveLink))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_ApplyFromEntry_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EntryApply)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).ApplyFromEntry(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_ApplyFromEntry_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).ApplyFromEntry(ctx, req.(*EntryApply))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_GetEntryRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EntryRequestID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).GetEntryRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_GetEntryRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).GetEntryRequest(ctx, req.(*EntryRequestID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_ListMyEntryRequests_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.Cursor)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).ListMyEntryRequests(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_ListMyEntryRequests_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).ListMyEntryRequests(ctx, req.(*proto.Cursor))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_WithdrawEntryRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EntryWithdraw)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).WithdrawEntryRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_WithdrawEntryRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).WithdrawEntryRequest(ctx, req.(*EntryWithdraw))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_ListEntryRequests_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EntryPage)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).ListEntryRequests(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_ListEntryRequests_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).ListEntryRequests(ctx, req.(*EntryPage))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_CheckAnnouncementNotices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AnnouncementRefs)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).CheckAnnouncementNotices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_CheckAnnouncementNotices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).CheckAnnouncementNotices(ctx, req.(*AnnouncementRefs))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_FilterAnnouncementNudges_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AnnouncementNudgeBatch)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).FilterAnnouncementNudges(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_FilterAnnouncementNudges_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).FilterAnnouncementNudges(ctx, req.(*AnnouncementNudgeBatch))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_PreviewRecruitment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecruitmentSource)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).PreviewRecruitment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_PreviewRecruitment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).PreviewRecruitment(ctx, req.(*RecruitmentSource))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Group_GetRecruitmentAuthority_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.Scope)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServer).GetRecruitmentAuthority(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Group_GetRecruitmentAuthority_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServer).GetRecruitmentAuthority(ctx, req.(*proto.Scope))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Group_ServiceDesc is the grpc.ServiceDesc for Group service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -650,6 +1194,70 @@ var Group_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListMemberships",
 			Handler:    _Group_ListMemberships_Handler,
+		},
+		{
+			MethodName: "GetAnnouncementAck",
+			Handler:    _Group_GetAnnouncementAck_Handler,
+		},
+		{
+			MethodName: "AcknowledgeAnnouncement",
+			Handler:    _Group_AcknowledgeAnnouncement_Handler,
+		},
+		{
+			MethodName: "NudgeAnnouncement",
+			Handler:    _Group_NudgeAnnouncement_Handler,
+		},
+		{
+			MethodName: "CreateJoinLink",
+			Handler:    _Group_CreateJoinLink_Handler,
+		},
+		{
+			MethodName: "ListJoinLinks",
+			Handler:    _Group_ListJoinLinks_Handler,
+		},
+		{
+			MethodName: "RevokeJoinLink",
+			Handler:    _Group_RevokeJoinLink_Handler,
+		},
+		{
+			MethodName: "ResolveJoinLink",
+			Handler:    _Group_ResolveJoinLink_Handler,
+		},
+		{
+			MethodName: "ApplyFromEntry",
+			Handler:    _Group_ApplyFromEntry_Handler,
+		},
+		{
+			MethodName: "GetEntryRequest",
+			Handler:    _Group_GetEntryRequest_Handler,
+		},
+		{
+			MethodName: "ListMyEntryRequests",
+			Handler:    _Group_ListMyEntryRequests_Handler,
+		},
+		{
+			MethodName: "WithdrawEntryRequest",
+			Handler:    _Group_WithdrawEntryRequest_Handler,
+		},
+		{
+			MethodName: "ListEntryRequests",
+			Handler:    _Group_ListEntryRequests_Handler,
+		},
+		{
+			MethodName: "CheckAnnouncementNotices",
+			Handler:    _Group_CheckAnnouncementNotices_Handler,
+		},
+		{
+			MethodName: "FilterAnnouncementNudges",
+			Handler:    _Group_FilterAnnouncementNudges_Handler,
+		},
+		{
+			MethodName: "PreviewRecruitment",
+			Handler:    _Group_PreviewRecruitment_Handler,
+		},
+		{
+			MethodName: "GetRecruitmentAuthority",
+			Handler:    _Group_GetRecruitmentAuthority_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -38,6 +38,12 @@ message Item {
   bool mentioned_me = 17;
   bool reply_retryable = 18;
   ActivityCard activity = 19;
+  string thread_root_id = 20;
+  int32 width = 21;
+  int32 height = 22;
+  string file_name = 23;
+  int64 file_size = 24;
+  string meetup_id = 32;
 }
 
 message EventRef { int64 seq = 1; string kind = 2; string message_id = 3; }

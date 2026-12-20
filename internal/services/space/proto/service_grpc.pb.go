@@ -21,30 +21,44 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Space_GetSpaceAI_FullMethodName                   = "/qingshu.space.Space/GetSpaceAI"
-	Space_SetSpaceAI_FullMethodName                   = "/qingshu.space.Space/SetSpaceAI"
-	Space_GetSpaceAISources_FullMethodName            = "/qingshu.space.Space/GetSpaceAISources"
-	Space_CreatePost_FullMethodName                   = "/qingshu.space.Space/CreatePost"
-	Space_UpdatePost_FullMethodName                   = "/qingshu.space.Space/UpdatePost"
-	Space_DeletePost_FullMethodName                   = "/qingshu.space.Space/DeletePost"
-	Space_GetPost_FullMethodName                      = "/qingshu.space.Space/GetPost"
-	Space_GetPostImage_FullMethodName                 = "/qingshu.space.Space/GetPostImage"
-	Space_ReadPostIndex_FullMethodName                = "/qingshu.space.Space/ReadPostIndex"
-	Space_ConfirmPostIndex_FullMethodName             = "/qingshu.space.Space/ConfirmPostIndex"
-	Space_SearchPosts_FullMethodName                  = "/qingshu.space.Space/SearchPosts"
-	Space_RecordRecommendationFeedback_FullMethodName = "/qingshu.space.Space/RecordRecommendationFeedback"
-	Space_ListPosts_FullMethodName                    = "/qingshu.space.Space/ListPosts"
-	Space_SetPostLike_FullMethodName                  = "/qingshu.space.Space/SetPostLike"
-	Space_SetFavorite_FullMethodName                  = "/qingshu.space.Space/SetFavorite"
-	Space_CreateComment_FullMethodName                = "/qingshu.space.Space/CreateComment"
-	Space_DeleteComment_FullMethodName                = "/qingshu.space.Space/DeleteComment"
-	Space_ListComments_FullMethodName                 = "/qingshu.space.Space/ListComments"
-	Space_ListNotifications_FullMethodName            = "/qingshu.space.Space/ListNotifications"
-	Space_MarkNotificationsRead_FullMethodName        = "/qingshu.space.Space/MarkNotificationsRead"
-	Space_SetNotificationMute_FullMethodName          = "/qingshu.space.Space/SetNotificationMute"
-	Space_ListNotificationMutes_FullMethodName        = "/qingshu.space.Space/ListNotificationMutes"
-	Space_ReportContent_FullMethodName                = "/qingshu.space.Space/ReportContent"
-	Space_ListMyReports_FullMethodName                = "/qingshu.space.Space/ListMyReports"
+	Space_GetSpaceAI_FullMethodName                    = "/qingshu.space.Space/GetSpaceAI"
+	Space_SetSpaceAI_FullMethodName                    = "/qingshu.space.Space/SetSpaceAI"
+	Space_GetSpaceAISources_FullMethodName             = "/qingshu.space.Space/GetSpaceAISources"
+	Space_CreatePost_FullMethodName                    = "/qingshu.space.Space/CreatePost"
+	Space_UpdatePost_FullMethodName                    = "/qingshu.space.Space/UpdatePost"
+	Space_DeletePost_FullMethodName                    = "/qingshu.space.Space/DeletePost"
+	Space_GetPost_FullMethodName                       = "/qingshu.space.Space/GetPost"
+	Space_GetPostImage_FullMethodName                  = "/qingshu.space.Space/GetPostImage"
+	Space_ReadPostIndex_FullMethodName                 = "/qingshu.space.Space/ReadPostIndex"
+	Space_ConfirmPostIndex_FullMethodName              = "/qingshu.space.Space/ConfirmPostIndex"
+	Space_SearchPosts_FullMethodName                   = "/qingshu.space.Space/SearchPosts"
+	Space_RecordRecommendationFeedback_FullMethodName  = "/qingshu.space.Space/RecordRecommendationFeedback"
+	Space_ListPosts_FullMethodName                     = "/qingshu.space.Space/ListPosts"
+	Space_SetPostLike_FullMethodName                   = "/qingshu.space.Space/SetPostLike"
+	Space_SetFavorite_FullMethodName                   = "/qingshu.space.Space/SetFavorite"
+	Space_CreateComment_FullMethodName                 = "/qingshu.space.Space/CreateComment"
+	Space_DeleteComment_FullMethodName                 = "/qingshu.space.Space/DeleteComment"
+	Space_ListComments_FullMethodName                  = "/qingshu.space.Space/ListComments"
+	Space_ListNotifications_FullMethodName             = "/qingshu.space.Space/ListNotifications"
+	Space_MarkNotificationsRead_FullMethodName         = "/qingshu.space.Space/MarkNotificationsRead"
+	Space_SetNotificationMute_FullMethodName           = "/qingshu.space.Space/SetNotificationMute"
+	Space_ListNotificationMutes_FullMethodName         = "/qingshu.space.Space/ListNotificationMutes"
+	Space_ReportContent_FullMethodName                 = "/qingshu.space.Space/ReportContent"
+	Space_ListMyReports_FullMethodName                 = "/qingshu.space.Space/ListMyReports"
+	Space_SetAuthorFollow_FullMethodName               = "/qingshu.space.Space/SetAuthorFollow"
+	Space_ManageFollower_FullMethodName                = "/qingshu.space.Space/ManageFollower"
+	Space_ListFollows_FullMethodName                   = "/qingshu.space.Space/ListFollows"
+	Space_GetAuthorFollow_FullMethodName               = "/qingshu.space.Space/GetAuthorFollow"
+	Space_ListRecommendationPreferences_FullMethodName = "/qingshu.space.Space/ListRecommendationPreferences"
+	Space_SetAuthorReduction_FullMethodName            = "/qingshu.space.Space/SetAuthorReduction"
+	Space_ResetRankingPreferences_FullMethodName       = "/qingshu.space.Space/ResetRankingPreferences"
+	Space_PrepareAlbumPost_FullMethodName              = "/qingshu.space.Space/PrepareAlbumPost"
+	Space_PublishAlbumPost_FullMethodName              = "/qingshu.space.Space/PublishAlbumPost"
+	Space_PrepareRecruitment_FullMethodName            = "/qingshu.space.Space/PrepareRecruitment"
+	Space_PublishRecruitment_FullMethodName            = "/qingshu.space.Space/PublishRecruitment"
+	Space_CloseRecruitment_FullMethodName              = "/qingshu.space.Space/CloseRecruitment"
+	Space_GetRecruitment_FullMethodName                = "/qingshu.space.Space/GetRecruitment"
+	Space_CheckRecruitment_FullMethodName              = "/qingshu.space.Space/CheckRecruitment"
 )
 
 // SpaceClient is the client API for Space service.
@@ -75,6 +89,20 @@ type SpaceClient interface {
 	ListNotificationMutes(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*proto.IDs, error)
 	ReportContent(ctx context.Context, in *ContentReport, opts ...grpc.CallOption) (*ReportStatus, error)
 	ListMyReports(ctx context.Context, in *proto.Cursor, opts ...grpc.CallOption) (*ReportList, error)
+	SetAuthorFollow(ctx context.Context, in *FollowWrite, opts ...grpc.CallOption) (*Follow, error)
+	ManageFollower(ctx context.Context, in *FollowerAction, opts ...grpc.CallOption) (*Follow, error)
+	ListFollows(ctx context.Context, in *FollowQuery, opts ...grpc.CallOption) (*Follows, error)
+	GetAuthorFollow(ctx context.Context, in *proto.UserID, opts ...grpc.CallOption) (*Follow, error)
+	ListRecommendationPreferences(ctx context.Context, in *proto.Cursor, opts ...grpc.CallOption) (*RankingPolicy, error)
+	SetAuthorReduction(ctx context.Context, in *RankingChange, opts ...grpc.CallOption) (*RankingPolicy, error)
+	ResetRankingPreferences(ctx context.Context, in *RankingChange, opts ...grpc.CallOption) (*RankingPolicy, error)
+	PrepareAlbumPost(ctx context.Context, in *AlbumDraftRequest, opts ...grpc.CallOption) (*AlbumDraft, error)
+	PublishAlbumPost(ctx context.Context, in *AlbumPublish, opts ...grpc.CallOption) (*Post, error)
+	PrepareRecruitment(ctx context.Context, in *RecruitmentDraft, opts ...grpc.CallOption) (*RecruitmentManagement, error)
+	PublishRecruitment(ctx context.Context, in *RecruitmentPublish, opts ...grpc.CallOption) (*RecruitmentManagement, error)
+	CloseRecruitment(ctx context.Context, in *RecruitmentClose, opts ...grpc.CallOption) (*RecruitmentManagement, error)
+	GetRecruitment(ctx context.Context, in *PostID, opts ...grpc.CallOption) (*Recruitment, error)
+	CheckRecruitment(ctx context.Context, in *PostID, opts ...grpc.CallOption) (*RecruitmentAccess, error)
 }
 
 type spaceClient struct {
@@ -325,6 +353,146 @@ func (c *spaceClient) ListMyReports(ctx context.Context, in *proto.Cursor, opts 
 	return out, nil
 }
 
+func (c *spaceClient) SetAuthorFollow(ctx context.Context, in *FollowWrite, opts ...grpc.CallOption) (*Follow, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Follow)
+	err := c.cc.Invoke(ctx, Space_SetAuthorFollow_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) ManageFollower(ctx context.Context, in *FollowerAction, opts ...grpc.CallOption) (*Follow, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Follow)
+	err := c.cc.Invoke(ctx, Space_ManageFollower_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) ListFollows(ctx context.Context, in *FollowQuery, opts ...grpc.CallOption) (*Follows, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Follows)
+	err := c.cc.Invoke(ctx, Space_ListFollows_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) GetAuthorFollow(ctx context.Context, in *proto.UserID, opts ...grpc.CallOption) (*Follow, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Follow)
+	err := c.cc.Invoke(ctx, Space_GetAuthorFollow_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) ListRecommendationPreferences(ctx context.Context, in *proto.Cursor, opts ...grpc.CallOption) (*RankingPolicy, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RankingPolicy)
+	err := c.cc.Invoke(ctx, Space_ListRecommendationPreferences_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) SetAuthorReduction(ctx context.Context, in *RankingChange, opts ...grpc.CallOption) (*RankingPolicy, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RankingPolicy)
+	err := c.cc.Invoke(ctx, Space_SetAuthorReduction_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) ResetRankingPreferences(ctx context.Context, in *RankingChange, opts ...grpc.CallOption) (*RankingPolicy, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RankingPolicy)
+	err := c.cc.Invoke(ctx, Space_ResetRankingPreferences_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) PrepareAlbumPost(ctx context.Context, in *AlbumDraftRequest, opts ...grpc.CallOption) (*AlbumDraft, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AlbumDraft)
+	err := c.cc.Invoke(ctx, Space_PrepareAlbumPost_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) PublishAlbumPost(ctx context.Context, in *AlbumPublish, opts ...grpc.CallOption) (*Post, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Post)
+	err := c.cc.Invoke(ctx, Space_PublishAlbumPost_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) PrepareRecruitment(ctx context.Context, in *RecruitmentDraft, opts ...grpc.CallOption) (*RecruitmentManagement, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RecruitmentManagement)
+	err := c.cc.Invoke(ctx, Space_PrepareRecruitment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) PublishRecruitment(ctx context.Context, in *RecruitmentPublish, opts ...grpc.CallOption) (*RecruitmentManagement, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RecruitmentManagement)
+	err := c.cc.Invoke(ctx, Space_PublishRecruitment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) CloseRecruitment(ctx context.Context, in *RecruitmentClose, opts ...grpc.CallOption) (*RecruitmentManagement, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RecruitmentManagement)
+	err := c.cc.Invoke(ctx, Space_CloseRecruitment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) GetRecruitment(ctx context.Context, in *PostID, opts ...grpc.CallOption) (*Recruitment, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Recruitment)
+	err := c.cc.Invoke(ctx, Space_GetRecruitment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spaceClient) CheckRecruitment(ctx context.Context, in *PostID, opts ...grpc.CallOption) (*RecruitmentAccess, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RecruitmentAccess)
+	err := c.cc.Invoke(ctx, Space_CheckRecruitment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SpaceServer is the server API for Space service.
 // All implementations must embed UnimplementedSpaceServer
 // for forward compatibility.
@@ -353,6 +521,20 @@ type SpaceServer interface {
 	ListNotificationMutes(context.Context, *proto.Empty) (*proto.IDs, error)
 	ReportContent(context.Context, *ContentReport) (*ReportStatus, error)
 	ListMyReports(context.Context, *proto.Cursor) (*ReportList, error)
+	SetAuthorFollow(context.Context, *FollowWrite) (*Follow, error)
+	ManageFollower(context.Context, *FollowerAction) (*Follow, error)
+	ListFollows(context.Context, *FollowQuery) (*Follows, error)
+	GetAuthorFollow(context.Context, *proto.UserID) (*Follow, error)
+	ListRecommendationPreferences(context.Context, *proto.Cursor) (*RankingPolicy, error)
+	SetAuthorReduction(context.Context, *RankingChange) (*RankingPolicy, error)
+	ResetRankingPreferences(context.Context, *RankingChange) (*RankingPolicy, error)
+	PrepareAlbumPost(context.Context, *AlbumDraftRequest) (*AlbumDraft, error)
+	PublishAlbumPost(context.Context, *AlbumPublish) (*Post, error)
+	PrepareRecruitment(context.Context, *RecruitmentDraft) (*RecruitmentManagement, error)
+	PublishRecruitment(context.Context, *RecruitmentPublish) (*RecruitmentManagement, error)
+	CloseRecruitment(context.Context, *RecruitmentClose) (*RecruitmentManagement, error)
+	GetRecruitment(context.Context, *PostID) (*Recruitment, error)
+	CheckRecruitment(context.Context, *PostID) (*RecruitmentAccess, error)
 	mustEmbedUnimplementedSpaceServer()
 }
 
@@ -434,6 +616,48 @@ func (UnimplementedSpaceServer) ReportContent(context.Context, *ContentReport) (
 }
 func (UnimplementedSpaceServer) ListMyReports(context.Context, *proto.Cursor) (*ReportList, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListMyReports not implemented")
+}
+func (UnimplementedSpaceServer) SetAuthorFollow(context.Context, *FollowWrite) (*Follow, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetAuthorFollow not implemented")
+}
+func (UnimplementedSpaceServer) ManageFollower(context.Context, *FollowerAction) (*Follow, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ManageFollower not implemented")
+}
+func (UnimplementedSpaceServer) ListFollows(context.Context, *FollowQuery) (*Follows, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListFollows not implemented")
+}
+func (UnimplementedSpaceServer) GetAuthorFollow(context.Context, *proto.UserID) (*Follow, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAuthorFollow not implemented")
+}
+func (UnimplementedSpaceServer) ListRecommendationPreferences(context.Context, *proto.Cursor) (*RankingPolicy, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListRecommendationPreferences not implemented")
+}
+func (UnimplementedSpaceServer) SetAuthorReduction(context.Context, *RankingChange) (*RankingPolicy, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetAuthorReduction not implemented")
+}
+func (UnimplementedSpaceServer) ResetRankingPreferences(context.Context, *RankingChange) (*RankingPolicy, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ResetRankingPreferences not implemented")
+}
+func (UnimplementedSpaceServer) PrepareAlbumPost(context.Context, *AlbumDraftRequest) (*AlbumDraft, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PrepareAlbumPost not implemented")
+}
+func (UnimplementedSpaceServer) PublishAlbumPost(context.Context, *AlbumPublish) (*Post, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PublishAlbumPost not implemented")
+}
+func (UnimplementedSpaceServer) PrepareRecruitment(context.Context, *RecruitmentDraft) (*RecruitmentManagement, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PrepareRecruitment not implemented")
+}
+func (UnimplementedSpaceServer) PublishRecruitment(context.Context, *RecruitmentPublish) (*RecruitmentManagement, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PublishRecruitment not implemented")
+}
+func (UnimplementedSpaceServer) CloseRecruitment(context.Context, *RecruitmentClose) (*RecruitmentManagement, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CloseRecruitment not implemented")
+}
+func (UnimplementedSpaceServer) GetRecruitment(context.Context, *PostID) (*Recruitment, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetRecruitment not implemented")
+}
+func (UnimplementedSpaceServer) CheckRecruitment(context.Context, *PostID) (*RecruitmentAccess, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CheckRecruitment not implemented")
 }
 func (UnimplementedSpaceServer) mustEmbedUnimplementedSpaceServer() {}
 func (UnimplementedSpaceServer) testEmbeddedByValue()               {}
@@ -888,6 +1112,258 @@ func _Space_ListMyReports_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Space_SetAuthorFollow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FollowWrite)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).SetAuthorFollow(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_SetAuthorFollow_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).SetAuthorFollow(ctx, req.(*FollowWrite))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_ManageFollower_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FollowerAction)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).ManageFollower(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_ManageFollower_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).ManageFollower(ctx, req.(*FollowerAction))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_ListFollows_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FollowQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).ListFollows(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_ListFollows_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).ListFollows(ctx, req.(*FollowQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_GetAuthorFollow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.UserID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).GetAuthorFollow(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_GetAuthorFollow_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).GetAuthorFollow(ctx, req.(*proto.UserID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_ListRecommendationPreferences_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.Cursor)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).ListRecommendationPreferences(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_ListRecommendationPreferences_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).ListRecommendationPreferences(ctx, req.(*proto.Cursor))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_SetAuthorReduction_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RankingChange)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).SetAuthorReduction(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_SetAuthorReduction_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).SetAuthorReduction(ctx, req.(*RankingChange))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_ResetRankingPreferences_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RankingChange)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).ResetRankingPreferences(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_ResetRankingPreferences_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).ResetRankingPreferences(ctx, req.(*RankingChange))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_PrepareAlbumPost_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AlbumDraftRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).PrepareAlbumPost(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_PrepareAlbumPost_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).PrepareAlbumPost(ctx, req.(*AlbumDraftRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_PublishAlbumPost_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AlbumPublish)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).PublishAlbumPost(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_PublishAlbumPost_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).PublishAlbumPost(ctx, req.(*AlbumPublish))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_PrepareRecruitment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecruitmentDraft)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).PrepareRecruitment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_PrepareRecruitment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).PrepareRecruitment(ctx, req.(*RecruitmentDraft))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_PublishRecruitment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecruitmentPublish)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).PublishRecruitment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_PublishRecruitment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).PublishRecruitment(ctx, req.(*RecruitmentPublish))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_CloseRecruitment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecruitmentClose)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).CloseRecruitment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_CloseRecruitment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).CloseRecruitment(ctx, req.(*RecruitmentClose))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_GetRecruitment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PostID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).GetRecruitment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_GetRecruitment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).GetRecruitment(ctx, req.(*PostID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Space_CheckRecruitment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PostID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpaceServer).CheckRecruitment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Space_CheckRecruitment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpaceServer).CheckRecruitment(ctx, req.(*PostID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Space_ServiceDesc is the grpc.ServiceDesc for Space service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -990,6 +1466,62 @@ var Space_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListMyReports",
 			Handler:    _Space_ListMyReports_Handler,
+		},
+		{
+			MethodName: "SetAuthorFollow",
+			Handler:    _Space_SetAuthorFollow_Handler,
+		},
+		{
+			MethodName: "ManageFollower",
+			Handler:    _Space_ManageFollower_Handler,
+		},
+		{
+			MethodName: "ListFollows",
+			Handler:    _Space_ListFollows_Handler,
+		},
+		{
+			MethodName: "GetAuthorFollow",
+			Handler:    _Space_GetAuthorFollow_Handler,
+		},
+		{
+			MethodName: "ListRecommendationPreferences",
+			Handler:    _Space_ListRecommendationPreferences_Handler,
+		},
+		{
+			MethodName: "SetAuthorReduction",
+			Handler:    _Space_SetAuthorReduction_Handler,
+		},
+		{
+			MethodName: "ResetRankingPreferences",
+			Handler:    _Space_ResetRankingPreferences_Handler,
+		},
+		{
+			MethodName: "PrepareAlbumPost",
+			Handler:    _Space_PrepareAlbumPost_Handler,
+		},
+		{
+			MethodName: "PublishAlbumPost",
+			Handler:    _Space_PublishAlbumPost_Handler,
+		},
+		{
+			MethodName: "PrepareRecruitment",
+			Handler:    _Space_PrepareRecruitment_Handler,
+		},
+		{
+			MethodName: "PublishRecruitment",
+			Handler:    _Space_PublishRecruitment_Handler,
+		},
+		{
+			MethodName: "CloseRecruitment",
+			Handler:    _Space_CloseRecruitment_Handler,
+		},
+		{
+			MethodName: "GetRecruitment",
+			Handler:    _Space_GetRecruitment_Handler,
+		},
+		{
+			MethodName: "CheckRecruitment",
+			Handler:    _Space_CheckRecruitment_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

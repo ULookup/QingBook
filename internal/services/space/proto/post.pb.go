@@ -314,6 +314,8 @@ type Post struct {
 	Unavailable   bool                   `protobuf:"varint,14,opt,name=unavailable,proto3" json:"unavailable,omitempty"`
 	MentionIds    []string               `protobuf:"bytes,15,rep,name=mention_ids,json=mentionIds,proto3" json:"mention_ids,omitempty"`
 	HasImage      bool                   `protobuf:"varint,16,opt,name=has_image,json=hasImage,proto3" json:"has_image,omitempty"`
+	ReasonCode    string                 `protobuf:"bytes,17,opt,name=reason_code,json=reasonCode,proto3" json:"reason_code,omitempty"`
+	Recruitment   bool                   `protobuf:"varint,18,opt,name=recruitment,proto3" json:"recruitment,omitempty"` // Display only. Always check GetRecruitment for eligibility.
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -460,6 +462,20 @@ func (x *Post) GetHasImage() bool {
 	return false
 }
 
+func (x *Post) GetReasonCode() string {
+	if x != nil {
+		return x.ReasonCode
+	}
+	return ""
+}
+
+func (x *Post) GetRecruitment() bool {
+	if x != nil {
+		return x.Recruitment
+	}
+	return false
+}
+
 type FeedQuery struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Feed          string                 `protobuf:"bytes,1,opt,name=feed,proto3" json:"feed,omitempty"` // public, friends, author, favorites, recommended
@@ -532,6 +548,7 @@ type Posts struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Posts         []*Post                `protobuf:"bytes,1,rep,name=posts,proto3" json:"posts,omitempty"`
 	Next          string                 `protobuf:"bytes,2,opt,name=next,proto3" json:"next,omitempty"`
+	PolicyVersion int64                  `protobuf:"varint,4,opt,name=policy_version,json=policyVersion,proto3" json:"policy_version,omitempty"`
 	Mode          string                 `protobuf:"bytes,3,opt,name=mode,proto3" json:"mode,omitempty"` // recommended or latest on the recommended feed
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -579,6 +596,13 @@ func (x *Posts) GetNext() string {
 		return x.Next
 	}
 	return ""
+}
+
+func (x *Posts) GetPolicyVersion() int64 {
+	if x != nil {
+		return x.PolicyVersion
+	}
+	return 0
 }
 
 func (x *Posts) GetMode() string {
@@ -752,7 +776,7 @@ const file_services_space_proto_post_proto_rawDesc = "" +
 	"\tPostState\x12\x17\n" +
 	"\apost_id\x18\x01 \x01(\tR\x06postId\x12\x18\n" +
 	"\aenabled\x18\x02 \x01(\bR\aenabled\x12!\n" +
-	"\foperation_id\x18\x03 \x01(\tR\voperationId\"\xee\x03\n" +
+	"\foperation_id\x18\x03 \x01(\tR\voperationId\"\xb1\x04\n" +
 	"\x04Post\x12\x17\n" +
 	"\apost_id\x18\x01 \x01(\tR\x06postId\x12\x1b\n" +
 	"\tauthor_id\x18\x02 \x01(\tR\bauthorId\x12\x12\n" +
@@ -776,15 +800,19 @@ const file_services_space_proto_post_proto_rawDesc = "" +
 	"\vunavailable\x18\x0e \x01(\bR\vunavailable\x12\x1f\n" +
 	"\vmention_ids\x18\x0f \x03(\tR\n" +
 	"mentionIds\x12\x1b\n" +
-	"\thas_image\x18\x10 \x01(\bR\bhasImage\"j\n" +
+	"\thas_image\x18\x10 \x01(\bR\bhasImage\x12\x1f\n" +
+	"\vreason_code\x18\x11 \x01(\tR\n" +
+	"reasonCode\x12 \n" +
+	"\vrecruitment\x18\x12 \x01(\bR\vrecruitment\"j\n" +
 	"\tFeedQuery\x12\x12\n" +
 	"\x04feed\x18\x01 \x01(\tR\x04feed\x12\x1b\n" +
 	"\tauthor_id\x18\x02 \x01(\tR\bauthorId\x12\x16\n" +
 	"\x06cursor\x18\x03 \x01(\tR\x06cursor\x12\x14\n" +
-	"\x05limit\x18\x04 \x01(\x05R\x05limit\"Z\n" +
+	"\x05limit\x18\x04 \x01(\x05R\x05limit\"\x81\x01\n" +
 	"\x05Posts\x12)\n" +
 	"\x05posts\x18\x01 \x03(\v2\x13.qingshu.space.PostR\x05posts\x12\x12\n" +
-	"\x04next\x18\x02 \x01(\tR\x04next\x12\x12\n" +
+	"\x04next\x18\x02 \x01(\tR\x04next\x12%\n" +
+	"\x0epolicy_version\x18\x04 \x01(\x03R\rpolicyVersion\x12\x12\n" +
 	"\x04mode\x18\x03 \x01(\tR\x04mode\"\x86\x01\n" +
 	"\n" +
 	"PostSearch\x12\x14\n" +

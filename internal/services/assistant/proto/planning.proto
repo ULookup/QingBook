@@ -19,6 +19,16 @@ message EventSelection {
   qingshu.calendar.Preferences preferences = 8; // save only, including explicit "off"
 }
 
+// Only the organizer may select visible text messages from this group.
+message TaskSelection {
+  string operation_id = 1;
+  string conversation_id = 2;
+  int64 membership_epoch = 3;
+  string activity_id = 4;
+  int64 expected_version = 5;
+  repeated string message_ids = 6;
+}
+
 // Optional natural-language parser. For group polls both scope fields are required.
 // This operation never queries a calendar or creates a poll.
 message TimePreference {

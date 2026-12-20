@@ -26,7 +26,8 @@ var File_services_conversation_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_conversation_proto_service_proto_rawDesc = "" +
 	"\n" +
-	")services/conversation/proto/service.proto\x12\x14qingshu.conversation\x1a\x16rpc/proto/access.proto\x1a\x1crpc/proto/conversation.proto\x1a\x15rpc/proto/types.proto\x1a)services/conversation/proto/changes.proto\x1a*services/conversation/proto/overview.proto\x1a%services/message/proto/timeline.proto2\xa8\x05\n" +
+	")services/conversation/proto/service.proto\x12\x14qingshu.conversation\x1a\x16rpc/proto/access.proto\x1a\x1crpc/proto/conversation.proto\x1a\x15rpc/proto/types.proto\x1a)services/conversation/proto/changes.proto\x1a*services/conversation/proto/overview.proto\x1a%services/message/proto/timeline.proto\x1a/services/conversation/proto/collaboration.proto2\xc3\n" +
+	"\n" +
 	"\fConversation\x12X\n" +
 	"\vDeleteForMe\x12%.qingshu.conversation.PersonalCommand\x1a\x1c.qingshu.conversation.Change\"\x04\xc8\xf3\x18\x02\x12W\n" +
 	"\n" +
@@ -36,20 +37,37 @@ const file_services_conversation_proto_service_proto_rawDesc = "" +
 	"\vPullChanges\x12\x16.qingshu.common.Cursor\x1a\x1d.qingshu.conversation.Changes\"\x04\xc8\xf3\x18\x02\x12J\n" +
 	"\x0eGetGroupUnread\x12\x15.qingshu.common.Scope\x1a!.qingshu.conversation.GroupUnread\x12E\n" +
 	"\vBatchHidden\x12\x18.qingshu.message.Targets\x1a\x1c.qingshu.conversation.Hidden\x12Z\n" +
-	"\x11BatchViewerHidden\x12#.qingshu.conversation.ViewerTargets\x1a .qingshu.conversation.ViewerMaskB>Z<qingbook/internal/services/conversation/proto;conversationpbb\x06proto3"
+	"\x11BatchViewerHidden\x12#.qingshu.conversation.ViewerTargets\x1a .qingshu.conversation.ViewerMask\x12W\n" +
+	"\fSaveForLater\x12 .qingshu.conversation.LaterWrite\x1a\x1f.qingshu.conversation.LaterItem\"\x04\xc8\xf3\x18\x02\x12X\n" +
+	"\fSetLaterItem\x12!.qingshu.conversation.LaterChange\x1a\x1f.qingshu.conversation.LaterItem\"\x04\xc8\xf3\x18\x02\x12Z\n" +
+	"\x0eListLaterItems\x12 .qingshu.conversation.LaterQuery\x1a .qingshu.conversation.LaterItems\"\x04\xc8\xf3\x18\x02\x12W\n" +
+	"\x0fLocateLaterItem\x12\x1d.qingshu.conversation.LaterID\x1a\x1f.qingshu.conversation.LaterItem\"\x04\xc8\xf3\x18\x02\x12h\n" +
+	"\x13SetThreadPreference\x12#.qingshu.conversation.ThreadSetting\x1a&.qingshu.conversation.ThreadPreference\"\x04\xc8\xf3\x18\x02\x12h\n" +
+	"\x13GetThreadPreference\x12#.qingshu.conversation.ThreadSetting\x1a&.qingshu.conversation.ThreadPreference\"\x04\xc8\xf3\x18\x02\x12]\n" +
+	"\x12CheckReminderLinks\x12\".qingshu.conversation.ReminderRefs\x1a#.qingshu.conversation.ReminderLinksB>Z<qingbook/internal/services/conversation/proto;conversationpbb\x06proto3"
 
 var file_services_conversation_proto_service_proto_goTypes = []any{
-	(*PersonalCommand)(nil), // 0: qingshu.conversation.PersonalCommand
-	(*proto.Cursor)(nil),    // 1: qingshu.common.Cursor
-	(*proto.Scope)(nil),     // 2: qingshu.common.Scope
-	(*proto1.Targets)(nil),  // 3: qingshu.message.Targets
-	(*ViewerTargets)(nil),   // 4: qingshu.conversation.ViewerTargets
-	(*Change)(nil),          // 5: qingshu.conversation.Change
-	(*Overview)(nil),        // 6: qingshu.conversation.Overview
-	(*Changes)(nil),         // 7: qingshu.conversation.Changes
-	(*GroupUnread)(nil),     // 8: qingshu.conversation.GroupUnread
-	(*Hidden)(nil),          // 9: qingshu.conversation.Hidden
-	(*ViewerMask)(nil),      // 10: qingshu.conversation.ViewerMask
+	(*PersonalCommand)(nil),  // 0: qingshu.conversation.PersonalCommand
+	(*proto.Cursor)(nil),     // 1: qingshu.common.Cursor
+	(*proto.Scope)(nil),      // 2: qingshu.common.Scope
+	(*proto1.Targets)(nil),   // 3: qingshu.message.Targets
+	(*ViewerTargets)(nil),    // 4: qingshu.conversation.ViewerTargets
+	(*LaterWrite)(nil),       // 5: qingshu.conversation.LaterWrite
+	(*LaterChange)(nil),      // 6: qingshu.conversation.LaterChange
+	(*LaterQuery)(nil),       // 7: qingshu.conversation.LaterQuery
+	(*LaterID)(nil),          // 8: qingshu.conversation.LaterID
+	(*ThreadSetting)(nil),    // 9: qingshu.conversation.ThreadSetting
+	(*ReminderRefs)(nil),     // 10: qingshu.conversation.ReminderRefs
+	(*Change)(nil),           // 11: qingshu.conversation.Change
+	(*Overview)(nil),         // 12: qingshu.conversation.Overview
+	(*Changes)(nil),          // 13: qingshu.conversation.Changes
+	(*GroupUnread)(nil),      // 14: qingshu.conversation.GroupUnread
+	(*Hidden)(nil),           // 15: qingshu.conversation.Hidden
+	(*ViewerMask)(nil),       // 16: qingshu.conversation.ViewerMask
+	(*LaterItem)(nil),        // 17: qingshu.conversation.LaterItem
+	(*LaterItems)(nil),       // 18: qingshu.conversation.LaterItems
+	(*ThreadPreference)(nil), // 19: qingshu.conversation.ThreadPreference
+	(*ReminderLinks)(nil),    // 20: qingshu.conversation.ReminderLinks
 }
 var file_services_conversation_proto_service_proto_depIdxs = []int32{
 	0,  // 0: qingshu.conversation.Conversation.DeleteForMe:input_type -> qingshu.conversation.PersonalCommand
@@ -60,16 +78,30 @@ var file_services_conversation_proto_service_proto_depIdxs = []int32{
 	2,  // 5: qingshu.conversation.Conversation.GetGroupUnread:input_type -> qingshu.common.Scope
 	3,  // 6: qingshu.conversation.Conversation.BatchHidden:input_type -> qingshu.message.Targets
 	4,  // 7: qingshu.conversation.Conversation.BatchViewerHidden:input_type -> qingshu.conversation.ViewerTargets
-	5,  // 8: qingshu.conversation.Conversation.DeleteForMe:output_type -> qingshu.conversation.Change
-	5,  // 9: qingshu.conversation.Conversation.ClearBadge:output_type -> qingshu.conversation.Change
-	5,  // 10: qingshu.conversation.Conversation.SetConversation:output_type -> qingshu.conversation.Change
-	6,  // 11: qingshu.conversation.Conversation.SyncOverview:output_type -> qingshu.conversation.Overview
-	7,  // 12: qingshu.conversation.Conversation.PullChanges:output_type -> qingshu.conversation.Changes
-	8,  // 13: qingshu.conversation.Conversation.GetGroupUnread:output_type -> qingshu.conversation.GroupUnread
-	9,  // 14: qingshu.conversation.Conversation.BatchHidden:output_type -> qingshu.conversation.Hidden
-	10, // 15: qingshu.conversation.Conversation.BatchViewerHidden:output_type -> qingshu.conversation.ViewerMask
-	8,  // [8:16] is the sub-list for method output_type
-	0,  // [0:8] is the sub-list for method input_type
+	5,  // 8: qingshu.conversation.Conversation.SaveForLater:input_type -> qingshu.conversation.LaterWrite
+	6,  // 9: qingshu.conversation.Conversation.SetLaterItem:input_type -> qingshu.conversation.LaterChange
+	7,  // 10: qingshu.conversation.Conversation.ListLaterItems:input_type -> qingshu.conversation.LaterQuery
+	8,  // 11: qingshu.conversation.Conversation.LocateLaterItem:input_type -> qingshu.conversation.LaterID
+	9,  // 12: qingshu.conversation.Conversation.SetThreadPreference:input_type -> qingshu.conversation.ThreadSetting
+	9,  // 13: qingshu.conversation.Conversation.GetThreadPreference:input_type -> qingshu.conversation.ThreadSetting
+	10, // 14: qingshu.conversation.Conversation.CheckReminderLinks:input_type -> qingshu.conversation.ReminderRefs
+	11, // 15: qingshu.conversation.Conversation.DeleteForMe:output_type -> qingshu.conversation.Change
+	11, // 16: qingshu.conversation.Conversation.ClearBadge:output_type -> qingshu.conversation.Change
+	11, // 17: qingshu.conversation.Conversation.SetConversation:output_type -> qingshu.conversation.Change
+	12, // 18: qingshu.conversation.Conversation.SyncOverview:output_type -> qingshu.conversation.Overview
+	13, // 19: qingshu.conversation.Conversation.PullChanges:output_type -> qingshu.conversation.Changes
+	14, // 20: qingshu.conversation.Conversation.GetGroupUnread:output_type -> qingshu.conversation.GroupUnread
+	15, // 21: qingshu.conversation.Conversation.BatchHidden:output_type -> qingshu.conversation.Hidden
+	16, // 22: qingshu.conversation.Conversation.BatchViewerHidden:output_type -> qingshu.conversation.ViewerMask
+	17, // 23: qingshu.conversation.Conversation.SaveForLater:output_type -> qingshu.conversation.LaterItem
+	17, // 24: qingshu.conversation.Conversation.SetLaterItem:output_type -> qingshu.conversation.LaterItem
+	18, // 25: qingshu.conversation.Conversation.ListLaterItems:output_type -> qingshu.conversation.LaterItems
+	17, // 26: qingshu.conversation.Conversation.LocateLaterItem:output_type -> qingshu.conversation.LaterItem
+	19, // 27: qingshu.conversation.Conversation.SetThreadPreference:output_type -> qingshu.conversation.ThreadPreference
+	19, // 28: qingshu.conversation.Conversation.GetThreadPreference:output_type -> qingshu.conversation.ThreadPreference
+	20, // 29: qingshu.conversation.Conversation.CheckReminderLinks:output_type -> qingshu.conversation.ReminderLinks
+	15, // [15:30] is the sub-list for method output_type
+	0,  // [0:15] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name
@@ -82,6 +114,7 @@ func file_services_conversation_proto_service_proto_init() {
 	}
 	file_services_conversation_proto_changes_proto_init()
 	file_services_conversation_proto_overview_proto_init()
+	file_services_conversation_proto_collaboration_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

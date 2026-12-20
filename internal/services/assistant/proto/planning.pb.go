@@ -124,6 +124,91 @@ func (x *EventSelection) GetPreferences() *proto.Preferences {
 	return nil
 }
 
+// Only the organizer may select visible text messages from this group.
+type TaskSelection struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	OperationId     string                 `protobuf:"bytes,1,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	ConversationId  string                 `protobuf:"bytes,2,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	MembershipEpoch int64                  `protobuf:"varint,3,opt,name=membership_epoch,json=membershipEpoch,proto3" json:"membership_epoch,omitempty"`
+	ActivityId      string                 `protobuf:"bytes,4,opt,name=activity_id,json=activityId,proto3" json:"activity_id,omitempty"`
+	ExpectedVersion int64                  `protobuf:"varint,5,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	MessageIds      []string               `protobuf:"bytes,6,rep,name=message_ids,json=messageIds,proto3" json:"message_ids,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *TaskSelection) Reset() {
+	*x = TaskSelection{}
+	mi := &file_services_assistant_proto_planning_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskSelection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskSelection) ProtoMessage() {}
+
+func (x *TaskSelection) ProtoReflect() protoreflect.Message {
+	mi := &file_services_assistant_proto_planning_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskSelection.ProtoReflect.Descriptor instead.
+func (*TaskSelection) Descriptor() ([]byte, []int) {
+	return file_services_assistant_proto_planning_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *TaskSelection) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
+}
+
+func (x *TaskSelection) GetConversationId() string {
+	if x != nil {
+		return x.ConversationId
+	}
+	return ""
+}
+
+func (x *TaskSelection) GetMembershipEpoch() int64 {
+	if x != nil {
+		return x.MembershipEpoch
+	}
+	return 0
+}
+
+func (x *TaskSelection) GetActivityId() string {
+	if x != nil {
+		return x.ActivityId
+	}
+	return ""
+}
+
+func (x *TaskSelection) GetExpectedVersion() int64 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+func (x *TaskSelection) GetMessageIds() []string {
+	if x != nil {
+		return x.MessageIds
+	}
+	return nil
+}
+
 // Optional natural-language parser. For group polls both scope fields are required.
 // This operation never queries a calendar or creates a poll.
 type TimePreference struct {
@@ -138,7 +223,7 @@ type TimePreference struct {
 
 func (x *TimePreference) Reset() {
 	*x = TimePreference{}
-	mi := &file_services_assistant_proto_planning_proto_msgTypes[1]
+	mi := &file_services_assistant_proto_planning_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -150,7 +235,7 @@ func (x *TimePreference) String() string {
 func (*TimePreference) ProtoMessage() {}
 
 func (x *TimePreference) ProtoReflect() protoreflect.Message {
-	mi := &file_services_assistant_proto_planning_proto_msgTypes[1]
+	mi := &file_services_assistant_proto_planning_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -163,7 +248,7 @@ func (x *TimePreference) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimePreference.ProtoReflect.Descriptor instead.
 func (*TimePreference) Descriptor() ([]byte, []int) {
-	return file_services_assistant_proto_planning_proto_rawDescGZIP(), []int{1}
+	return file_services_assistant_proto_planning_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *TimePreference) GetText() string {
@@ -209,7 +294,16 @@ const file_services_assistant_proto_planning_proto_rawDesc = "" +
 	"\vactivity_id\x18\x06 \x01(\tR\n" +
 	"activityId\x12\x1b\n" +
 	"\ttime_zone\x18\a \x01(\tR\btimeZone\x12?\n" +
-	"\vpreferences\x18\b \x01(\v2\x1d.qingshu.calendar.PreferencesR\vpreferences\"\x95\x01\n" +
+	"\vpreferences\x18\b \x01(\v2\x1d.qingshu.calendar.PreferencesR\vpreferences\"\xf3\x01\n" +
+	"\rTaskSelection\x12!\n" +
+	"\foperation_id\x18\x01 \x01(\tR\voperationId\x12'\n" +
+	"\x0fconversation_id\x18\x02 \x01(\tR\x0econversationId\x12)\n" +
+	"\x10membership_epoch\x18\x03 \x01(\x03R\x0fmembershipEpoch\x12\x1f\n" +
+	"\vactivity_id\x18\x04 \x01(\tR\n" +
+	"activityId\x12)\n" +
+	"\x10expected_version\x18\x05 \x01(\x03R\x0fexpectedVersion\x12\x1f\n" +
+	"\vmessage_ids\x18\x06 \x03(\tR\n" +
+	"messageIds\"\x95\x01\n" +
 	"\x0eTimePreference\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x1b\n" +
 	"\ttime_zone\x18\x02 \x01(\tR\btimeZone\x12'\n" +
@@ -228,14 +322,15 @@ func file_services_assistant_proto_planning_proto_rawDescGZIP() []byte {
 	return file_services_assistant_proto_planning_proto_rawDescData
 }
 
-var file_services_assistant_proto_planning_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_services_assistant_proto_planning_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_services_assistant_proto_planning_proto_goTypes = []any{
 	(*EventSelection)(nil),    // 0: qingshu.assistant.EventSelection
-	(*TimePreference)(nil),    // 1: qingshu.assistant.TimePreference
-	(*proto.Preferences)(nil), // 2: qingshu.calendar.Preferences
+	(*TaskSelection)(nil),     // 1: qingshu.assistant.TaskSelection
+	(*TimePreference)(nil),    // 2: qingshu.assistant.TimePreference
+	(*proto.Preferences)(nil), // 3: qingshu.calendar.Preferences
 }
 var file_services_assistant_proto_planning_proto_depIdxs = []int32{
-	2, // 0: qingshu.assistant.EventSelection.preferences:type_name -> qingshu.calendar.Preferences
+	3, // 0: qingshu.assistant.EventSelection.preferences:type_name -> qingshu.calendar.Preferences
 	1, // [1:1] is the sub-list for method output_type
 	1, // [1:1] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
@@ -254,7 +349,7 @@ func file_services_assistant_proto_planning_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_services_assistant_proto_planning_proto_rawDesc), len(file_services_assistant_proto_planning_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

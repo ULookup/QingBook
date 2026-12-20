@@ -3,6 +3,7 @@ package platform
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 
 	"gorm.io/gorm"
 
@@ -83,4 +84,13 @@ func EmitBatch(ctx context.Context, tx *gorm.DB, batch []Event) error {
 		rows = append(rows, Outbox{EventID: e.ID, AggregateID: e.Key, OccurredAt: e.Time, Payload: b})
 	}
 	return tx.WithContext(ctx).CreateInBatches(&rows, 256).Error
+}
+
+// RankingActor separates personalization generations without rewriting
+// existing projection rows, delayed events or explicit content exclusions.
+func RankingActor(uid string, generation int64) string {
+	if generation == 0 {
+		return uid
+	}
+	return "rank." + CommandKey(uid, "ranking_generation", strconv.FormatInt(generation, 10))
 }

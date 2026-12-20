@@ -16,12 +16,16 @@ service Recommendation {
 message CandidateQuery {
   string cursor = 1;
   int32 limit = 2;
+  int64 generation = 4;
+  int64 policy_version = 5;
+  repeated string reduced_authors = 6;
   string scene = 3; // space, or empty for the default Space feed
 }
 
 message Candidate {
   string post_id = 1;
   int64 version = 2;
+  string reason_code = 4;
   string cursor = 3; // resume directly after this hit when Space fills a page
 }
 
@@ -32,10 +36,15 @@ message Candidates {
   // Retained across replicas and pages. Neither identifies a user or grants access.
   string request_id = 4;
   string strategy_version = 5;
+  int64 policy_version = 6;
 }
 
 message Feedback {
   string post_id = 1;
   string action = 2;
+  int64 generation = 4;
   int64 occurred_at = 3; // server-side receipt time, stable across retries
 }
+
+// Field 1 retains the previous Int64Value receipt format.
+message FeedbackReceipt { int64 occurred_at = 1; int64 generation = 2; }

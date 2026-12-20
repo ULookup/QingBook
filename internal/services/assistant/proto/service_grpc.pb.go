@@ -41,6 +41,7 @@ const (
 	Assistant_DeleteAIRecord_FullMethodName         = "/qingshu.assistant.Assistant/DeleteAIRecord"
 	Assistant_ListGroupRequests_FullMethodName      = "/qingshu.assistant.Assistant/ListGroupRequests"
 	Assistant_SetGroupRequestState_FullMethodName   = "/qingshu.assistant.Assistant/SetGroupRequestState"
+	Assistant_PreviewActivityTasks_FullMethodName   = "/qingshu.assistant.Assistant/PreviewActivityTasks"
 	Assistant_PreviewEvent_FullMethodName           = "/qingshu.assistant.Assistant/PreviewEvent"
 	Assistant_ParseTimeConstraints_FullMethodName   = "/qingshu.assistant.Assistant/ParseTimeConstraints"
 	Assistant_RewriteDraft_FullMethodName           = "/qingshu.assistant.Assistant/RewriteDraft"
@@ -74,6 +75,7 @@ type AssistantClient interface {
 	DeleteAIRecord(ctx context.Context, in *AIRecordID, opts ...grpc.CallOption) (*proto.Empty, error)
 	ListGroupRequests(ctx context.Context, in *GroupRequestQuery, opts ...grpc.CallOption) (*GroupRequests, error)
 	SetGroupRequestState(ctx context.Context, in *GroupRequestChange, opts ...grpc.CallOption) (*proto.Empty, error)
+	PreviewActivityTasks(ctx context.Context, in *TaskSelection, opts ...grpc.CallOption) (*proto1.PlanPreview, error)
 	PreviewEvent(ctx context.Context, in *EventSelection, opts ...grpc.CallOption) (*proto1.PlanPreview, error)
 	ParseTimeConstraints(ctx context.Context, in *TimePreference, opts ...grpc.CallOption) (*proto1.TimeConstraints, error)
 	RewriteDraft(ctx context.Context, in *RewriteRequest, opts ...grpc.CallOption) (*RewritePreview, error)
@@ -291,6 +293,16 @@ func (c *assistantClient) SetGroupRequestState(ctx context.Context, in *GroupReq
 	return out, nil
 }
 
+func (c *assistantClient) PreviewActivityTasks(ctx context.Context, in *TaskSelection, opts ...grpc.CallOption) (*proto1.PlanPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto1.PlanPreview)
+	err := c.cc.Invoke(ctx, Assistant_PreviewActivityTasks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *assistantClient) PreviewEvent(ctx context.Context, in *EventSelection, opts ...grpc.CallOption) (*proto1.PlanPreview, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(proto1.PlanPreview)
@@ -385,6 +397,7 @@ type AssistantServer interface {
 	DeleteAIRecord(context.Context, *AIRecordID) (*proto.Empty, error)
 	ListGroupRequests(context.Context, *GroupRequestQuery) (*GroupRequests, error)
 	SetGroupRequestState(context.Context, *GroupRequestChange) (*proto.Empty, error)
+	PreviewActivityTasks(context.Context, *TaskSelection) (*proto1.PlanPreview, error)
 	PreviewEvent(context.Context, *EventSelection) (*proto1.PlanPreview, error)
 	ParseTimeConstraints(context.Context, *TimePreference) (*proto1.TimeConstraints, error)
 	RewriteDraft(context.Context, *RewriteRequest) (*RewritePreview, error)
@@ -461,6 +474,9 @@ func (UnimplementedAssistantServer) ListGroupRequests(context.Context, *GroupReq
 }
 func (UnimplementedAssistantServer) SetGroupRequestState(context.Context, *GroupRequestChange) (*proto.Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SetGroupRequestState not implemented")
+}
+func (UnimplementedAssistantServer) PreviewActivityTasks(context.Context, *TaskSelection) (*proto1.PlanPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PreviewActivityTasks not implemented")
 }
 func (UnimplementedAssistantServer) PreviewEvent(context.Context, *EventSelection) (*proto1.PlanPreview, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method PreviewEvent not implemented")
@@ -864,6 +880,24 @@ func _Assistant_SetGroupRequestState_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Assistant_PreviewActivityTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TaskSelection)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).PreviewActivityTasks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_PreviewActivityTasks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).PreviewActivityTasks(ctx, req.(*TaskSelection))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Assistant_PreviewEvent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(EventSelection)
 	if err := dec(in); err != nil {
@@ -1076,6 +1110,10 @@ var Assistant_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetGroupRequestState",
 			Handler:    _Assistant_SetGroupRequestState_Handler,
+		},
+		{
+			MethodName: "PreviewActivityTasks",
+			Handler:    _Assistant_PreviewActivityTasks_Handler,
 		},
 		{
 			MethodName: "PreviewEvent",

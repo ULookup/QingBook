@@ -8,7 +8,14 @@ import "rpc/proto/access.proto";
 import "rpc/proto/types.proto";
 import "services/user/proto/profile.proto";
 
+message BusinessCapabilities {
+  int32 revision = 1;
+  repeated string supported = 2;
+  repeated string paused = 3;
+}
+
 service User {
+  rpc GetBusinessCapabilities(qingshu.common.Empty) returns (BusinessCapabilities) { option (qingshu.common.access) = SESSION; }
   rpc GetProfile(ProfileQuery) returns (Profile) { option (qingshu.common.access) = SESSION; }
   rpc BatchProfiles(qingshu.common.IDs) returns (Profiles) { option (qingshu.common.access) = SESSION; }
   rpc UpdateProfile(Profile) returns (Profile) { option (qingshu.common.access) = SESSION; }

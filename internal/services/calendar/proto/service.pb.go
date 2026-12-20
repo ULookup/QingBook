@@ -25,7 +25,7 @@ var File_services_calendar_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_calendar_proto_service_proto_rawDesc = "" +
 	"\n" +
-	"%services/calendar/proto/service.proto\x12\x10qingshu.calendar\x1a&services/calendar/proto/activity.proto\x1a$services/calendar/proto/notice.proto\x1a&services/calendar/proto/planning.proto\x1a&services/calendar/proto/schedule.proto\x1a\x16rpc/proto/access.proto\x1a\x15rpc/proto/types.proto2\xe5\x13\n" +
+	"%services/calendar/proto/service.proto\x12\x10qingshu.calendar\x1a&services/calendar/proto/activity.proto\x1a+services/calendar/proto/collaboration.proto\x1a$services/calendar/proto/weekly.proto\x1a$services/calendar/proto/notice.proto\x1a&services/calendar/proto/planning.proto\x1a&services/calendar/proto/schedule.proto\x1a\x16rpc/proto/access.proto\x1a\x15rpc/proto/types.proto\x1a$services/calendar/proto/meetup.proto2\xac&\n" +
 	"\bCalendar\x12Y\n" +
 	"\x0eCreateSchedule\x12\x1f.qingshu.calendar.ScheduleWrite\x1a .qingshu.calendar.ScheduleResult\"\x04\xc8\xf3\x18\x02\x12Y\n" +
 	"\x0eUpdateSchedule\x12\x1f.qingshu.calendar.ScheduleWrite\x1a .qingshu.calendar.ScheduleResult\"\x04\xc8\xf3\x18\x02\x12O\n" +
@@ -52,43 +52,96 @@ const file_services_calendar_proto_service_proto_rawDesc = "" +
 	"\fVoteTimePoll\x12\x1a.qingshu.calendar.PollVote\x1a\x1a.qingshu.calendar.TimePoll\"\x04\xc8\xf3\x18\x02\x12V\n" +
 	"\x12ReinvitePollMember\x12\x1e.qingshu.calendar.PollReinvite\x1a\x1a.qingshu.calendar.TimePoll\"\x04\xc8\xf3\x18\x02\x12N\n" +
 	"\rCloseTimePoll\x12\x1b.qingshu.calendar.PollQuery\x1a\x1a.qingshu.calendar.TimePoll\"\x04\xc8\xf3\x18\x02\x12W\n" +
-	"\x10PlanPollActivity\x12\x1e.qingshu.calendar.PollActivity\x1a\x1d.qingshu.calendar.PlanPreview\"\x04\xc8\xf3\x18\x02\x12I\n" +
+	"\x10PlanPollActivity\x12\x1e.qingshu.calendar.PollActivity\x1a\x1d.qingshu.calendar.PlanPreview\"\x04\xc8\xf3\x18\x02\x12X\n" +
+	"\x13ListGroupActivities\x12\x1e.qingshu.calendar.ActivityList\x1a\x1b.qingshu.calendar.Schedules\"\x04\xc8\xf3\x18\x02\x12W\n" +
+	"\x12ListManagedHistory\x12\x1e.qingshu.calendar.ActivityList\x1a\x1b.qingshu.calendar.Schedules\"\x04\xc8\xf3\x18\x02\x12`\n" +
+	"\x13GetActivityTemplate\x12\x1f.qingshu.calendar.ActivityQuery\x1a\".qingshu.calendar.ActivityTemplate\"\x04\xc8\xf3\x18\x02\x12O\n" +
+	"\fCopyActivity\x12\x1d.qingshu.calendar.CopyRequest\x1a\x1a.qingshu.calendar.Schedule\"\x04\xc8\xf3\x18\x02\x12R\n" +
+	"\vSetWaitlist\x12!.qingshu.calendar.WaitlistRequest\x1a\x1a.qingshu.calendar.Schedule\"\x04\xc8\xf3\x18\x02\x12Z\n" +
+	"\x0fDecideSeatOffer\x12\x1f.qingshu.calendar.OfferDecision\x1a .qingshu.calendar.ScheduleResult\"\x04\xc8\xf3\x18\x02\x12`\n" +
+	"\x12SetActivityCheckin\x12\x1c.qingshu.calendar.SelfReport\x1a&.qingshu.calendar.ParticipationSummary\"\x04\xc8\xf3\x18\x02\x12a\n" +
+	"\x13SetActivityFeedback\x12\x1c.qingshu.calendar.SelfReport\x1a&.qingshu.calendar.ParticipationSummary\"\x04\xc8\xf3\x18\x02\x12p\n" +
+	"\x1fGetActivityParticipationSummary\x12\x1f.qingshu.calendar.ActivityQuery\x1a&.qingshu.calendar.ParticipationSummary\"\x04\xc8\xf3\x18\x02\x12[\n" +
+	"\x11ListActivityTasks\x12\x1f.qingshu.calendar.ActivityQuery\x1a\x1f.qingshu.calendar.ActivityTasks\"\x04\xc8\xf3\x18\x02\x12\\\n" +
+	"\x14PublishActivityTasks\x12\x1d.qingshu.calendar.TaskPublish\x1a\x1f.qingshu.calendar.ActivityTasks\"\x04\xc8\xf3\x18\x02\x12W\n" +
+	"\x10EditActivityTask\x12\x1c.qingshu.calendar.TaskUpdate\x1a\x1f.qingshu.calendar.ActivityTasks\"\x04\xc8\xf3\x18\x02\x12V\n" +
+	"\x0fChangeTaskState\x12\x1c.qingshu.calendar.TaskUpdate\x1a\x1f.qingshu.calendar.ActivityTasks\"\x04\xc8\xf3\x18\x02\x12Z\n" +
+	"\x13PreviewWeeklySeries\x12\x1d.qingshu.calendar.WeeklyDraft\x1a\x1e.qingshu.calendar.WeeklySeries\"\x04\xc8\xf3\x18\x02\x12\\\n" +
+	"\x12CommitWeeklySeries\x12 .qingshu.calendar.WeeklyDecision\x1a\x1e.qingshu.calendar.WeeklySeries\"\x04\xc8\xf3\x18\x02\x12V\n" +
+	"\x0fGetWeeklySeries\x12\x1d.qingshu.calendar.WeeklyQuery\x1a\x1e.qingshu.calendar.WeeklySeries\"\x04\xc8\xf3\x18\x02\x12V\n" +
+	"\x12StageActivityTasks\x12!.qingshu.calendar.TaskSuggestions\x1a\x1d.qingshu.calendar.PlanPreview\x12I\n" +
 	"\n" +
 	"StageEvent\x12\x1c.qingshu.calendar.EventDraft\x1a\x1d.qingshu.calendar.PlanPreview\x12P\n" +
 	"\x11CheckActivityEdit\x12\x1f.qingshu.calendar.ActivityQuery\x1a\x1a.qingshu.calendar.Schedule\x12T\n" +
 	"\x11CheckAvailability\x12\x1f.qingshu.calendar.CalendarQuery\x1a\x1e.qingshu.calendar.Availability\x12L\n" +
 	"\fCheckNotices\x12\x1c.qingshu.calendar.NoticeRefs\x1a\x1e.qingshu.calendar.NoticeAccess\x12\\\n" +
-	"\x17CreateConfirmedSchedule\x12\x1f.qingshu.calendar.ScheduleWrite\x1a .qingshu.calendar.ScheduleResultB6Z4qingbook/internal/services/calendar/proto;calendarpbb\x06proto3"
+	"\x17CreateConfirmedSchedule\x12\x1f.qingshu.calendar.ScheduleWrite\x1a .qingshu.calendar.ScheduleResult\x12N\n" +
+	"\fCreateMeetup\x12\x1e.qingshu.calendar.MeetupCreate\x1a\x18.qingshu.calendar.Meetup\"\x04\xc8\xf3\x18\x02\x12G\n" +
+	"\tGetMeetup\x12\x1a.qingshu.calendar.MeetupID\x1a\x18.qingshu.calendar.Meetup\"\x04\xc8\xf3\x18\x02\x12N\n" +
+	"\fChooseMeetup\x12\x1e.qingshu.calendar.MeetupChoice\x1a\x18.qingshu.calendar.Meetup\"\x04\xc8\xf3\x18\x02\x12N\n" +
+	"\fCancelMeetup\x12\x1e.qingshu.calendar.MeetupChoice\x1a\x18.qingshu.calendar.Meetup\"\x04\xc8\xf3\x18\x02\x12R\n" +
+	"\n" +
+	"SaveMeetup\x12\x1c.qingshu.calendar.MeetupSave\x1a .qingshu.calendar.ScheduleResult\"\x04\xc8\xf3\x18\x02\x12R\n" +
+	"\rAddAlbumPhoto\x12\x1d.qingshu.calendar.AlbumTarget\x1a\x1c.qingshu.calendar.AlbumPhoto\"\x04\xc8\xf3\x18\x02\x12N\n" +
+	"\x10RemoveAlbumPhoto\x12\x1d.qingshu.calendar.AlbumTarget\x1a\x15.qingshu.common.Empty\"\x04\xc8\xf3\x18\x02\x12T\n" +
+	"\x0fListAlbumPhotos\x12\x1c.qingshu.calendar.AlbumQuery\x1a\x1d.qingshu.calendar.AlbumPhotos\"\x04\xc8\xf3\x18\x02\x12L\n" +
+	"\rGetAlbumImage\x12\x1d.qingshu.calendar.AlbumTarget\x1a\x16.qingshu.common.Avatar\"\x04\xc8\xf3\x18\x02\x12M\n" +
+	"\x0eGetAlbumSource\x12\x1d.qingshu.calendar.AlbumTarget\x1a\x1c.qingshu.calendar.AlbumPhotoB6Z4qingbook/internal/services/calendar/proto;calendarpbb\x06proto3"
 
 var file_services_calendar_proto_service_proto_goTypes = []any{
-	(*ScheduleWrite)(nil),      // 0: qingshu.calendar.ScheduleWrite
-	(*ScheduleDelete)(nil),     // 1: qingshu.calendar.ScheduleDelete
-	(*ScheduleID)(nil),         // 2: qingshu.calendar.ScheduleID
-	(*CalendarQuery)(nil),      // 3: qingshu.calendar.CalendarQuery
-	(*ActivityWrite)(nil),      // 4: qingshu.calendar.ActivityWrite
-	(*ActivityQuery)(nil),      // 5: qingshu.calendar.ActivityQuery
-	(*Participation)(nil),      // 6: qingshu.calendar.Participation
-	(*PlanID)(nil),             // 7: qingshu.calendar.PlanID
-	(*PlanEdit)(nil),           // 8: qingshu.calendar.PlanEdit
-	(*PlanDecision)(nil),       // 9: qingshu.calendar.PlanDecision
-	(*ScheduleSuggestion)(nil), // 10: qingshu.calendar.ScheduleSuggestion
-	(*PollDraft)(nil),          // 11: qingshu.calendar.PollDraft
-	(*PollList)(nil),           // 12: qingshu.calendar.PollList
-	(*PollQuery)(nil),          // 13: qingshu.calendar.PollQuery
-	(*PollVote)(nil),           // 14: qingshu.calendar.PollVote
-	(*PollReinvite)(nil),       // 15: qingshu.calendar.PollReinvite
-	(*PollActivity)(nil),       // 16: qingshu.calendar.PollActivity
-	(*EventDraft)(nil),         // 17: qingshu.calendar.EventDraft
-	(*NoticeRefs)(nil),         // 18: qingshu.calendar.NoticeRefs
-	(*ScheduleResult)(nil),     // 19: qingshu.calendar.ScheduleResult
-	(*proto.Empty)(nil),        // 20: qingshu.common.Empty
-	(*Schedule)(nil),           // 21: qingshu.calendar.Schedule
-	(*Schedules)(nil),          // 22: qingshu.calendar.Schedules
-	(*PlanPreview)(nil),        // 23: qingshu.calendar.PlanPreview
-	(*TimePolls)(nil),          // 24: qingshu.calendar.TimePolls
-	(*TimePoll)(nil),           // 25: qingshu.calendar.TimePoll
-	(*Availability)(nil),       // 26: qingshu.calendar.Availability
-	(*NoticeAccess)(nil),       // 27: qingshu.calendar.NoticeAccess
+	(*ScheduleWrite)(nil),        // 0: qingshu.calendar.ScheduleWrite
+	(*ScheduleDelete)(nil),       // 1: qingshu.calendar.ScheduleDelete
+	(*ScheduleID)(nil),           // 2: qingshu.calendar.ScheduleID
+	(*CalendarQuery)(nil),        // 3: qingshu.calendar.CalendarQuery
+	(*ActivityWrite)(nil),        // 4: qingshu.calendar.ActivityWrite
+	(*ActivityQuery)(nil),        // 5: qingshu.calendar.ActivityQuery
+	(*Participation)(nil),        // 6: qingshu.calendar.Participation
+	(*PlanID)(nil),               // 7: qingshu.calendar.PlanID
+	(*PlanEdit)(nil),             // 8: qingshu.calendar.PlanEdit
+	(*PlanDecision)(nil),         // 9: qingshu.calendar.PlanDecision
+	(*ScheduleSuggestion)(nil),   // 10: qingshu.calendar.ScheduleSuggestion
+	(*PollDraft)(nil),            // 11: qingshu.calendar.PollDraft
+	(*PollList)(nil),             // 12: qingshu.calendar.PollList
+	(*PollQuery)(nil),            // 13: qingshu.calendar.PollQuery
+	(*PollVote)(nil),             // 14: qingshu.calendar.PollVote
+	(*PollReinvite)(nil),         // 15: qingshu.calendar.PollReinvite
+	(*PollActivity)(nil),         // 16: qingshu.calendar.PollActivity
+	(*ActivityList)(nil),         // 17: qingshu.calendar.ActivityList
+	(*CopyRequest)(nil),          // 18: qingshu.calendar.CopyRequest
+	(*WaitlistRequest)(nil),      // 19: qingshu.calendar.WaitlistRequest
+	(*OfferDecision)(nil),        // 20: qingshu.calendar.OfferDecision
+	(*SelfReport)(nil),           // 21: qingshu.calendar.SelfReport
+	(*TaskPublish)(nil),          // 22: qingshu.calendar.TaskPublish
+	(*TaskUpdate)(nil),           // 23: qingshu.calendar.TaskUpdate
+	(*WeeklyDraft)(nil),          // 24: qingshu.calendar.WeeklyDraft
+	(*WeeklyDecision)(nil),       // 25: qingshu.calendar.WeeklyDecision
+	(*WeeklyQuery)(nil),          // 26: qingshu.calendar.WeeklyQuery
+	(*TaskSuggestions)(nil),      // 27: qingshu.calendar.TaskSuggestions
+	(*EventDraft)(nil),           // 28: qingshu.calendar.EventDraft
+	(*NoticeRefs)(nil),           // 29: qingshu.calendar.NoticeRefs
+	(*MeetupCreate)(nil),         // 30: qingshu.calendar.MeetupCreate
+	(*MeetupID)(nil),             // 31: qingshu.calendar.MeetupID
+	(*MeetupChoice)(nil),         // 32: qingshu.calendar.MeetupChoice
+	(*MeetupSave)(nil),           // 33: qingshu.calendar.MeetupSave
+	(*AlbumTarget)(nil),          // 34: qingshu.calendar.AlbumTarget
+	(*AlbumQuery)(nil),           // 35: qingshu.calendar.AlbumQuery
+	(*ScheduleResult)(nil),       // 36: qingshu.calendar.ScheduleResult
+	(*proto.Empty)(nil),          // 37: qingshu.common.Empty
+	(*Schedule)(nil),             // 38: qingshu.calendar.Schedule
+	(*Schedules)(nil),            // 39: qingshu.calendar.Schedules
+	(*PlanPreview)(nil),          // 40: qingshu.calendar.PlanPreview
+	(*TimePolls)(nil),            // 41: qingshu.calendar.TimePolls
+	(*TimePoll)(nil),             // 42: qingshu.calendar.TimePoll
+	(*ActivityTemplate)(nil),     // 43: qingshu.calendar.ActivityTemplate
+	(*ParticipationSummary)(nil), // 44: qingshu.calendar.ParticipationSummary
+	(*ActivityTasks)(nil),        // 45: qingshu.calendar.ActivityTasks
+	(*WeeklySeries)(nil),         // 46: qingshu.calendar.WeeklySeries
+	(*Availability)(nil),         // 47: qingshu.calendar.Availability
+	(*NoticeAccess)(nil),         // 48: qingshu.calendar.NoticeAccess
+	(*Meetup)(nil),               // 49: qingshu.calendar.Meetup
+	(*AlbumPhoto)(nil),           // 50: qingshu.calendar.AlbumPhoto
+	(*AlbumPhotos)(nil),          // 51: qingshu.calendar.AlbumPhotos
+	(*proto.Avatar)(nil),         // 52: qingshu.common.Avatar
 }
 var file_services_calendar_proto_service_proto_depIdxs = []int32{
 	0,  // 0: qingshu.calendar.Calendar.CreateSchedule:input_type -> qingshu.calendar.ScheduleWrite
@@ -116,43 +169,97 @@ var file_services_calendar_proto_service_proto_depIdxs = []int32{
 	15, // 22: qingshu.calendar.Calendar.ReinvitePollMember:input_type -> qingshu.calendar.PollReinvite
 	13, // 23: qingshu.calendar.Calendar.CloseTimePoll:input_type -> qingshu.calendar.PollQuery
 	16, // 24: qingshu.calendar.Calendar.PlanPollActivity:input_type -> qingshu.calendar.PollActivity
-	17, // 25: qingshu.calendar.Calendar.StageEvent:input_type -> qingshu.calendar.EventDraft
-	5,  // 26: qingshu.calendar.Calendar.CheckActivityEdit:input_type -> qingshu.calendar.ActivityQuery
-	3,  // 27: qingshu.calendar.Calendar.CheckAvailability:input_type -> qingshu.calendar.CalendarQuery
-	18, // 28: qingshu.calendar.Calendar.CheckNotices:input_type -> qingshu.calendar.NoticeRefs
-	0,  // 29: qingshu.calendar.Calendar.CreateConfirmedSchedule:input_type -> qingshu.calendar.ScheduleWrite
-	19, // 30: qingshu.calendar.Calendar.CreateSchedule:output_type -> qingshu.calendar.ScheduleResult
-	19, // 31: qingshu.calendar.Calendar.UpdateSchedule:output_type -> qingshu.calendar.ScheduleResult
-	20, // 32: qingshu.calendar.Calendar.DeleteSchedule:output_type -> qingshu.common.Empty
-	21, // 33: qingshu.calendar.Calendar.GetSchedule:output_type -> qingshu.calendar.Schedule
-	22, // 34: qingshu.calendar.Calendar.ListSchedules:output_type -> qingshu.calendar.Schedules
-	22, // 35: qingshu.calendar.Calendar.CheckScheduleConflicts:output_type -> qingshu.calendar.Schedules
-	21, // 36: qingshu.calendar.Calendar.CreateActivity:output_type -> qingshu.calendar.Schedule
-	21, // 37: qingshu.calendar.Calendar.UpdateActivity:output_type -> qingshu.calendar.Schedule
-	21, // 38: qingshu.calendar.Calendar.CancelActivity:output_type -> qingshu.calendar.Schedule
-	21, // 39: qingshu.calendar.Calendar.GetActivity:output_type -> qingshu.calendar.Schedule
-	19, // 40: qingshu.calendar.Calendar.JoinActivity:output_type -> qingshu.calendar.ScheduleResult
-	21, // 41: qingshu.calendar.Calendar.LeaveActivity:output_type -> qingshu.calendar.Schedule
-	21, // 42: qingshu.calendar.Calendar.SetActivityPreferences:output_type -> qingshu.calendar.Schedule
-	23, // 43: qingshu.calendar.Calendar.GetPlan:output_type -> qingshu.calendar.PlanPreview
-	23, // 44: qingshu.calendar.Calendar.EditPlan:output_type -> qingshu.calendar.PlanPreview
-	23, // 45: qingshu.calendar.Calendar.ConfirmPlan:output_type -> qingshu.calendar.PlanPreview
-	20, // 46: qingshu.calendar.Calendar.CancelPlan:output_type -> qingshu.common.Empty
-	23, // 47: qingshu.calendar.Calendar.RecommendSchedule:output_type -> qingshu.calendar.PlanPreview
-	23, // 48: qingshu.calendar.Calendar.PreviewTimePoll:output_type -> qingshu.calendar.PlanPreview
-	24, // 49: qingshu.calendar.Calendar.ListTimePolls:output_type -> qingshu.calendar.TimePolls
-	25, // 50: qingshu.calendar.Calendar.GetTimePoll:output_type -> qingshu.calendar.TimePoll
-	25, // 51: qingshu.calendar.Calendar.VoteTimePoll:output_type -> qingshu.calendar.TimePoll
-	25, // 52: qingshu.calendar.Calendar.ReinvitePollMember:output_type -> qingshu.calendar.TimePoll
-	25, // 53: qingshu.calendar.Calendar.CloseTimePoll:output_type -> qingshu.calendar.TimePoll
-	23, // 54: qingshu.calendar.Calendar.PlanPollActivity:output_type -> qingshu.calendar.PlanPreview
-	23, // 55: qingshu.calendar.Calendar.StageEvent:output_type -> qingshu.calendar.PlanPreview
-	21, // 56: qingshu.calendar.Calendar.CheckActivityEdit:output_type -> qingshu.calendar.Schedule
-	26, // 57: qingshu.calendar.Calendar.CheckAvailability:output_type -> qingshu.calendar.Availability
-	27, // 58: qingshu.calendar.Calendar.CheckNotices:output_type -> qingshu.calendar.NoticeAccess
-	19, // 59: qingshu.calendar.Calendar.CreateConfirmedSchedule:output_type -> qingshu.calendar.ScheduleResult
-	30, // [30:60] is the sub-list for method output_type
-	0,  // [0:30] is the sub-list for method input_type
+	17, // 25: qingshu.calendar.Calendar.ListGroupActivities:input_type -> qingshu.calendar.ActivityList
+	17, // 26: qingshu.calendar.Calendar.ListManagedHistory:input_type -> qingshu.calendar.ActivityList
+	5,  // 27: qingshu.calendar.Calendar.GetActivityTemplate:input_type -> qingshu.calendar.ActivityQuery
+	18, // 28: qingshu.calendar.Calendar.CopyActivity:input_type -> qingshu.calendar.CopyRequest
+	19, // 29: qingshu.calendar.Calendar.SetWaitlist:input_type -> qingshu.calendar.WaitlistRequest
+	20, // 30: qingshu.calendar.Calendar.DecideSeatOffer:input_type -> qingshu.calendar.OfferDecision
+	21, // 31: qingshu.calendar.Calendar.SetActivityCheckin:input_type -> qingshu.calendar.SelfReport
+	21, // 32: qingshu.calendar.Calendar.SetActivityFeedback:input_type -> qingshu.calendar.SelfReport
+	5,  // 33: qingshu.calendar.Calendar.GetActivityParticipationSummary:input_type -> qingshu.calendar.ActivityQuery
+	5,  // 34: qingshu.calendar.Calendar.ListActivityTasks:input_type -> qingshu.calendar.ActivityQuery
+	22, // 35: qingshu.calendar.Calendar.PublishActivityTasks:input_type -> qingshu.calendar.TaskPublish
+	23, // 36: qingshu.calendar.Calendar.EditActivityTask:input_type -> qingshu.calendar.TaskUpdate
+	23, // 37: qingshu.calendar.Calendar.ChangeTaskState:input_type -> qingshu.calendar.TaskUpdate
+	24, // 38: qingshu.calendar.Calendar.PreviewWeeklySeries:input_type -> qingshu.calendar.WeeklyDraft
+	25, // 39: qingshu.calendar.Calendar.CommitWeeklySeries:input_type -> qingshu.calendar.WeeklyDecision
+	26, // 40: qingshu.calendar.Calendar.GetWeeklySeries:input_type -> qingshu.calendar.WeeklyQuery
+	27, // 41: qingshu.calendar.Calendar.StageActivityTasks:input_type -> qingshu.calendar.TaskSuggestions
+	28, // 42: qingshu.calendar.Calendar.StageEvent:input_type -> qingshu.calendar.EventDraft
+	5,  // 43: qingshu.calendar.Calendar.CheckActivityEdit:input_type -> qingshu.calendar.ActivityQuery
+	3,  // 44: qingshu.calendar.Calendar.CheckAvailability:input_type -> qingshu.calendar.CalendarQuery
+	29, // 45: qingshu.calendar.Calendar.CheckNotices:input_type -> qingshu.calendar.NoticeRefs
+	0,  // 46: qingshu.calendar.Calendar.CreateConfirmedSchedule:input_type -> qingshu.calendar.ScheduleWrite
+	30, // 47: qingshu.calendar.Calendar.CreateMeetup:input_type -> qingshu.calendar.MeetupCreate
+	31, // 48: qingshu.calendar.Calendar.GetMeetup:input_type -> qingshu.calendar.MeetupID
+	32, // 49: qingshu.calendar.Calendar.ChooseMeetup:input_type -> qingshu.calendar.MeetupChoice
+	32, // 50: qingshu.calendar.Calendar.CancelMeetup:input_type -> qingshu.calendar.MeetupChoice
+	33, // 51: qingshu.calendar.Calendar.SaveMeetup:input_type -> qingshu.calendar.MeetupSave
+	34, // 52: qingshu.calendar.Calendar.AddAlbumPhoto:input_type -> qingshu.calendar.AlbumTarget
+	34, // 53: qingshu.calendar.Calendar.RemoveAlbumPhoto:input_type -> qingshu.calendar.AlbumTarget
+	35, // 54: qingshu.calendar.Calendar.ListAlbumPhotos:input_type -> qingshu.calendar.AlbumQuery
+	34, // 55: qingshu.calendar.Calendar.GetAlbumImage:input_type -> qingshu.calendar.AlbumTarget
+	34, // 56: qingshu.calendar.Calendar.GetAlbumSource:input_type -> qingshu.calendar.AlbumTarget
+	36, // 57: qingshu.calendar.Calendar.CreateSchedule:output_type -> qingshu.calendar.ScheduleResult
+	36, // 58: qingshu.calendar.Calendar.UpdateSchedule:output_type -> qingshu.calendar.ScheduleResult
+	37, // 59: qingshu.calendar.Calendar.DeleteSchedule:output_type -> qingshu.common.Empty
+	38, // 60: qingshu.calendar.Calendar.GetSchedule:output_type -> qingshu.calendar.Schedule
+	39, // 61: qingshu.calendar.Calendar.ListSchedules:output_type -> qingshu.calendar.Schedules
+	39, // 62: qingshu.calendar.Calendar.CheckScheduleConflicts:output_type -> qingshu.calendar.Schedules
+	38, // 63: qingshu.calendar.Calendar.CreateActivity:output_type -> qingshu.calendar.Schedule
+	38, // 64: qingshu.calendar.Calendar.UpdateActivity:output_type -> qingshu.calendar.Schedule
+	38, // 65: qingshu.calendar.Calendar.CancelActivity:output_type -> qingshu.calendar.Schedule
+	38, // 66: qingshu.calendar.Calendar.GetActivity:output_type -> qingshu.calendar.Schedule
+	36, // 67: qingshu.calendar.Calendar.JoinActivity:output_type -> qingshu.calendar.ScheduleResult
+	38, // 68: qingshu.calendar.Calendar.LeaveActivity:output_type -> qingshu.calendar.Schedule
+	38, // 69: qingshu.calendar.Calendar.SetActivityPreferences:output_type -> qingshu.calendar.Schedule
+	40, // 70: qingshu.calendar.Calendar.GetPlan:output_type -> qingshu.calendar.PlanPreview
+	40, // 71: qingshu.calendar.Calendar.EditPlan:output_type -> qingshu.calendar.PlanPreview
+	40, // 72: qingshu.calendar.Calendar.ConfirmPlan:output_type -> qingshu.calendar.PlanPreview
+	37, // 73: qingshu.calendar.Calendar.CancelPlan:output_type -> qingshu.common.Empty
+	40, // 74: qingshu.calendar.Calendar.RecommendSchedule:output_type -> qingshu.calendar.PlanPreview
+	40, // 75: qingshu.calendar.Calendar.PreviewTimePoll:output_type -> qingshu.calendar.PlanPreview
+	41, // 76: qingshu.calendar.Calendar.ListTimePolls:output_type -> qingshu.calendar.TimePolls
+	42, // 77: qingshu.calendar.Calendar.GetTimePoll:output_type -> qingshu.calendar.TimePoll
+	42, // 78: qingshu.calendar.Calendar.VoteTimePoll:output_type -> qingshu.calendar.TimePoll
+	42, // 79: qingshu.calendar.Calendar.ReinvitePollMember:output_type -> qingshu.calendar.TimePoll
+	42, // 80: qingshu.calendar.Calendar.CloseTimePoll:output_type -> qingshu.calendar.TimePoll
+	40, // 81: qingshu.calendar.Calendar.PlanPollActivity:output_type -> qingshu.calendar.PlanPreview
+	39, // 82: qingshu.calendar.Calendar.ListGroupActivities:output_type -> qingshu.calendar.Schedules
+	39, // 83: qingshu.calendar.Calendar.ListManagedHistory:output_type -> qingshu.calendar.Schedules
+	43, // 84: qingshu.calendar.Calendar.GetActivityTemplate:output_type -> qingshu.calendar.ActivityTemplate
+	38, // 85: qingshu.calendar.Calendar.CopyActivity:output_type -> qingshu.calendar.Schedule
+	38, // 86: qingshu.calendar.Calendar.SetWaitlist:output_type -> qingshu.calendar.Schedule
+	36, // 87: qingshu.calendar.Calendar.DecideSeatOffer:output_type -> qingshu.calendar.ScheduleResult
+	44, // 88: qingshu.calendar.Calendar.SetActivityCheckin:output_type -> qingshu.calendar.ParticipationSummary
+	44, // 89: qingshu.calendar.Calendar.SetActivityFeedback:output_type -> qingshu.calendar.ParticipationSummary
+	44, // 90: qingshu.calendar.Calendar.GetActivityParticipationSummary:output_type -> qingshu.calendar.ParticipationSummary
+	45, // 91: qingshu.calendar.Calendar.ListActivityTasks:output_type -> qingshu.calendar.ActivityTasks
+	45, // 92: qingshu.calendar.Calendar.PublishActivityTasks:output_type -> qingshu.calendar.ActivityTasks
+	45, // 93: qingshu.calendar.Calendar.EditActivityTask:output_type -> qingshu.calendar.ActivityTasks
+	45, // 94: qingshu.calendar.Calendar.ChangeTaskState:output_type -> qingshu.calendar.ActivityTasks
+	46, // 95: qingshu.calendar.Calendar.PreviewWeeklySeries:output_type -> qingshu.calendar.WeeklySeries
+	46, // 96: qingshu.calendar.Calendar.CommitWeeklySeries:output_type -> qingshu.calendar.WeeklySeries
+	46, // 97: qingshu.calendar.Calendar.GetWeeklySeries:output_type -> qingshu.calendar.WeeklySeries
+	40, // 98: qingshu.calendar.Calendar.StageActivityTasks:output_type -> qingshu.calendar.PlanPreview
+	40, // 99: qingshu.calendar.Calendar.StageEvent:output_type -> qingshu.calendar.PlanPreview
+	38, // 100: qingshu.calendar.Calendar.CheckActivityEdit:output_type -> qingshu.calendar.Schedule
+	47, // 101: qingshu.calendar.Calendar.CheckAvailability:output_type -> qingshu.calendar.Availability
+	48, // 102: qingshu.calendar.Calendar.CheckNotices:output_type -> qingshu.calendar.NoticeAccess
+	36, // 103: qingshu.calendar.Calendar.CreateConfirmedSchedule:output_type -> qingshu.calendar.ScheduleResult
+	49, // 104: qingshu.calendar.Calendar.CreateMeetup:output_type -> qingshu.calendar.Meetup
+	49, // 105: qingshu.calendar.Calendar.GetMeetup:output_type -> qingshu.calendar.Meetup
+	49, // 106: qingshu.calendar.Calendar.ChooseMeetup:output_type -> qingshu.calendar.Meetup
+	49, // 107: qingshu.calendar.Calendar.CancelMeetup:output_type -> qingshu.calendar.Meetup
+	36, // 108: qingshu.calendar.Calendar.SaveMeetup:output_type -> qingshu.calendar.ScheduleResult
+	50, // 109: qingshu.calendar.Calendar.AddAlbumPhoto:output_type -> qingshu.calendar.AlbumPhoto
+	37, // 110: qingshu.calendar.Calendar.RemoveAlbumPhoto:output_type -> qingshu.common.Empty
+	51, // 111: qingshu.calendar.Calendar.ListAlbumPhotos:output_type -> qingshu.calendar.AlbumPhotos
+	52, // 112: qingshu.calendar.Calendar.GetAlbumImage:output_type -> qingshu.common.Avatar
+	50, // 113: qingshu.calendar.Calendar.GetAlbumSource:output_type -> qingshu.calendar.AlbumPhoto
+	57, // [57:114] is the sub-list for method output_type
+	0,  // [0:57] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name
@@ -164,9 +271,12 @@ func file_services_calendar_proto_service_proto_init() {
 		return
 	}
 	file_services_calendar_proto_activity_proto_init()
+	file_services_calendar_proto_collaboration_proto_init()
+	file_services_calendar_proto_weekly_proto_init()
 	file_services_calendar_proto_notice_proto_init()
 	file_services_calendar_proto_planning_proto_init()
 	file_services_calendar_proto_schedule_proto_init()
+	file_services_calendar_proto_meetup_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

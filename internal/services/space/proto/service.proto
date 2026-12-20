@@ -5,6 +5,7 @@ package qingshu.space;
 option go_package = "qingbook/internal/services/space/proto;spacepb";
 
 import "rpc/proto/access.proto";
+import "services/space/proto/recruit.proto";
 import "rpc/proto/types.proto";
 import "services/space/proto/ai.proto";
 import "services/space/proto/comment.proto";
@@ -12,6 +13,8 @@ import "services/space/proto/notification.proto";
 import "services/space/proto/post.proto";
 import "services/search/proto/index.proto";
 import "services/space/proto/report.proto";
+
+import "services/space/proto/collaboration.proto";
 
 service Space {
   rpc GetSpaceAI(qingshu.common.Empty) returns (SpaceAI) { option (qingshu.common.access) = SESSION; }
@@ -38,4 +41,20 @@ service Space {
   rpc ListNotificationMutes(qingshu.common.Empty) returns (qingshu.common.IDs) { option (qingshu.common.access) = SESSION; }
   rpc ReportContent(ContentReport) returns (ReportStatus) { option (qingshu.common.access) = SESSION; }
   rpc ListMyReports(qingshu.common.Cursor) returns (ReportList) { option (qingshu.common.access) = SESSION; }
+  rpc SetAuthorFollow(FollowWrite) returns (Follow) { option (qingshu.common.access) = SESSION; }
+  rpc ManageFollower(FollowerAction) returns (Follow) { option (qingshu.common.access) = SESSION; }
+  rpc ListFollows(FollowQuery) returns (Follows) { option (qingshu.common.access) = SESSION; }
+  rpc GetAuthorFollow(qingshu.common.UserID) returns (Follow) { option (qingshu.common.access) = SESSION; }
+  rpc ListRecommendationPreferences(qingshu.common.Cursor) returns (RankingPolicy) { option (qingshu.common.access) = SESSION; }
+  rpc SetAuthorReduction(RankingChange) returns (RankingPolicy) { option (qingshu.common.access) = SESSION; }
+  rpc ResetRankingPreferences(RankingChange) returns (RankingPolicy) { option (qingshu.common.access) = SESSION; }
+  rpc PrepareAlbumPost(AlbumDraftRequest) returns (AlbumDraft) { option (qingshu.common.access) = SESSION; }
+  rpc PublishAlbumPost(AlbumPublish) returns (Post) { option (qingshu.common.access) = SESSION; }
+
+  rpc PrepareRecruitment(RecruitmentDraft) returns (RecruitmentManagement) { option (qingshu.common.access) = SESSION; }
+  rpc PublishRecruitment(RecruitmentPublish) returns (RecruitmentManagement) { option (qingshu.common.access) = SESSION; }
+  rpc CloseRecruitment(RecruitmentClose) returns (RecruitmentManagement) { option (qingshu.common.access) = SESSION; }
+  rpc GetRecruitment(PostID) returns (Recruitment) { option (qingshu.common.access) = SESSION; }
+
+  rpc CheckRecruitment(PostID) returns (RecruitmentAccess);
 }

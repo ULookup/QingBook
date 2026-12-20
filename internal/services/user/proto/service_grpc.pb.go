@@ -20,17 +20,19 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	User_GetProfile_FullMethodName    = "/qingshu.user.User/GetProfile"
-	User_BatchProfiles_FullMethodName = "/qingshu.user.User/BatchProfiles"
-	User_UpdateProfile_FullMethodName = "/qingshu.user.User/UpdateProfile"
-	User_UploadAvatar_FullMethodName  = "/qingshu.user.User/UploadAvatar"
-	User_GetAvatar_FullMethodName     = "/qingshu.user.User/GetAvatar"
+	User_GetBusinessCapabilities_FullMethodName = "/qingshu.user.User/GetBusinessCapabilities"
+	User_GetProfile_FullMethodName              = "/qingshu.user.User/GetProfile"
+	User_BatchProfiles_FullMethodName           = "/qingshu.user.User/BatchProfiles"
+	User_UpdateProfile_FullMethodName           = "/qingshu.user.User/UpdateProfile"
+	User_UploadAvatar_FullMethodName            = "/qingshu.user.User/UploadAvatar"
+	User_GetAvatar_FullMethodName               = "/qingshu.user.User/GetAvatar"
 )
 
 // UserClient is the client API for User service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type UserClient interface {
+	GetBusinessCapabilities(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*BusinessCapabilities, error)
 	GetProfile(ctx context.Context, in *ProfileQuery, opts ...grpc.CallOption) (*Profile, error)
 	BatchProfiles(ctx context.Context, in *proto.IDs, opts ...grpc.CallOption) (*Profiles, error)
 	UpdateProfile(ctx context.Context, in *Profile, opts ...grpc.CallOption) (*Profile, error)
@@ -44,6 +46,16 @@ type userClient struct {
 
 func NewUserClient(cc grpc.ClientConnInterface) UserClient {
 	return &userClient{cc}
+}
+
+func (c *userClient) GetBusinessCapabilities(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*BusinessCapabilities, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BusinessCapabilities)
+	err := c.cc.Invoke(ctx, User_GetBusinessCapabilities_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *userClient) GetProfile(ctx context.Context, in *ProfileQuery, opts ...grpc.CallOption) (*Profile, error) {
@@ -100,6 +112,7 @@ func (c *userClient) GetAvatar(ctx context.Context, in *proto.UserID, opts ...gr
 // All implementations must embed UnimplementedUserServer
 // for forward compatibility.
 type UserServer interface {
+	GetBusinessCapabilities(context.Context, *proto.Empty) (*BusinessCapabilities, error)
 	GetProfile(context.Context, *ProfileQuery) (*Profile, error)
 	BatchProfiles(context.Context, *proto.IDs) (*Profiles, error)
 	UpdateProfile(context.Context, *Profile) (*Profile, error)
@@ -115,6 +128,9 @@ type UserServer interface {
 // pointer dereference when methods are called.
 type UnimplementedUserServer struct{}
 
+func (UnimplementedUserServer) GetBusinessCapabilities(context.Context, *proto.Empty) (*BusinessCapabilities, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetBusinessCapabilities not implemented")
+}
 func (UnimplementedUserServer) GetProfile(context.Context, *ProfileQuery) (*Profile, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetProfile not implemented")
 }
@@ -149,6 +165,24 @@ func RegisterUserServer(s grpc.ServiceRegistrar, srv UserServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&User_ServiceDesc, srv)
+}
+
+func _User_GetBusinessCapabilities_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServer).GetBusinessCapabilities(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: User_GetBusinessCapabilities_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServer).GetBusinessCapabilities(ctx, req.(*proto.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _User_GetProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -248,6 +282,10 @@ var User_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "qingshu.user.User",
 	HandlerType: (*UserServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetBusinessCapabilities",
+			Handler:    _User_GetBusinessCapabilities_Handler,
+		},
 		{
 			MethodName: "GetProfile",
 			Handler:    _User_GetProfile_Handler,

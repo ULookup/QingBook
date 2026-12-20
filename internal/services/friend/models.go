@@ -2,6 +2,7 @@ package friend
 
 var Models = []any{
 	&ContactPair{},
+	&PrivateLabel{}, &PrivateGroup{}, &LabelMembership{},
 	&ContactPolicy{},
 	&GreetingReport{},
 	&GreetingReportNotice{},

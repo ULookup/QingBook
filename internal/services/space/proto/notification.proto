@@ -17,6 +17,12 @@ message Notification {
   bool unavailable = 10;
   int64 version = 11;
   string application_id = 12;
+  string conversation_id = 13;
+  string message_id = 14;
+  int64 membership_epoch = 15;
+  string later_item_id = 16;
+  string offer_id = 17; // seat_offer only, valid until expires_at
+  int64 expires_at = 18;
 }
 
 message NotificationQuery { string cursor = 1; int32 limit = 2; bool unread_only = 3; }

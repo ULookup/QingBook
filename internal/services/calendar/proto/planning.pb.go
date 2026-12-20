@@ -498,7 +498,7 @@ type PlanPreview struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
 	OperationId          string                 `protobuf:"bytes,1,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
 	Version              int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
-	Kind                 string                 `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`     // save, join, inspect, publish, change, poll, reschedule
+	Kind                 string                 `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`     // save, join, inspect, publish, change, poll, reschedule, tasks
 	Status               string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"` // pending, stale, confirmed, cancelled, expired
 	CreatedAt            int64                  `protobuf:"varint,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	ExpiresAt            int64                  `protobuf:"varint,6,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
@@ -522,6 +522,7 @@ type PlanPreview struct {
 	PollId               string                 `protobuf:"bytes,24,opt,name=poll_id,json=pollId,proto3" json:"poll_id,omitempty"`
 	ResultId             string                 `protobuf:"bytes,25,opt,name=result_id,json=resultId,proto3" json:"result_id,omitempty"`
 	Result               *Schedule              `protobuf:"bytes,26,opt,name=result,proto3" json:"result,omitempty"`
+	TaskCandidates       []*TaskDraft           `protobuf:"bytes,27,rep,name=task_candidates,json=taskCandidates,proto3" json:"task_candidates,omitempty"` // publish explicitly with PublishActivityTasks
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -734,6 +735,13 @@ func (x *PlanPreview) GetResultId() string {
 func (x *PlanPreview) GetResult() *Schedule {
 	if x != nil {
 		return x.Result
+	}
+	return nil
+}
+
+func (x *PlanPreview) GetTaskCandidates() []*TaskDraft {
+	if x != nil {
+		return x.TaskCandidates
 	}
 	return nil
 }
@@ -1819,7 +1827,7 @@ var File_services_calendar_proto_planning_proto protoreflect.FileDescriptor
 
 const file_services_calendar_proto_planning_proto_rawDesc = "" +
 	"\n" +
-	"&services/calendar/proto/planning.proto\x12\x10qingshu.calendar\x1a&services/calendar/proto/schedule.proto\"\xd9\x02\n" +
+	"&services/calendar/proto/planning.proto\x12\x10qingshu.calendar\x1a&services/calendar/proto/schedule.proto\x1a+services/calendar/proto/collaboration.proto\"\xd9\x02\n" +
 	"\x0fTimeConstraints\x12\x1b\n" +
 	"\ttime_zone\x18\x01 \x01(\tR\btimeZone\x12\x1b\n" +
 	"\tfrom_time\x18\x02 \x01(\x03R\bfromTime\x12\x17\n" +
@@ -1871,7 +1879,7 @@ const file_services_calendar_proto_planning_proto_rawDesc = "" +
 	"\x10expected_version\x18\x0e \x01(\x03R\x0fexpectedVersion\"R\n" +
 	"\x06PlanID\x12!\n" +
 	"\foperation_id\x18\x01 \x01(\tR\voperationId\x12%\n" +
-	"\x0erequest_digest\x18\x02 \x01(\tR\rrequestDigest\"\xf8\b\n" +
+	"\x0erequest_digest\x18\x02 \x01(\tR\rrequestDigest\"\xbe\t\n" +
 	"\vPlanPreview\x12!\n" +
 	"\foperation_id\x18\x01 \x01(\tR\voperationId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x12\x12\n" +
@@ -1906,7 +1914,8 @@ const file_services_calendar_proto_planning_proto_rawDesc = "" +
 	"\x04poll\x18\x17 \x01(\v2\x1b.qingshu.calendar.PollDraftR\x04poll\x12\x17\n" +
 	"\apoll_id\x18\x18 \x01(\tR\x06pollId\x12\x1b\n" +
 	"\tresult_id\x18\x19 \x01(\tR\bresultId\x122\n" +
-	"\x06result\x18\x1a \x01(\v2\x1a.qingshu.calendar.ScheduleR\x06result\"\xd6\x03\n" +
+	"\x06result\x18\x1a \x01(\v2\x1a.qingshu.calendar.ScheduleR\x06result\x12D\n" +
+	"\x0ftask_candidates\x18\x1b \x03(\v2\x1b.qingshu.calendar.TaskDraftR\x0etaskCandidates\"\xd6\x03\n" +
 	"\bPlanEdit\x12!\n" +
 	"\foperation_id\x18\x01 \x01(\tR\voperationId\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\x12?\n" +
@@ -2046,6 +2055,7 @@ var file_services_calendar_proto_planning_proto_goTypes = []any{
 	(*Appointment)(nil),        // 19: qingshu.calendar.Appointment
 	(*Preferences)(nil),        // 20: qingshu.calendar.Preferences
 	(*Schedule)(nil),           // 21: qingshu.calendar.Schedule
+	(*TaskDraft)(nil),          // 22: qingshu.calendar.TaskDraft
 }
 var file_services_calendar_proto_planning_proto_depIdxs = []int32{
 	19, // 0: qingshu.calendar.EventDraft.appointment:type_name -> qingshu.calendar.Appointment
@@ -2062,28 +2072,29 @@ var file_services_calendar_proto_planning_proto_depIdxs = []int32{
 	1,  // 11: qingshu.calendar.PlanPreview.selected_time:type_name -> qingshu.calendar.TimeSlot
 	10, // 12: qingshu.calendar.PlanPreview.poll:type_name -> qingshu.calendar.PollDraft
 	21, // 13: qingshu.calendar.PlanPreview.result:type_name -> qingshu.calendar.Schedule
-	19, // 14: qingshu.calendar.PlanEdit.appointment:type_name -> qingshu.calendar.Appointment
-	20, // 15: qingshu.calendar.PlanEdit.preferences:type_name -> qingshu.calendar.Preferences
-	10, // 16: qingshu.calendar.PlanEdit.poll:type_name -> qingshu.calendar.PollDraft
-	1,  // 17: qingshu.calendar.PlanEdit.local_time:type_name -> qingshu.calendar.TimeSlot
-	0,  // 18: qingshu.calendar.ScheduleSuggestion.constraints:type_name -> qingshu.calendar.TimeConstraints
-	19, // 19: qingshu.calendar.ScheduleSuggestion.appointment:type_name -> qingshu.calendar.Appointment
-	20, // 20: qingshu.calendar.ScheduleSuggestion.preferences:type_name -> qingshu.calendar.Preferences
-	9,  // 21: qingshu.calendar.PollDraft.invitees:type_name -> qingshu.calendar.PollInvite
-	1,  // 22: qingshu.calendar.PollDraft.slots:type_name -> qingshu.calendar.TimeSlot
-	0,  // 23: qingshu.calendar.PollDraft.constraints:type_name -> qingshu.calendar.TimeConstraints
-	1,  // 24: qingshu.calendar.TimePoll.slots:type_name -> qingshu.calendar.TimeSlot
-	13, // 25: qingshu.calendar.TimePoll.summary:type_name -> qingshu.calendar.PollSummary
-	14, // 26: qingshu.calendar.TimePolls.polls:type_name -> qingshu.calendar.TimePoll
-	11, // 27: qingshu.calendar.PollVote.poll:type_name -> qingshu.calendar.PollQuery
-	11, // 28: qingshu.calendar.PollReinvite.poll:type_name -> qingshu.calendar.PollQuery
-	9,  // 29: qingshu.calendar.PollReinvite.invitee:type_name -> qingshu.calendar.PollInvite
-	11, // 30: qingshu.calendar.PollActivity.poll:type_name -> qingshu.calendar.PollQuery
-	31, // [31:31] is the sub-list for method output_type
-	31, // [31:31] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	22, // 14: qingshu.calendar.PlanPreview.task_candidates:type_name -> qingshu.calendar.TaskDraft
+	19, // 15: qingshu.calendar.PlanEdit.appointment:type_name -> qingshu.calendar.Appointment
+	20, // 16: qingshu.calendar.PlanEdit.preferences:type_name -> qingshu.calendar.Preferences
+	10, // 17: qingshu.calendar.PlanEdit.poll:type_name -> qingshu.calendar.PollDraft
+	1,  // 18: qingshu.calendar.PlanEdit.local_time:type_name -> qingshu.calendar.TimeSlot
+	0,  // 19: qingshu.calendar.ScheduleSuggestion.constraints:type_name -> qingshu.calendar.TimeConstraints
+	19, // 20: qingshu.calendar.ScheduleSuggestion.appointment:type_name -> qingshu.calendar.Appointment
+	20, // 21: qingshu.calendar.ScheduleSuggestion.preferences:type_name -> qingshu.calendar.Preferences
+	9,  // 22: qingshu.calendar.PollDraft.invitees:type_name -> qingshu.calendar.PollInvite
+	1,  // 23: qingshu.calendar.PollDraft.slots:type_name -> qingshu.calendar.TimeSlot
+	0,  // 24: qingshu.calendar.PollDraft.constraints:type_name -> qingshu.calendar.TimeConstraints
+	1,  // 25: qingshu.calendar.TimePoll.slots:type_name -> qingshu.calendar.TimeSlot
+	13, // 26: qingshu.calendar.TimePoll.summary:type_name -> qingshu.calendar.PollSummary
+	14, // 27: qingshu.calendar.TimePolls.polls:type_name -> qingshu.calendar.TimePoll
+	11, // 28: qingshu.calendar.PollVote.poll:type_name -> qingshu.calendar.PollQuery
+	11, // 29: qingshu.calendar.PollReinvite.poll:type_name -> qingshu.calendar.PollQuery
+	9,  // 30: qingshu.calendar.PollReinvite.invitee:type_name -> qingshu.calendar.PollInvite
+	11, // 31: qingshu.calendar.PollActivity.poll:type_name -> qingshu.calendar.PollQuery
+	32, // [32:32] is the sub-list for method output_type
+	32, // [32:32] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_services_calendar_proto_planning_proto_init() }
@@ -2092,6 +2103,7 @@ func file_services_calendar_proto_planning_proto_init() {
 		return
 	}
 	file_services_calendar_proto_schedule_proto_init()
+	file_services_calendar_proto_collaboration_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

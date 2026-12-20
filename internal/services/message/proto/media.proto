@@ -1,0 +1,93 @@
+syntax = "proto3";
+
+package qingshu.message;
+
+option go_package = "qingbook/internal/services/message/proto;messagepb";
+
+import "rpc/proto/types.proto";
+import "services/message/proto/timeline.proto";
+
+message ImageUpload {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string client_msg_id = 3;
+  qingshu.common.Avatar image = 4;
+}
+message ChatImageQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string message_id = 3;
+  string variant = 4;
+}
+message FileStart {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string client_msg_id = 3;
+  string name = 4;
+  int64 size = 5;
+  string digest = 6;
+}
+message FileChunk {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string upload_id = 3;
+  int32 index = 4;
+  bytes data = 5;
+  string digest = 6;
+}
+message FileUpload {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string upload_id = 3;
+}
+message UploadStatus {
+  string upload_id = 1;
+  string state = 2;
+  int64 expires_at = 3;
+  int32 width = 4;
+  int32 height = 5;
+  int32 chunk_size = 6;
+  repeated int32 missing_parts = 7;
+}
+message FilePartQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string message_id = 3;
+  int32 index = 4;
+}
+message FilePart {
+  int32 index = 1;
+  bytes data = 2;
+  string digest = 3;
+  bool has_more = 4;
+}
+message FileListQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string cursor = 3;
+  int32 limit = 4;
+}
+message GroupFile {
+  string message_id = 1;
+  string sender_id = 2;
+  int64 seq = 3;
+  int64 server_time = 4;
+  string name = 5;
+  int64 size = 6;
+  string digest = 7;
+}
+message GroupFiles { repeated GroupFile files = 1; string next = 2; }
+
+message ThreadQuery {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string anchor_message_id = 3;
+  string cursor = 4;
+  int32 limit = 5;
+}
+message ThreadPage {
+  Item root = 1;
+  repeated Item replies = 2;
+  string next = 3;
+  bool can_reply = 4;
+}

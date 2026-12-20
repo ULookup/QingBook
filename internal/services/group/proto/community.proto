@@ -1,0 +1,105 @@
+syntax = "proto3";
+
+package qingshu.group;
+
+option go_package = "qingbook/internal/services/group/proto;grouppb";
+
+message AnnouncementAction {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  int64 version = 3;
+  string operation_id = 4;
+}
+message AnnouncementProgress {
+  int32 target_count = 1;
+  int32 acknowledged_count = 2;
+  int32 pending_count = 3;
+  int32 nudge_count = 4;
+  int64 next_nudge_at = 5;
+}
+message AnnouncementAck {
+  int64 version = 1;
+  int64 deadline = 2;
+  string status = 3;
+  string my_state = 4;
+  AnnouncementProgress progress = 5;
+  string announcement = 6;
+}
+message AnnouncementRef {
+  string notification_id = 1;
+  string conversation_id = 2;
+  int64 version = 3;
+}
+message AnnouncementRefs { repeated AnnouncementRef items = 1; }
+message AnnouncementAccess { repeated string visible_ids = 1; }
+// Internal projector read. Recipients can only be narrowed from this event.
+message AnnouncementNudgeBatch {
+  string conversation_id = 1;
+  int64 version = 2;
+  repeated string user_ids = 3;
+}
+
+message CreateLink {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string operation_id = 3;
+  string public_intro = 4;
+  int64 expires_at = 5;
+  bool acknowledge_history = 6;
+}
+message RevokeLink {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string operation_id = 3;
+  string link_id = 4;
+  int64 version = 5;
+}
+message Link {
+  string link_id = 1;
+  int64 version = 2;
+  string secret = 3; // Only the first successful creation response.
+  string public_intro = 4;
+  int64 expires_at = 5;
+  string status = 6;
+  string creator_id = 7;
+  int32 request_count = 8;
+}
+message EntryPage {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string cursor = 3;
+  int32 limit = 4;
+}
+message Links { repeated Link items = 1; string next = 2; }
+message ResolveLink { string secret = 1; }
+message EntryPreview {
+  string allowed_intro = 1;
+  string entry_ref = 2;
+  int64 source_version = 3;
+  int64 expires_at = 4;
+  string my_state = 5;
+  string history_notice = 6;
+  int64 ref_expires_at = 7;
+}
+message EntryApply {
+  string operation_id = 1;
+  string entry_ref = 2;
+  int64 source_version = 3;
+  bool acknowledge_history = 4;
+}
+message EntryRequestID { string join_request_id = 1; }
+message EntryWithdraw { string join_request_id = 1; string operation_id = 2; }
+message EntryRequest {
+  string join_request_id = 1;
+  string my_state = 2;
+  string source_type = 3;
+  int64 created_at = 4;
+  int64 expires_at = 5;
+  string conversation_id = 6; // Visible only for an approved current membership.
+  string activity_id = 7;
+  string applicant_id = 8; // Management queries only.
+  string source_id = 9; // Management queries only.
+}
+message EntryRequests { repeated EntryRequest items = 1; string next = 2; int64 member_version = 3; }
+message RecruitmentSource { string post_id = 1; }
+message OwnerGeneration { int64 generation = 1; }

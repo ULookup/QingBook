@@ -153,6 +153,10 @@ func (s *Service) hydrateBodies(ctx context.Context, cid string, records []recor
 		}
 		it.Text = content.Text
 		it.Activity = content.Activity
+		it.MeetupId = content.MeetupId
+		it.ThreadRootId = content.ThreadRootId
+		it.Width, it.Height = content.Width, content.Height
+		it.FileName, it.FileSize = content.FileName, content.FileSize
 		it.MentionIds = content.MentionIds
 		it.ReplyTo = content.ReplyTo
 	}

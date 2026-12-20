@@ -8,6 +8,9 @@ var Models = []any{
 	&ConversationEvent{},
 	&Reaction{},
 	&ArchiveSegment{},
+	&ChatUpload{},
+	&ChatPart{},
+	&ThreadReply{},
 }
 
 type TimelineHead struct {

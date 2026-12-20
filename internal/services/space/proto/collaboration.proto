@@ -1,0 +1,27 @@
+syntax = "proto3";
+package qingshu.space;
+option go_package = "qingbook/internal/services/space/proto;spacepb";
+
+
+message FollowWrite {
+  string author_id = 1;
+  bool enabled = 2;
+  string operation_id = 3;
+  int64 expected_version = 4;
+}
+message FollowerAction { string follower_id = 1; string action = 2; string operation_id = 3; int64 expected_version = 4; }
+message FollowQuery { string direction = 1; string cursor = 2; int32 limit = 3; }
+message Follow { string user_id = 1; string state = 2; int64 version = 3; }
+message Follows { repeated Follow items = 1; string next = 2; }
+message RankingChange { string author_id = 1; bool enabled = 2; string operation_id = 3; int64 expected_version = 4; }
+message RankingPolicy { repeated string reduced_authors = 1; int64 version = 2; string next = 3; }
+message AlbumDraftRequest {
+  string conversation_id = 1;
+  int64 membership_epoch = 2;
+  string activity_id = 3;
+  string photo_id = 4;
+  bool rights_confirmed = 5;
+  string operation_id = 6;
+}
+message AlbumDraft { string draft_id = 1; int64 expires_at = 2; int64 version = 3; }
+message AlbumPublish { string draft_id = 1; string visibility = 2; string text = 3; string operation_id = 4; int64 expected_version = 5; }

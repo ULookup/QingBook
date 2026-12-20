@@ -67,6 +67,7 @@ func (a *Runtime) initServices() {
 	}
 	a.Store = &messagestore.Service{Cache: a.views,
 		DB: a.DB["message-store"], Shards: a.shards, Objects: a.objects,
+		ScanPDF:   pdfScanner(c.ClamdSocket),
 		RecallTTL: c.RecallTTL, AppendBatch: c.AppendBatch, IndexToken: c.IndexToken,
 	}
 	a.message = &message.Service{
@@ -87,6 +88,7 @@ func (a *Runtime) initServices() {
 	a.Recommendation = &recommendation.Service{DB: a.DB["recommendation"]}
 	a.Space = &space.Service{
 		Recommendation: clients.Recommendation, IndexToken: c.IndexToken,
+		Group: clients.Group, Conversation: clients.Conversation,
 		DB: a.DB["space"], Objects: a.objects, Auth: clients.Auth,
 		Friend: clients.Friend, Calendar: clients.Calendar,
 	}
@@ -97,7 +99,7 @@ func (a *Runtime) initServices() {
 		a.Indexer = a.Search.Indexer(clients.Space, clients.Store, c.IndexToken)
 	}
 	a.Calendar = &calendar.Service{
-		DB: a.DB["calendar"], Auth: clients.Auth, Group: clients.Group, Message: clients.Message,
+		Friend: clients.Friend, DB: a.DB["calendar"], Auth: clients.Auth, Group: clients.Group, Message: clients.Message,
 	}
 }
 
@@ -115,7 +117,7 @@ func (a *Runtime) registerService(name string, server grpc.ServiceRegistrar) err
 		friendpb.RegisterFriendServer(server, a.Friend)
 	case "group":
 		grouppb.RegisterGroupServer(server, &group.Service{Cache: a.views,
-			DB: db, Auth: clients.Auth, Friend: clients.Friend, Store: clients.Store, MaxMembers: c.MaxMembers,
+			DB: db, Auth: clients.Auth, Friend: clients.Friend, Store: clients.Store, Calendar: clients.Calendar, Space: clients.Space, MaxMembers: c.MaxMembers,
 		})
 	case "message":
 		messagepb.RegisterMessageServer(server, a.message)

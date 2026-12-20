@@ -107,6 +107,21 @@ func (j copyJob) tables(sh Shard, stats *Report) error {
 		func(r ArchiveSegment) string { return r.CID }); err != nil {
 		return err
 	}
+	if err := copyTable(j, sh, &stats.Uploads,
+		primaryKey[ChatUpload]{[]string{"upload_id"}, func(r ChatUpload) []any { return []any{r.ID} }},
+		func(r ChatUpload) string { return r.CID }); err != nil {
+		return err
+	}
+	if err := copyTable(j, sh, &stats.Parts,
+		primaryKey[ChatPart]{[]string{"upload_id", "part_index"}, func(r ChatPart) []any { return []any{r.ID, r.Index} }},
+		func(r ChatPart) string { return r.CID }); err != nil {
+		return err
+	}
+	if err := copyTable(j, sh, &stats.Replies,
+		primaryKey[ThreadReply]{[]string{"mid"}, func(r ThreadReply) []any { return []any{r.MID} }},
+		func(r ThreadReply) string { return r.CID }); err != nil {
+		return err
+	}
 	return copyTable(j, sh, &stats.Reactions,
 		primaryKey[Reaction]{[]string{"mid", "uid"}, func(r Reaction) []any { return []any{r.MID, r.UID} }},
 		func(r Reaction) string { return r.MID })

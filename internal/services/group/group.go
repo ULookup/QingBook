@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"qingbook/internal/cache"
 	p "qingbook/internal/platform"
@@ -16,9 +17,11 @@ import (
 	"qingbook/internal/rpc/history"
 	commonpb "qingbook/internal/rpc/proto"
 	authpb "qingbook/internal/services/auth/proto"
+	calendarpb "qingbook/internal/services/calendar/proto"
 	friendpb "qingbook/internal/services/friend/proto"
 	grouppb "qingbook/internal/services/group/proto"
 	messagestorepb "qingbook/internal/services/message-store/proto"
+	spacepb "qingbook/internal/services/space/proto"
 )
 
 type Service struct {
@@ -32,6 +35,8 @@ type Service struct {
 	Auth       authpb.AuthClient
 	Friend     friendpb.FriendClient
 	Store      messagestorepb.MessageStoreClient
+	Space      spacepb.SpaceClient
+	Calendar   calendarpb.CalendarClient
 	MaxMembers int
 }
 
@@ -49,6 +54,11 @@ func (s *Service) CreateGroup(ctx context.Context, r *grouppb.Create) (*grouppb.
 			}
 			if err := tx.Create(&Member{CID: id.ConversationId, UID: uid, Epoch: 1, MemberRole: "owner"}).Error; err != nil {
 				return err
+			}
+			if r.EntryOnly {
+				if err := tx.Create(&EntryPolicy{CID: id.ConversationId, EntryOnly: true, Generation: 1}).Error; err != nil {
+					return err
+				}
 			}
 			return audit(ctx, tx, id.ConversationId, "create", uid, 1, []string{uid}, 0)
 		})
@@ -109,12 +119,17 @@ func request(q *gorm.DB, cid, uid string) (string, error) {
 }
 
 func (s *Service) ChangeMember(ctx context.Context, r *grouppb.MemberChange) (*grouppb.GroupInfo, error) {
+	if r.Action != "announce" && (r.RequireAck || r.ReplaceAck || r.AckDeadline != 0) ||
+		r.Action != "entry_only" && r.EntryOnly ||
+		r.JoinRequestId != "" && (r.Action != "approve" && r.Action != "reject" || !p.ValidID(r.JoinRequestId)) {
+		return nil, p.Invalid
+	}
 	if !p.ValidID(r.ConversationId) || !p.ValidID(r.OperationId) || r.ExpectedVersion < 1 {
 		return nil, p.Invalid
 	}
 	uid := p.UID(ctx)
 	switch r.Action {
-	case "apply", "accept", "decline", "leave", "dissolve", "announce", "withdraw":
+	case "apply", "accept", "decline", "leave", "dissolve", "announce", "withdraw", "entry_only":
 		if r.UserId != "" && r.UserId != uid {
 			return nil, p.Invalid
 		}
@@ -141,7 +156,7 @@ func (s *Service) recordRejection(ctx context.Context, r *grouppb.MemberChange, 
 		return
 	}
 	switch r.Action {
-	case "invite", "cancel_invite", "approve", "reject", "promote", "demote", "transfer", "mute", "unmute", "remove", "announce", "dissolve", "leave":
+	case "invite", "cancel_invite", "approve", "reject", "promote", "demote", "transfer", "mute", "unmute", "remove", "announce", "dissolve", "leave", "entry_only":
 	default:
 		return
 	}
@@ -182,6 +197,10 @@ func (s *Service) change(ctx context.Context, r *grouppb.MemberChange) (*grouppb
 		if len(relations.Restricted) != 0 {
 			return nil, p.Restricted
 		}
+	}
+	source, reviewErr := s.reviewSource(ctx, r)
+	if reviewErr != nil {
+		return nil, reviewErr
 	}
 	var joined int64
 	// No RPC inside a database transaction. The watermark is sampled before
@@ -234,14 +253,40 @@ func (s *Service) change(ctx context.Context, r *grouppb.MemberChange) (*grouppb
 			manager := owner || me != nil && me.Role == "admin"
 			var endedEpoch int64
 			audience := []string{uid}
-			if r.UserId != uid {
+			if r.UserId != uid && (r.Action != "reject" || r.JoinRequestId == "") {
 				audience = append(audience, r.UserId)
 			}
 			targetKey := p.Fields{"cid": cid, "uid": r.UserId}
 			switch r.Action {
+			case "entry_only":
+				if !owner {
+					return p.Forbidden
+				}
+				rule, err := policy(tx, cid)
+				if err != nil {
+					return err
+				}
+				rule.EntryOnly = r.EntryOnly
+				if err = tx.Clauses(clause.OnConflict{UpdateAll: true}).Create(&rule).Error; err != nil {
+					return err
+				}
 			case "invite", "apply":
+				if r.Action == "apply" {
+					rule, err := policy(tx, cid)
+					if err != nil {
+						return err
+					}
+					if rule.EntryOnly {
+						return p.Forbidden
+					}
+				}
 				if r.Action == "invite" && !manager {
 					return p.Forbidden
+				}
+				if pending, err := hasPending(tx, cid, r.UserId); err != nil {
+					return err
+				} else if pending {
+					return p.Conflict
 				}
 				if target != nil || existing != "" {
 					return p.Conflict
@@ -255,11 +300,32 @@ func (s *Service) change(ctx context.Context, r *grouppb.MemberChange) (*grouppb
 					return p.Forbidden
 				}
 				invite := r.Action == "accept" || r.Action == "decline" || r.Action == "cancel_invite"
-				if existing == "" || invite != (existing == "invite") || target != nil {
+				if target != nil {
 					return p.Conflict
 				}
-				if err = tx.Where(targetKey).Delete(&JoinRequest{}).Error; err != nil {
-					return err
+				if r.JoinRequestId != "" {
+					if existing != "" {
+						return p.Conflict
+					}
+					if err = decideEntry(ctx, tx, r, source, version); err != nil {
+						return err
+					}
+				} else {
+					if existing == "" || invite != (existing == "invite") {
+						return p.Conflict
+					}
+					if r.Action == "approve" {
+						rule, err := policy(tx, cid)
+						if err != nil {
+							return err
+						}
+						if rule.EntryOnly {
+							return p.Forbidden
+						}
+					}
+					if err = tx.Where(targetKey).Delete(&JoinRequest{}).Error; err != nil {
+						return err
+					}
 				}
 				if r.Action == "approve" || r.Action == "accept" {
 					if count >= s.MaxMembers {
@@ -293,6 +359,9 @@ func (s *Service) change(ctx context.Context, r *grouppb.MemberChange) (*grouppb
 					return p.Forbidden
 				}
 				endedEpoch = target.MembershipEpoch
+				if err = removeAnnouncementTarget(tx, cid, target.UserId, endedEpoch); err != nil {
+					return err
+				}
 				count--
 				err = tx.Where(targetKey).Delete(&Member{}).Error
 			case "announce":
@@ -302,7 +371,7 @@ func (s *Service) change(ctx context.Context, r *grouppb.MemberChange) (*grouppb
 				if r.Announcement != "" && !p.ValidText(r.Announcement, 2000) {
 					return p.Invalid
 				}
-				err = tx.Model(group).Update("announcement", r.Announcement).Error
+				err = publishAnnouncement(ctx, tx, group, r, version)
 			case "dissolve":
 				if !owner {
 					return p.Forbidden
@@ -320,6 +389,9 @@ func (s *Service) change(ctx context.Context, r *grouppb.MemberChange) (*grouppb
 				return p.Invalid
 			}
 			if err != nil {
+				return err
+			}
+			if err = invalidateAuthority(tx, cid, uid, r.UserId, r.Action, version); err != nil {
 				return err
 			}
 			if err = tx.Model(group).Updates(p.Fields{"version": version, "member_count": count, "dissolved": r.Action == "dissolve"}).Error; err != nil {

@@ -20,36 +20,63 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Calendar_CreateSchedule_FullMethodName          = "/qingshu.calendar.Calendar/CreateSchedule"
-	Calendar_UpdateSchedule_FullMethodName          = "/qingshu.calendar.Calendar/UpdateSchedule"
-	Calendar_DeleteSchedule_FullMethodName          = "/qingshu.calendar.Calendar/DeleteSchedule"
-	Calendar_GetSchedule_FullMethodName             = "/qingshu.calendar.Calendar/GetSchedule"
-	Calendar_ListSchedules_FullMethodName           = "/qingshu.calendar.Calendar/ListSchedules"
-	Calendar_CheckScheduleConflicts_FullMethodName  = "/qingshu.calendar.Calendar/CheckScheduleConflicts"
-	Calendar_CreateActivity_FullMethodName          = "/qingshu.calendar.Calendar/CreateActivity"
-	Calendar_UpdateActivity_FullMethodName          = "/qingshu.calendar.Calendar/UpdateActivity"
-	Calendar_CancelActivity_FullMethodName          = "/qingshu.calendar.Calendar/CancelActivity"
-	Calendar_GetActivity_FullMethodName             = "/qingshu.calendar.Calendar/GetActivity"
-	Calendar_JoinActivity_FullMethodName            = "/qingshu.calendar.Calendar/JoinActivity"
-	Calendar_LeaveActivity_FullMethodName           = "/qingshu.calendar.Calendar/LeaveActivity"
-	Calendar_SetActivityPreferences_FullMethodName  = "/qingshu.calendar.Calendar/SetActivityPreferences"
-	Calendar_GetPlan_FullMethodName                 = "/qingshu.calendar.Calendar/GetPlan"
-	Calendar_EditPlan_FullMethodName                = "/qingshu.calendar.Calendar/EditPlan"
-	Calendar_ConfirmPlan_FullMethodName             = "/qingshu.calendar.Calendar/ConfirmPlan"
-	Calendar_CancelPlan_FullMethodName              = "/qingshu.calendar.Calendar/CancelPlan"
-	Calendar_RecommendSchedule_FullMethodName       = "/qingshu.calendar.Calendar/RecommendSchedule"
-	Calendar_PreviewTimePoll_FullMethodName         = "/qingshu.calendar.Calendar/PreviewTimePoll"
-	Calendar_ListTimePolls_FullMethodName           = "/qingshu.calendar.Calendar/ListTimePolls"
-	Calendar_GetTimePoll_FullMethodName             = "/qingshu.calendar.Calendar/GetTimePoll"
-	Calendar_VoteTimePoll_FullMethodName            = "/qingshu.calendar.Calendar/VoteTimePoll"
-	Calendar_ReinvitePollMember_FullMethodName      = "/qingshu.calendar.Calendar/ReinvitePollMember"
-	Calendar_CloseTimePoll_FullMethodName           = "/qingshu.calendar.Calendar/CloseTimePoll"
-	Calendar_PlanPollActivity_FullMethodName        = "/qingshu.calendar.Calendar/PlanPollActivity"
-	Calendar_StageEvent_FullMethodName              = "/qingshu.calendar.Calendar/StageEvent"
-	Calendar_CheckActivityEdit_FullMethodName       = "/qingshu.calendar.Calendar/CheckActivityEdit"
-	Calendar_CheckAvailability_FullMethodName       = "/qingshu.calendar.Calendar/CheckAvailability"
-	Calendar_CheckNotices_FullMethodName            = "/qingshu.calendar.Calendar/CheckNotices"
-	Calendar_CreateConfirmedSchedule_FullMethodName = "/qingshu.calendar.Calendar/CreateConfirmedSchedule"
+	Calendar_CreateSchedule_FullMethodName                  = "/qingshu.calendar.Calendar/CreateSchedule"
+	Calendar_UpdateSchedule_FullMethodName                  = "/qingshu.calendar.Calendar/UpdateSchedule"
+	Calendar_DeleteSchedule_FullMethodName                  = "/qingshu.calendar.Calendar/DeleteSchedule"
+	Calendar_GetSchedule_FullMethodName                     = "/qingshu.calendar.Calendar/GetSchedule"
+	Calendar_ListSchedules_FullMethodName                   = "/qingshu.calendar.Calendar/ListSchedules"
+	Calendar_CheckScheduleConflicts_FullMethodName          = "/qingshu.calendar.Calendar/CheckScheduleConflicts"
+	Calendar_CreateActivity_FullMethodName                  = "/qingshu.calendar.Calendar/CreateActivity"
+	Calendar_UpdateActivity_FullMethodName                  = "/qingshu.calendar.Calendar/UpdateActivity"
+	Calendar_CancelActivity_FullMethodName                  = "/qingshu.calendar.Calendar/CancelActivity"
+	Calendar_GetActivity_FullMethodName                     = "/qingshu.calendar.Calendar/GetActivity"
+	Calendar_JoinActivity_FullMethodName                    = "/qingshu.calendar.Calendar/JoinActivity"
+	Calendar_LeaveActivity_FullMethodName                   = "/qingshu.calendar.Calendar/LeaveActivity"
+	Calendar_SetActivityPreferences_FullMethodName          = "/qingshu.calendar.Calendar/SetActivityPreferences"
+	Calendar_GetPlan_FullMethodName                         = "/qingshu.calendar.Calendar/GetPlan"
+	Calendar_EditPlan_FullMethodName                        = "/qingshu.calendar.Calendar/EditPlan"
+	Calendar_ConfirmPlan_FullMethodName                     = "/qingshu.calendar.Calendar/ConfirmPlan"
+	Calendar_CancelPlan_FullMethodName                      = "/qingshu.calendar.Calendar/CancelPlan"
+	Calendar_RecommendSchedule_FullMethodName               = "/qingshu.calendar.Calendar/RecommendSchedule"
+	Calendar_PreviewTimePoll_FullMethodName                 = "/qingshu.calendar.Calendar/PreviewTimePoll"
+	Calendar_ListTimePolls_FullMethodName                   = "/qingshu.calendar.Calendar/ListTimePolls"
+	Calendar_GetTimePoll_FullMethodName                     = "/qingshu.calendar.Calendar/GetTimePoll"
+	Calendar_VoteTimePoll_FullMethodName                    = "/qingshu.calendar.Calendar/VoteTimePoll"
+	Calendar_ReinvitePollMember_FullMethodName              = "/qingshu.calendar.Calendar/ReinvitePollMember"
+	Calendar_CloseTimePoll_FullMethodName                   = "/qingshu.calendar.Calendar/CloseTimePoll"
+	Calendar_PlanPollActivity_FullMethodName                = "/qingshu.calendar.Calendar/PlanPollActivity"
+	Calendar_ListGroupActivities_FullMethodName             = "/qingshu.calendar.Calendar/ListGroupActivities"
+	Calendar_ListManagedHistory_FullMethodName              = "/qingshu.calendar.Calendar/ListManagedHistory"
+	Calendar_GetActivityTemplate_FullMethodName             = "/qingshu.calendar.Calendar/GetActivityTemplate"
+	Calendar_CopyActivity_FullMethodName                    = "/qingshu.calendar.Calendar/CopyActivity"
+	Calendar_SetWaitlist_FullMethodName                     = "/qingshu.calendar.Calendar/SetWaitlist"
+	Calendar_DecideSeatOffer_FullMethodName                 = "/qingshu.calendar.Calendar/DecideSeatOffer"
+	Calendar_SetActivityCheckin_FullMethodName              = "/qingshu.calendar.Calendar/SetActivityCheckin"
+	Calendar_SetActivityFeedback_FullMethodName             = "/qingshu.calendar.Calendar/SetActivityFeedback"
+	Calendar_GetActivityParticipationSummary_FullMethodName = "/qingshu.calendar.Calendar/GetActivityParticipationSummary"
+	Calendar_ListActivityTasks_FullMethodName               = "/qingshu.calendar.Calendar/ListActivityTasks"
+	Calendar_PublishActivityTasks_FullMethodName            = "/qingshu.calendar.Calendar/PublishActivityTasks"
+	Calendar_EditActivityTask_FullMethodName                = "/qingshu.calendar.Calendar/EditActivityTask"
+	Calendar_ChangeTaskState_FullMethodName                 = "/qingshu.calendar.Calendar/ChangeTaskState"
+	Calendar_PreviewWeeklySeries_FullMethodName             = "/qingshu.calendar.Calendar/PreviewWeeklySeries"
+	Calendar_CommitWeeklySeries_FullMethodName              = "/qingshu.calendar.Calendar/CommitWeeklySeries"
+	Calendar_GetWeeklySeries_FullMethodName                 = "/qingshu.calendar.Calendar/GetWeeklySeries"
+	Calendar_StageActivityTasks_FullMethodName              = "/qingshu.calendar.Calendar/StageActivityTasks"
+	Calendar_StageEvent_FullMethodName                      = "/qingshu.calendar.Calendar/StageEvent"
+	Calendar_CheckActivityEdit_FullMethodName               = "/qingshu.calendar.Calendar/CheckActivityEdit"
+	Calendar_CheckAvailability_FullMethodName               = "/qingshu.calendar.Calendar/CheckAvailability"
+	Calendar_CheckNotices_FullMethodName                    = "/qingshu.calendar.Calendar/CheckNotices"
+	Calendar_CreateConfirmedSchedule_FullMethodName         = "/qingshu.calendar.Calendar/CreateConfirmedSchedule"
+	Calendar_CreateMeetup_FullMethodName                    = "/qingshu.calendar.Calendar/CreateMeetup"
+	Calendar_GetMeetup_FullMethodName                       = "/qingshu.calendar.Calendar/GetMeetup"
+	Calendar_ChooseMeetup_FullMethodName                    = "/qingshu.calendar.Calendar/ChooseMeetup"
+	Calendar_CancelMeetup_FullMethodName                    = "/qingshu.calendar.Calendar/CancelMeetup"
+	Calendar_SaveMeetup_FullMethodName                      = "/qingshu.calendar.Calendar/SaveMeetup"
+	Calendar_AddAlbumPhoto_FullMethodName                   = "/qingshu.calendar.Calendar/AddAlbumPhoto"
+	Calendar_RemoveAlbumPhoto_FullMethodName                = "/qingshu.calendar.Calendar/RemoveAlbumPhoto"
+	Calendar_ListAlbumPhotos_FullMethodName                 = "/qingshu.calendar.Calendar/ListAlbumPhotos"
+	Calendar_GetAlbumImage_FullMethodName                   = "/qingshu.calendar.Calendar/GetAlbumImage"
+	Calendar_GetAlbumSource_FullMethodName                  = "/qingshu.calendar.Calendar/GetAlbumSource"
 )
 
 // CalendarClient is the client API for Calendar service.
@@ -81,11 +108,38 @@ type CalendarClient interface {
 	ReinvitePollMember(ctx context.Context, in *PollReinvite, opts ...grpc.CallOption) (*TimePoll, error)
 	CloseTimePoll(ctx context.Context, in *PollQuery, opts ...grpc.CallOption) (*TimePoll, error)
 	PlanPollActivity(ctx context.Context, in *PollActivity, opts ...grpc.CallOption) (*PlanPreview, error)
+	ListGroupActivities(ctx context.Context, in *ActivityList, opts ...grpc.CallOption) (*Schedules, error)
+	ListManagedHistory(ctx context.Context, in *ActivityList, opts ...grpc.CallOption) (*Schedules, error)
+	GetActivityTemplate(ctx context.Context, in *ActivityQuery, opts ...grpc.CallOption) (*ActivityTemplate, error)
+	CopyActivity(ctx context.Context, in *CopyRequest, opts ...grpc.CallOption) (*Schedule, error)
+	SetWaitlist(ctx context.Context, in *WaitlistRequest, opts ...grpc.CallOption) (*Schedule, error)
+	DecideSeatOffer(ctx context.Context, in *OfferDecision, opts ...grpc.CallOption) (*ScheduleResult, error)
+	SetActivityCheckin(ctx context.Context, in *SelfReport, opts ...grpc.CallOption) (*ParticipationSummary, error)
+	SetActivityFeedback(ctx context.Context, in *SelfReport, opts ...grpc.CallOption) (*ParticipationSummary, error)
+	GetActivityParticipationSummary(ctx context.Context, in *ActivityQuery, opts ...grpc.CallOption) (*ParticipationSummary, error)
+	ListActivityTasks(ctx context.Context, in *ActivityQuery, opts ...grpc.CallOption) (*ActivityTasks, error)
+	PublishActivityTasks(ctx context.Context, in *TaskPublish, opts ...grpc.CallOption) (*ActivityTasks, error)
+	EditActivityTask(ctx context.Context, in *TaskUpdate, opts ...grpc.CallOption) (*ActivityTasks, error)
+	ChangeTaskState(ctx context.Context, in *TaskUpdate, opts ...grpc.CallOption) (*ActivityTasks, error)
+	PreviewWeeklySeries(ctx context.Context, in *WeeklyDraft, opts ...grpc.CallOption) (*WeeklySeries, error)
+	CommitWeeklySeries(ctx context.Context, in *WeeklyDecision, opts ...grpc.CallOption) (*WeeklySeries, error)
+	GetWeeklySeries(ctx context.Context, in *WeeklyQuery, opts ...grpc.CallOption) (*WeeklySeries, error)
+	StageActivityTasks(ctx context.Context, in *TaskSuggestions, opts ...grpc.CallOption) (*PlanPreview, error)
 	StageEvent(ctx context.Context, in *EventDraft, opts ...grpc.CallOption) (*PlanPreview, error)
 	CheckActivityEdit(ctx context.Context, in *ActivityQuery, opts ...grpc.CallOption) (*Schedule, error)
 	CheckAvailability(ctx context.Context, in *CalendarQuery, opts ...grpc.CallOption) (*Availability, error)
 	CheckNotices(ctx context.Context, in *NoticeRefs, opts ...grpc.CallOption) (*NoticeAccess, error)
 	CreateConfirmedSchedule(ctx context.Context, in *ScheduleWrite, opts ...grpc.CallOption) (*ScheduleResult, error)
+	CreateMeetup(ctx context.Context, in *MeetupCreate, opts ...grpc.CallOption) (*Meetup, error)
+	GetMeetup(ctx context.Context, in *MeetupID, opts ...grpc.CallOption) (*Meetup, error)
+	ChooseMeetup(ctx context.Context, in *MeetupChoice, opts ...grpc.CallOption) (*Meetup, error)
+	CancelMeetup(ctx context.Context, in *MeetupChoice, opts ...grpc.CallOption) (*Meetup, error)
+	SaveMeetup(ctx context.Context, in *MeetupSave, opts ...grpc.CallOption) (*ScheduleResult, error)
+	AddAlbumPhoto(ctx context.Context, in *AlbumTarget, opts ...grpc.CallOption) (*AlbumPhoto, error)
+	RemoveAlbumPhoto(ctx context.Context, in *AlbumTarget, opts ...grpc.CallOption) (*proto.Empty, error)
+	ListAlbumPhotos(ctx context.Context, in *AlbumQuery, opts ...grpc.CallOption) (*AlbumPhotos, error)
+	GetAlbumImage(ctx context.Context, in *AlbumTarget, opts ...grpc.CallOption) (*proto.Avatar, error)
+	GetAlbumSource(ctx context.Context, in *AlbumTarget, opts ...grpc.CallOption) (*AlbumPhoto, error)
 }
 
 type calendarClient struct {
@@ -346,6 +400,176 @@ func (c *calendarClient) PlanPollActivity(ctx context.Context, in *PollActivity,
 	return out, nil
 }
 
+func (c *calendarClient) ListGroupActivities(ctx context.Context, in *ActivityList, opts ...grpc.CallOption) (*Schedules, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Schedules)
+	err := c.cc.Invoke(ctx, Calendar_ListGroupActivities_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) ListManagedHistory(ctx context.Context, in *ActivityList, opts ...grpc.CallOption) (*Schedules, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Schedules)
+	err := c.cc.Invoke(ctx, Calendar_ListManagedHistory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) GetActivityTemplate(ctx context.Context, in *ActivityQuery, opts ...grpc.CallOption) (*ActivityTemplate, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ActivityTemplate)
+	err := c.cc.Invoke(ctx, Calendar_GetActivityTemplate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) CopyActivity(ctx context.Context, in *CopyRequest, opts ...grpc.CallOption) (*Schedule, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Schedule)
+	err := c.cc.Invoke(ctx, Calendar_CopyActivity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) SetWaitlist(ctx context.Context, in *WaitlistRequest, opts ...grpc.CallOption) (*Schedule, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Schedule)
+	err := c.cc.Invoke(ctx, Calendar_SetWaitlist_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) DecideSeatOffer(ctx context.Context, in *OfferDecision, opts ...grpc.CallOption) (*ScheduleResult, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ScheduleResult)
+	err := c.cc.Invoke(ctx, Calendar_DecideSeatOffer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) SetActivityCheckin(ctx context.Context, in *SelfReport, opts ...grpc.CallOption) (*ParticipationSummary, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ParticipationSummary)
+	err := c.cc.Invoke(ctx, Calendar_SetActivityCheckin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) SetActivityFeedback(ctx context.Context, in *SelfReport, opts ...grpc.CallOption) (*ParticipationSummary, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ParticipationSummary)
+	err := c.cc.Invoke(ctx, Calendar_SetActivityFeedback_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) GetActivityParticipationSummary(ctx context.Context, in *ActivityQuery, opts ...grpc.CallOption) (*ParticipationSummary, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ParticipationSummary)
+	err := c.cc.Invoke(ctx, Calendar_GetActivityParticipationSummary_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) ListActivityTasks(ctx context.Context, in *ActivityQuery, opts ...grpc.CallOption) (*ActivityTasks, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ActivityTasks)
+	err := c.cc.Invoke(ctx, Calendar_ListActivityTasks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) PublishActivityTasks(ctx context.Context, in *TaskPublish, opts ...grpc.CallOption) (*ActivityTasks, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ActivityTasks)
+	err := c.cc.Invoke(ctx, Calendar_PublishActivityTasks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) EditActivityTask(ctx context.Context, in *TaskUpdate, opts ...grpc.CallOption) (*ActivityTasks, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ActivityTasks)
+	err := c.cc.Invoke(ctx, Calendar_EditActivityTask_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) ChangeTaskState(ctx context.Context, in *TaskUpdate, opts ...grpc.CallOption) (*ActivityTasks, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ActivityTasks)
+	err := c.cc.Invoke(ctx, Calendar_ChangeTaskState_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) PreviewWeeklySeries(ctx context.Context, in *WeeklyDraft, opts ...grpc.CallOption) (*WeeklySeries, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WeeklySeries)
+	err := c.cc.Invoke(ctx, Calendar_PreviewWeeklySeries_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) CommitWeeklySeries(ctx context.Context, in *WeeklyDecision, opts ...grpc.CallOption) (*WeeklySeries, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WeeklySeries)
+	err := c.cc.Invoke(ctx, Calendar_CommitWeeklySeries_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) GetWeeklySeries(ctx context.Context, in *WeeklyQuery, opts ...grpc.CallOption) (*WeeklySeries, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WeeklySeries)
+	err := c.cc.Invoke(ctx, Calendar_GetWeeklySeries_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) StageActivityTasks(ctx context.Context, in *TaskSuggestions, opts ...grpc.CallOption) (*PlanPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlanPreview)
+	err := c.cc.Invoke(ctx, Calendar_StageActivityTasks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *calendarClient) StageEvent(ctx context.Context, in *EventDraft, opts ...grpc.CallOption) (*PlanPreview, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(PlanPreview)
@@ -396,6 +620,106 @@ func (c *calendarClient) CreateConfirmedSchedule(ctx context.Context, in *Schedu
 	return out, nil
 }
 
+func (c *calendarClient) CreateMeetup(ctx context.Context, in *MeetupCreate, opts ...grpc.CallOption) (*Meetup, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Meetup)
+	err := c.cc.Invoke(ctx, Calendar_CreateMeetup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) GetMeetup(ctx context.Context, in *MeetupID, opts ...grpc.CallOption) (*Meetup, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Meetup)
+	err := c.cc.Invoke(ctx, Calendar_GetMeetup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) ChooseMeetup(ctx context.Context, in *MeetupChoice, opts ...grpc.CallOption) (*Meetup, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Meetup)
+	err := c.cc.Invoke(ctx, Calendar_ChooseMeetup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) CancelMeetup(ctx context.Context, in *MeetupChoice, opts ...grpc.CallOption) (*Meetup, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Meetup)
+	err := c.cc.Invoke(ctx, Calendar_CancelMeetup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) SaveMeetup(ctx context.Context, in *MeetupSave, opts ...grpc.CallOption) (*ScheduleResult, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ScheduleResult)
+	err := c.cc.Invoke(ctx, Calendar_SaveMeetup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) AddAlbumPhoto(ctx context.Context, in *AlbumTarget, opts ...grpc.CallOption) (*AlbumPhoto, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AlbumPhoto)
+	err := c.cc.Invoke(ctx, Calendar_AddAlbumPhoto_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) RemoveAlbumPhoto(ctx context.Context, in *AlbumTarget, opts ...grpc.CallOption) (*proto.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.Empty)
+	err := c.cc.Invoke(ctx, Calendar_RemoveAlbumPhoto_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) ListAlbumPhotos(ctx context.Context, in *AlbumQuery, opts ...grpc.CallOption) (*AlbumPhotos, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AlbumPhotos)
+	err := c.cc.Invoke(ctx, Calendar_ListAlbumPhotos_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) GetAlbumImage(ctx context.Context, in *AlbumTarget, opts ...grpc.CallOption) (*proto.Avatar, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.Avatar)
+	err := c.cc.Invoke(ctx, Calendar_GetAlbumImage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) GetAlbumSource(ctx context.Context, in *AlbumTarget, opts ...grpc.CallOption) (*AlbumPhoto, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AlbumPhoto)
+	err := c.cc.Invoke(ctx, Calendar_GetAlbumSource_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CalendarServer is the server API for Calendar service.
 // All implementations must embed UnimplementedCalendarServer
 // for forward compatibility.
@@ -425,11 +749,38 @@ type CalendarServer interface {
 	ReinvitePollMember(context.Context, *PollReinvite) (*TimePoll, error)
 	CloseTimePoll(context.Context, *PollQuery) (*TimePoll, error)
 	PlanPollActivity(context.Context, *PollActivity) (*PlanPreview, error)
+	ListGroupActivities(context.Context, *ActivityList) (*Schedules, error)
+	ListManagedHistory(context.Context, *ActivityList) (*Schedules, error)
+	GetActivityTemplate(context.Context, *ActivityQuery) (*ActivityTemplate, error)
+	CopyActivity(context.Context, *CopyRequest) (*Schedule, error)
+	SetWaitlist(context.Context, *WaitlistRequest) (*Schedule, error)
+	DecideSeatOffer(context.Context, *OfferDecision) (*ScheduleResult, error)
+	SetActivityCheckin(context.Context, *SelfReport) (*ParticipationSummary, error)
+	SetActivityFeedback(context.Context, *SelfReport) (*ParticipationSummary, error)
+	GetActivityParticipationSummary(context.Context, *ActivityQuery) (*ParticipationSummary, error)
+	ListActivityTasks(context.Context, *ActivityQuery) (*ActivityTasks, error)
+	PublishActivityTasks(context.Context, *TaskPublish) (*ActivityTasks, error)
+	EditActivityTask(context.Context, *TaskUpdate) (*ActivityTasks, error)
+	ChangeTaskState(context.Context, *TaskUpdate) (*ActivityTasks, error)
+	PreviewWeeklySeries(context.Context, *WeeklyDraft) (*WeeklySeries, error)
+	CommitWeeklySeries(context.Context, *WeeklyDecision) (*WeeklySeries, error)
+	GetWeeklySeries(context.Context, *WeeklyQuery) (*WeeklySeries, error)
+	StageActivityTasks(context.Context, *TaskSuggestions) (*PlanPreview, error)
 	StageEvent(context.Context, *EventDraft) (*PlanPreview, error)
 	CheckActivityEdit(context.Context, *ActivityQuery) (*Schedule, error)
 	CheckAvailability(context.Context, *CalendarQuery) (*Availability, error)
 	CheckNotices(context.Context, *NoticeRefs) (*NoticeAccess, error)
 	CreateConfirmedSchedule(context.Context, *ScheduleWrite) (*ScheduleResult, error)
+	CreateMeetup(context.Context, *MeetupCreate) (*Meetup, error)
+	GetMeetup(context.Context, *MeetupID) (*Meetup, error)
+	ChooseMeetup(context.Context, *MeetupChoice) (*Meetup, error)
+	CancelMeetup(context.Context, *MeetupChoice) (*Meetup, error)
+	SaveMeetup(context.Context, *MeetupSave) (*ScheduleResult, error)
+	AddAlbumPhoto(context.Context, *AlbumTarget) (*AlbumPhoto, error)
+	RemoveAlbumPhoto(context.Context, *AlbumTarget) (*proto.Empty, error)
+	ListAlbumPhotos(context.Context, *AlbumQuery) (*AlbumPhotos, error)
+	GetAlbumImage(context.Context, *AlbumTarget) (*proto.Avatar, error)
+	GetAlbumSource(context.Context, *AlbumTarget) (*AlbumPhoto, error)
 	mustEmbedUnimplementedCalendarServer()
 }
 
@@ -515,6 +866,57 @@ func (UnimplementedCalendarServer) CloseTimePoll(context.Context, *PollQuery) (*
 func (UnimplementedCalendarServer) PlanPollActivity(context.Context, *PollActivity) (*PlanPreview, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method PlanPollActivity not implemented")
 }
+func (UnimplementedCalendarServer) ListGroupActivities(context.Context, *ActivityList) (*Schedules, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListGroupActivities not implemented")
+}
+func (UnimplementedCalendarServer) ListManagedHistory(context.Context, *ActivityList) (*Schedules, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListManagedHistory not implemented")
+}
+func (UnimplementedCalendarServer) GetActivityTemplate(context.Context, *ActivityQuery) (*ActivityTemplate, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetActivityTemplate not implemented")
+}
+func (UnimplementedCalendarServer) CopyActivity(context.Context, *CopyRequest) (*Schedule, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CopyActivity not implemented")
+}
+func (UnimplementedCalendarServer) SetWaitlist(context.Context, *WaitlistRequest) (*Schedule, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetWaitlist not implemented")
+}
+func (UnimplementedCalendarServer) DecideSeatOffer(context.Context, *OfferDecision) (*ScheduleResult, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DecideSeatOffer not implemented")
+}
+func (UnimplementedCalendarServer) SetActivityCheckin(context.Context, *SelfReport) (*ParticipationSummary, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetActivityCheckin not implemented")
+}
+func (UnimplementedCalendarServer) SetActivityFeedback(context.Context, *SelfReport) (*ParticipationSummary, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetActivityFeedback not implemented")
+}
+func (UnimplementedCalendarServer) GetActivityParticipationSummary(context.Context, *ActivityQuery) (*ParticipationSummary, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetActivityParticipationSummary not implemented")
+}
+func (UnimplementedCalendarServer) ListActivityTasks(context.Context, *ActivityQuery) (*ActivityTasks, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListActivityTasks not implemented")
+}
+func (UnimplementedCalendarServer) PublishActivityTasks(context.Context, *TaskPublish) (*ActivityTasks, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PublishActivityTasks not implemented")
+}
+func (UnimplementedCalendarServer) EditActivityTask(context.Context, *TaskUpdate) (*ActivityTasks, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method EditActivityTask not implemented")
+}
+func (UnimplementedCalendarServer) ChangeTaskState(context.Context, *TaskUpdate) (*ActivityTasks, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ChangeTaskState not implemented")
+}
+func (UnimplementedCalendarServer) PreviewWeeklySeries(context.Context, *WeeklyDraft) (*WeeklySeries, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PreviewWeeklySeries not implemented")
+}
+func (UnimplementedCalendarServer) CommitWeeklySeries(context.Context, *WeeklyDecision) (*WeeklySeries, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CommitWeeklySeries not implemented")
+}
+func (UnimplementedCalendarServer) GetWeeklySeries(context.Context, *WeeklyQuery) (*WeeklySeries, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetWeeklySeries not implemented")
+}
+func (UnimplementedCalendarServer) StageActivityTasks(context.Context, *TaskSuggestions) (*PlanPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StageActivityTasks not implemented")
+}
 func (UnimplementedCalendarServer) StageEvent(context.Context, *EventDraft) (*PlanPreview, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method StageEvent not implemented")
 }
@@ -529,6 +931,36 @@ func (UnimplementedCalendarServer) CheckNotices(context.Context, *NoticeRefs) (*
 }
 func (UnimplementedCalendarServer) CreateConfirmedSchedule(context.Context, *ScheduleWrite) (*ScheduleResult, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateConfirmedSchedule not implemented")
+}
+func (UnimplementedCalendarServer) CreateMeetup(context.Context, *MeetupCreate) (*Meetup, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateMeetup not implemented")
+}
+func (UnimplementedCalendarServer) GetMeetup(context.Context, *MeetupID) (*Meetup, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetMeetup not implemented")
+}
+func (UnimplementedCalendarServer) ChooseMeetup(context.Context, *MeetupChoice) (*Meetup, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ChooseMeetup not implemented")
+}
+func (UnimplementedCalendarServer) CancelMeetup(context.Context, *MeetupChoice) (*Meetup, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CancelMeetup not implemented")
+}
+func (UnimplementedCalendarServer) SaveMeetup(context.Context, *MeetupSave) (*ScheduleResult, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SaveMeetup not implemented")
+}
+func (UnimplementedCalendarServer) AddAlbumPhoto(context.Context, *AlbumTarget) (*AlbumPhoto, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AddAlbumPhoto not implemented")
+}
+func (UnimplementedCalendarServer) RemoveAlbumPhoto(context.Context, *AlbumTarget) (*proto.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RemoveAlbumPhoto not implemented")
+}
+func (UnimplementedCalendarServer) ListAlbumPhotos(context.Context, *AlbumQuery) (*AlbumPhotos, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListAlbumPhotos not implemented")
+}
+func (UnimplementedCalendarServer) GetAlbumImage(context.Context, *AlbumTarget) (*proto.Avatar, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAlbumImage not implemented")
+}
+func (UnimplementedCalendarServer) GetAlbumSource(context.Context, *AlbumTarget) (*AlbumPhoto, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAlbumSource not implemented")
 }
 func (UnimplementedCalendarServer) mustEmbedUnimplementedCalendarServer() {}
 func (UnimplementedCalendarServer) testEmbeddedByValue()                  {}
@@ -1001,6 +1433,312 @@ func _Calendar_PlanPollActivity_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Calendar_ListGroupActivities_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ActivityList)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).ListGroupActivities(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_ListGroupActivities_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).ListGroupActivities(ctx, req.(*ActivityList))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_ListManagedHistory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ActivityList)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).ListManagedHistory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_ListManagedHistory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).ListManagedHistory(ctx, req.(*ActivityList))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_GetActivityTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ActivityQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).GetActivityTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_GetActivityTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).GetActivityTemplate(ctx, req.(*ActivityQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_CopyActivity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CopyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).CopyActivity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_CopyActivity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).CopyActivity(ctx, req.(*CopyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_SetWaitlist_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WaitlistRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).SetWaitlist(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_SetWaitlist_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).SetWaitlist(ctx, req.(*WaitlistRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_DecideSeatOffer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OfferDecision)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).DecideSeatOffer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_DecideSeatOffer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).DecideSeatOffer(ctx, req.(*OfferDecision))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_SetActivityCheckin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SelfReport)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).SetActivityCheckin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_SetActivityCheckin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).SetActivityCheckin(ctx, req.(*SelfReport))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_SetActivityFeedback_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SelfReport)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).SetActivityFeedback(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_SetActivityFeedback_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).SetActivityFeedback(ctx, req.(*SelfReport))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_GetActivityParticipationSummary_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ActivityQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).GetActivityParticipationSummary(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_GetActivityParticipationSummary_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).GetActivityParticipationSummary(ctx, req.(*ActivityQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_ListActivityTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ActivityQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).ListActivityTasks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_ListActivityTasks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).ListActivityTasks(ctx, req.(*ActivityQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_PublishActivityTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TaskPublish)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).PublishActivityTasks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_PublishActivityTasks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).PublishActivityTasks(ctx, req.(*TaskPublish))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_EditActivityTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TaskUpdate)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).EditActivityTask(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_EditActivityTask_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).EditActivityTask(ctx, req.(*TaskUpdate))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_ChangeTaskState_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TaskUpdate)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).ChangeTaskState(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_ChangeTaskState_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).ChangeTaskState(ctx, req.(*TaskUpdate))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_PreviewWeeklySeries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WeeklyDraft)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).PreviewWeeklySeries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_PreviewWeeklySeries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).PreviewWeeklySeries(ctx, req.(*WeeklyDraft))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_CommitWeeklySeries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WeeklyDecision)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).CommitWeeklySeries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_CommitWeeklySeries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).CommitWeeklySeries(ctx, req.(*WeeklyDecision))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_GetWeeklySeries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WeeklyQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).GetWeeklySeries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_GetWeeklySeries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).GetWeeklySeries(ctx, req.(*WeeklyQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_StageActivityTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TaskSuggestions)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).StageActivityTasks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_StageActivityTasks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).StageActivityTasks(ctx, req.(*TaskSuggestions))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Calendar_StageEvent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(EventDraft)
 	if err := dec(in); err != nil {
@@ -1087,6 +1825,186 @@ func _Calendar_CreateConfirmedSchedule_Handler(srv interface{}, ctx context.Cont
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CalendarServer).CreateConfirmedSchedule(ctx, req.(*ScheduleWrite))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_CreateMeetup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MeetupCreate)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).CreateMeetup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_CreateMeetup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).CreateMeetup(ctx, req.(*MeetupCreate))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_GetMeetup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MeetupID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).GetMeetup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_GetMeetup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).GetMeetup(ctx, req.(*MeetupID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_ChooseMeetup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MeetupChoice)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).ChooseMeetup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_ChooseMeetup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).ChooseMeetup(ctx, req.(*MeetupChoice))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_CancelMeetup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MeetupChoice)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).CancelMeetup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_CancelMeetup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).CancelMeetup(ctx, req.(*MeetupChoice))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_SaveMeetup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MeetupSave)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).SaveMeetup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_SaveMeetup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).SaveMeetup(ctx, req.(*MeetupSave))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_AddAlbumPhoto_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AlbumTarget)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).AddAlbumPhoto(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_AddAlbumPhoto_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).AddAlbumPhoto(ctx, req.(*AlbumTarget))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_RemoveAlbumPhoto_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AlbumTarget)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).RemoveAlbumPhoto(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_RemoveAlbumPhoto_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).RemoveAlbumPhoto(ctx, req.(*AlbumTarget))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_ListAlbumPhotos_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AlbumQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).ListAlbumPhotos(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_ListAlbumPhotos_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).ListAlbumPhotos(ctx, req.(*AlbumQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_GetAlbumImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AlbumTarget)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).GetAlbumImage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_GetAlbumImage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).GetAlbumImage(ctx, req.(*AlbumTarget))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_GetAlbumSource_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AlbumTarget)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).GetAlbumSource(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_GetAlbumSource_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).GetAlbumSource(ctx, req.(*AlbumTarget))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1199,6 +2117,74 @@ var Calendar_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Calendar_PlanPollActivity_Handler,
 		},
 		{
+			MethodName: "ListGroupActivities",
+			Handler:    _Calendar_ListGroupActivities_Handler,
+		},
+		{
+			MethodName: "ListManagedHistory",
+			Handler:    _Calendar_ListManagedHistory_Handler,
+		},
+		{
+			MethodName: "GetActivityTemplate",
+			Handler:    _Calendar_GetActivityTemplate_Handler,
+		},
+		{
+			MethodName: "CopyActivity",
+			Handler:    _Calendar_CopyActivity_Handler,
+		},
+		{
+			MethodName: "SetWaitlist",
+			Handler:    _Calendar_SetWaitlist_Handler,
+		},
+		{
+			MethodName: "DecideSeatOffer",
+			Handler:    _Calendar_DecideSeatOffer_Handler,
+		},
+		{
+			MethodName: "SetActivityCheckin",
+			Handler:    _Calendar_SetActivityCheckin_Handler,
+		},
+		{
+			MethodName: "SetActivityFeedback",
+			Handler:    _Calendar_SetActivityFeedback_Handler,
+		},
+		{
+			MethodName: "GetActivityParticipationSummary",
+			Handler:    _Calendar_GetActivityParticipationSummary_Handler,
+		},
+		{
+			MethodName: "ListActivityTasks",
+			Handler:    _Calendar_ListActivityTasks_Handler,
+		},
+		{
+			MethodName: "PublishActivityTasks",
+			Handler:    _Calendar_PublishActivityTasks_Handler,
+		},
+		{
+			MethodName: "EditActivityTask",
+			Handler:    _Calendar_EditActivityTask_Handler,
+		},
+		{
+			MethodName: "ChangeTaskState",
+			Handler:    _Calendar_ChangeTaskState_Handler,
+		},
+		{
+			MethodName: "PreviewWeeklySeries",
+			Handler:    _Calendar_PreviewWeeklySeries_Handler,
+		},
+		{
+			MethodName: "CommitWeeklySeries",
+			Handler:    _Calendar_CommitWeeklySeries_Handler,
+		},
+		{
+			MethodName: "GetWeeklySeries",
+			Handler:    _Calendar_GetWeeklySeries_Handler,
+		},
+		{
+			MethodName: "StageActivityTasks",
+			Handler:    _Calendar_StageActivityTasks_Handler,
+		},
+		{
 			MethodName: "StageEvent",
 			Handler:    _Calendar_StageEvent_Handler,
 		},
@@ -1217,6 +2203,46 @@ var Calendar_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateConfirmedSchedule",
 			Handler:    _Calendar_CreateConfirmedSchedule_Handler,
+		},
+		{
+			MethodName: "CreateMeetup",
+			Handler:    _Calendar_CreateMeetup_Handler,
+		},
+		{
+			MethodName: "GetMeetup",
+			Handler:    _Calendar_GetMeetup_Handler,
+		},
+		{
+			MethodName: "ChooseMeetup",
+			Handler:    _Calendar_ChooseMeetup_Handler,
+		},
+		{
+			MethodName: "CancelMeetup",
+			Handler:    _Calendar_CancelMeetup_Handler,
+		},
+		{
+			MethodName: "SaveMeetup",
+			Handler:    _Calendar_SaveMeetup_Handler,
+		},
+		{
+			MethodName: "AddAlbumPhoto",
+			Handler:    _Calendar_AddAlbumPhoto_Handler,
+		},
+		{
+			MethodName: "RemoveAlbumPhoto",
+			Handler:    _Calendar_RemoveAlbumPhoto_Handler,
+		},
+		{
+			MethodName: "ListAlbumPhotos",
+			Handler:    _Calendar_ListAlbumPhotos_Handler,
+		},
+		{
+			MethodName: "GetAlbumImage",
+			Handler:    _Calendar_GetAlbumImage_Handler,
+		},
+		{
+			MethodName: "GetAlbumSource",
+			Handler:    _Calendar_GetAlbumSource_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

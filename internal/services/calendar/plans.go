@@ -104,7 +104,7 @@ func (s *Service) checkSources(ctx context.Context, v *pb.PlanPreview) error {
 		return nil
 	}
 	action := "read"
-	if v.Kind == "change" || v.Kind == "publish" || v.Kind == "poll" || v.Kind == "inspect" {
+	if v.Kind == "tasks" || v.Kind == "change" || v.Kind == "publish" || v.Kind == "poll" || v.Kind == "inspect" {
 		action = "send"
 	}
 	if _, err := s.access(ctx, v.ConversationId, v.MembershipEpoch, action); err != nil {
@@ -124,6 +124,9 @@ func (s *Service) checkSources(ctx context.Context, v *pb.PlanPreview) error {
 		if err != nil {
 			return err
 		}
+	}
+	if v.Kind == "tasks" {
+		return s.checkTaskTarget(ctx, v)
 	}
 	if v.Kind == "poll" {
 		return s.checkInvitees(ctx, v.Poll)
@@ -230,6 +233,9 @@ func (s *Service) planReceipt(ctx context.Context, row *Plan) (*pb.PlanPreview, 
 	switch row.Kind {
 	case "poll":
 		v.PollId = row.ResultID
+	case "tasks":
+		// Only the result reference is shared across devices.
+		return v, nil
 	case "join", "change", "publish":
 		v.Result, err = s.GetActivity(ctx, &pb.ActivityQuery{ConversationId: row.CID, MembershipEpoch: row.Epoch, ActivityId: row.ResultID})
 	default:
@@ -279,7 +285,7 @@ func (s *Service) ConfirmPlan(ctx context.Context, r *pb.PlanDecision) (*pb.Plan
 		return v, nil
 	}
 	ambiguous := v.SelectedTime.GetAmbiguous() || slices.ContainsFunc(v.Poll.GetSlots(), func(slot *pb.TimeSlot) bool { return slot.Ambiguous })
-	if len(v.Missing) > 0 || v.Kind == "inspect" || ambiguous && !r.ConfirmOffset {
+	if len(v.Missing) > 0 || v.Kind == "tasks" || v.Kind == "inspect" || ambiguous && !r.ConfirmOffset {
 		return nil, planIncomplete
 	}
 	if r.AllowConflicts && (v.Kind != "join" && v.Kind != "save" || len(v.Conflicts) == 0) {
@@ -296,6 +302,11 @@ func (s *Service) ConfirmPlan(ctx context.Context, r *pb.PlanDecision) (*pb.Plan
 		}
 		if v.ConversationId != "" && live[v.ConversationId] != v.MembershipEpoch {
 			return nil, p.Stale
+		}
+	}
+	if v.Kind == "join" {
+		if err = s.refreshSeats(ctx, target(v, v.Original.GetScheduleId())); err != nil {
+			return nil, err
 		}
 	}
 	var conflicts []*pb.Schedule

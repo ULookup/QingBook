@@ -11,6 +11,7 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	proto "qingbook/internal/rpc/proto"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -19,6 +20,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	Message_UploadChatImage_FullMethodName     = "/qingshu.message.Message/UploadChatImage"
+	Message_GetChatImage_FullMethodName        = "/qingshu.message.Message/GetChatImage"
+	Message_BeginChatFile_FullMethodName       = "/qingshu.message.Message/BeginChatFile"
+	Message_PutChatFilePart_FullMethodName     = "/qingshu.message.Message/PutChatFilePart"
+	Message_GetChatFileStatus_FullMethodName   = "/qingshu.message.Message/GetChatFileStatus"
+	Message_FinishChatFile_FullMethodName      = "/qingshu.message.Message/FinishChatFile"
+	Message_CancelChatFile_FullMethodName      = "/qingshu.message.Message/CancelChatFile"
+	Message_ReadChatFilePart_FullMethodName    = "/qingshu.message.Message/ReadChatFilePart"
+	Message_ListGroupFiles_FullMethodName      = "/qingshu.message.Message/ListGroupFiles"
+	Message_ListThread_FullMethodName          = "/qingshu.message.Message/ListThread"
 	Message_SendMessage_FullMethodName         = "/qingshu.message.Message/SendMessage"
 	Message_EnqueueMessage_FullMethodName      = "/qingshu.message.Message/EnqueueMessage"
 	Message_GetSendResult_FullMethodName       = "/qingshu.message.Message/GetSendResult"
@@ -32,12 +43,23 @@ const (
 	Message_PublishActivityCard_FullMethodName = "/qingshu.message.Message/PublishActivityCard"
 	Message_CheckVisible_FullMethodName        = "/qingshu.message.Message/CheckVisible"
 	Message_BatchCheckVisible_FullMethodName   = "/qingshu.message.Message/BatchCheckVisible"
+	Message_PublishMeetupCard_FullMethodName   = "/qingshu.message.Message/PublishMeetupCard"
 )
 
 // MessageClient is the client API for Message service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MessageClient interface {
+	UploadChatImage(ctx context.Context, in *ImageUpload, opts ...grpc.CallOption) (*UploadStatus, error)
+	GetChatImage(ctx context.Context, in *ChatImageQuery, opts ...grpc.CallOption) (*proto.Avatar, error)
+	BeginChatFile(ctx context.Context, in *FileStart, opts ...grpc.CallOption) (*UploadStatus, error)
+	PutChatFilePart(ctx context.Context, in *FileChunk, opts ...grpc.CallOption) (*UploadStatus, error)
+	GetChatFileStatus(ctx context.Context, in *FileUpload, opts ...grpc.CallOption) (*UploadStatus, error)
+	FinishChatFile(ctx context.Context, in *FileUpload, opts ...grpc.CallOption) (*UploadStatus, error)
+	CancelChatFile(ctx context.Context, in *FileUpload, opts ...grpc.CallOption) (*UploadStatus, error)
+	ReadChatFilePart(ctx context.Context, in *FilePartQuery, opts ...grpc.CallOption) (*FilePart, error)
+	ListGroupFiles(ctx context.Context, in *FileListQuery, opts ...grpc.CallOption) (*GroupFiles, error)
+	ListThread(ctx context.Context, in *ThreadQuery, opts ...grpc.CallOption) (*ThreadPage, error)
 	SendMessage(ctx context.Context, in *Send, opts ...grpc.CallOption) (*Commit, error)
 	// ACKs a Kafka command. ACCEPTED has no server sequence or message ID.
 	EnqueueMessage(ctx context.Context, in *Send, opts ...grpc.CallOption) (*Commit, error)
@@ -52,6 +74,7 @@ type MessageClient interface {
 	PublishActivityCard(ctx context.Context, in *PublishCard, opts ...grpc.CallOption) (*Commit, error)
 	CheckVisible(ctx context.Context, in *Targets, opts ...grpc.CallOption) (*Visible, error)
 	BatchCheckVisible(ctx context.Context, in *ViewerBatch, opts ...grpc.CallOption) (*ViewDecisions, error)
+	PublishMeetupCard(ctx context.Context, in *MeetupCard, opts ...grpc.CallOption) (*Commit, error)
 }
 
 type messageClient struct {
@@ -60,6 +83,106 @@ type messageClient struct {
 
 func NewMessageClient(cc grpc.ClientConnInterface) MessageClient {
 	return &messageClient{cc}
+}
+
+func (c *messageClient) UploadChatImage(ctx context.Context, in *ImageUpload, opts ...grpc.CallOption) (*UploadStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UploadStatus)
+	err := c.cc.Invoke(ctx, Message_UploadChatImage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageClient) GetChatImage(ctx context.Context, in *ChatImageQuery, opts ...grpc.CallOption) (*proto.Avatar, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.Avatar)
+	err := c.cc.Invoke(ctx, Message_GetChatImage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageClient) BeginChatFile(ctx context.Context, in *FileStart, opts ...grpc.CallOption) (*UploadStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UploadStatus)
+	err := c.cc.Invoke(ctx, Message_BeginChatFile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageClient) PutChatFilePart(ctx context.Context, in *FileChunk, opts ...grpc.CallOption) (*UploadStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UploadStatus)
+	err := c.cc.Invoke(ctx, Message_PutChatFilePart_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageClient) GetChatFileStatus(ctx context.Context, in *FileUpload, opts ...grpc.CallOption) (*UploadStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UploadStatus)
+	err := c.cc.Invoke(ctx, Message_GetChatFileStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageClient) FinishChatFile(ctx context.Context, in *FileUpload, opts ...grpc.CallOption) (*UploadStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UploadStatus)
+	err := c.cc.Invoke(ctx, Message_FinishChatFile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageClient) CancelChatFile(ctx context.Context, in *FileUpload, opts ...grpc.CallOption) (*UploadStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UploadStatus)
+	err := c.cc.Invoke(ctx, Message_CancelChatFile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageClient) ReadChatFilePart(ctx context.Context, in *FilePartQuery, opts ...grpc.CallOption) (*FilePart, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FilePart)
+	err := c.cc.Invoke(ctx, Message_ReadChatFilePart_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageClient) ListGroupFiles(ctx context.Context, in *FileListQuery, opts ...grpc.CallOption) (*GroupFiles, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GroupFiles)
+	err := c.cc.Invoke(ctx, Message_ListGroupFiles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messageClient) ListThread(ctx context.Context, in *ThreadQuery, opts ...grpc.CallOption) (*ThreadPage, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThreadPage)
+	err := c.cc.Invoke(ctx, Message_ListThread_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *messageClient) SendMessage(ctx context.Context, in *Send, opts ...grpc.CallOption) (*Commit, error) {
@@ -192,10 +315,30 @@ func (c *messageClient) BatchCheckVisible(ctx context.Context, in *ViewerBatch, 
 	return out, nil
 }
 
+func (c *messageClient) PublishMeetupCard(ctx context.Context, in *MeetupCard, opts ...grpc.CallOption) (*Commit, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Commit)
+	err := c.cc.Invoke(ctx, Message_PublishMeetupCard_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MessageServer is the server API for Message service.
 // All implementations must embed UnimplementedMessageServer
 // for forward compatibility.
 type MessageServer interface {
+	UploadChatImage(context.Context, *ImageUpload) (*UploadStatus, error)
+	GetChatImage(context.Context, *ChatImageQuery) (*proto.Avatar, error)
+	BeginChatFile(context.Context, *FileStart) (*UploadStatus, error)
+	PutChatFilePart(context.Context, *FileChunk) (*UploadStatus, error)
+	GetChatFileStatus(context.Context, *FileUpload) (*UploadStatus, error)
+	FinishChatFile(context.Context, *FileUpload) (*UploadStatus, error)
+	CancelChatFile(context.Context, *FileUpload) (*UploadStatus, error)
+	ReadChatFilePart(context.Context, *FilePartQuery) (*FilePart, error)
+	ListGroupFiles(context.Context, *FileListQuery) (*GroupFiles, error)
+	ListThread(context.Context, *ThreadQuery) (*ThreadPage, error)
 	SendMessage(context.Context, *Send) (*Commit, error)
 	// ACKs a Kafka command. ACCEPTED has no server sequence or message ID.
 	EnqueueMessage(context.Context, *Send) (*Commit, error)
@@ -210,6 +353,7 @@ type MessageServer interface {
 	PublishActivityCard(context.Context, *PublishCard) (*Commit, error)
 	CheckVisible(context.Context, *Targets) (*Visible, error)
 	BatchCheckVisible(context.Context, *ViewerBatch) (*ViewDecisions, error)
+	PublishMeetupCard(context.Context, *MeetupCard) (*Commit, error)
 	mustEmbedUnimplementedMessageServer()
 }
 
@@ -220,6 +364,36 @@ type MessageServer interface {
 // pointer dereference when methods are called.
 type UnimplementedMessageServer struct{}
 
+func (UnimplementedMessageServer) UploadChatImage(context.Context, *ImageUpload) (*UploadStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UploadChatImage not implemented")
+}
+func (UnimplementedMessageServer) GetChatImage(context.Context, *ChatImageQuery) (*proto.Avatar, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetChatImage not implemented")
+}
+func (UnimplementedMessageServer) BeginChatFile(context.Context, *FileStart) (*UploadStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method BeginChatFile not implemented")
+}
+func (UnimplementedMessageServer) PutChatFilePart(context.Context, *FileChunk) (*UploadStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PutChatFilePart not implemented")
+}
+func (UnimplementedMessageServer) GetChatFileStatus(context.Context, *FileUpload) (*UploadStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetChatFileStatus not implemented")
+}
+func (UnimplementedMessageServer) FinishChatFile(context.Context, *FileUpload) (*UploadStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method FinishChatFile not implemented")
+}
+func (UnimplementedMessageServer) CancelChatFile(context.Context, *FileUpload) (*UploadStatus, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CancelChatFile not implemented")
+}
+func (UnimplementedMessageServer) ReadChatFilePart(context.Context, *FilePartQuery) (*FilePart, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReadChatFilePart not implemented")
+}
+func (UnimplementedMessageServer) ListGroupFiles(context.Context, *FileListQuery) (*GroupFiles, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListGroupFiles not implemented")
+}
+func (UnimplementedMessageServer) ListThread(context.Context, *ThreadQuery) (*ThreadPage, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListThread not implemented")
+}
 func (UnimplementedMessageServer) SendMessage(context.Context, *Send) (*Commit, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SendMessage not implemented")
 }
@@ -259,6 +433,9 @@ func (UnimplementedMessageServer) CheckVisible(context.Context, *Targets) (*Visi
 func (UnimplementedMessageServer) BatchCheckVisible(context.Context, *ViewerBatch) (*ViewDecisions, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method BatchCheckVisible not implemented")
 }
+func (UnimplementedMessageServer) PublishMeetupCard(context.Context, *MeetupCard) (*Commit, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PublishMeetupCard not implemented")
+}
 func (UnimplementedMessageServer) mustEmbedUnimplementedMessageServer() {}
 func (UnimplementedMessageServer) testEmbeddedByValue()                 {}
 
@@ -278,6 +455,186 @@ func RegisterMessageServer(s grpc.ServiceRegistrar, srv MessageServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&Message_ServiceDesc, srv)
+}
+
+func _Message_UploadChatImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ImageUpload)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageServer).UploadChatImage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Message_UploadChatImage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageServer).UploadChatImage(ctx, req.(*ImageUpload))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Message_GetChatImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChatImageQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageServer).GetChatImage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Message_GetChatImage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageServer).GetChatImage(ctx, req.(*ChatImageQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Message_BeginChatFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FileStart)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageServer).BeginChatFile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Message_BeginChatFile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageServer).BeginChatFile(ctx, req.(*FileStart))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Message_PutChatFilePart_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FileChunk)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageServer).PutChatFilePart(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Message_PutChatFilePart_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageServer).PutChatFilePart(ctx, req.(*FileChunk))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Message_GetChatFileStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FileUpload)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageServer).GetChatFileStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Message_GetChatFileStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageServer).GetChatFileStatus(ctx, req.(*FileUpload))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Message_FinishChatFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FileUpload)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageServer).FinishChatFile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Message_FinishChatFile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageServer).FinishChatFile(ctx, req.(*FileUpload))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Message_CancelChatFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FileUpload)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageServer).CancelChatFile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Message_CancelChatFile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageServer).CancelChatFile(ctx, req.(*FileUpload))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Message_ReadChatFilePart_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FilePartQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageServer).ReadChatFilePart(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Message_ReadChatFilePart_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageServer).ReadChatFilePart(ctx, req.(*FilePartQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Message_ListGroupFiles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FileListQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageServer).ListGroupFiles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Message_ListGroupFiles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageServer).ListGroupFiles(ctx, req.(*FileListQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Message_ListThread_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThreadQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageServer).ListThread(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Message_ListThread_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageServer).ListThread(ctx, req.(*ThreadQuery))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _Message_SendMessage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -514,6 +871,24 @@ func _Message_BatchCheckVisible_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Message_PublishMeetupCard_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MeetupCard)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageServer).PublishMeetupCard(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Message_PublishMeetupCard_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageServer).PublishMeetupCard(ctx, req.(*MeetupCard))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Message_ServiceDesc is the grpc.ServiceDesc for Message service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -521,6 +896,46 @@ var Message_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "qingshu.message.Message",
 	HandlerType: (*MessageServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "UploadChatImage",
+			Handler:    _Message_UploadChatImage_Handler,
+		},
+		{
+			MethodName: "GetChatImage",
+			Handler:    _Message_GetChatImage_Handler,
+		},
+		{
+			MethodName: "BeginChatFile",
+			Handler:    _Message_BeginChatFile_Handler,
+		},
+		{
+			MethodName: "PutChatFilePart",
+			Handler:    _Message_PutChatFilePart_Handler,
+		},
+		{
+			MethodName: "GetChatFileStatus",
+			Handler:    _Message_GetChatFileStatus_Handler,
+		},
+		{
+			MethodName: "FinishChatFile",
+			Handler:    _Message_FinishChatFile_Handler,
+		},
+		{
+			MethodName: "CancelChatFile",
+			Handler:    _Message_CancelChatFile_Handler,
+		},
+		{
+			MethodName: "ReadChatFilePart",
+			Handler:    _Message_ReadChatFilePart_Handler,
+		},
+		{
+			MethodName: "ListGroupFiles",
+			Handler:    _Message_ListGroupFiles_Handler,
+		},
+		{
+			MethodName: "ListThread",
+			Handler:    _Message_ListThread_Handler,
+		},
 		{
 			MethodName: "SendMessage",
 			Handler:    _Message_SendMessage_Handler,
@@ -572,6 +987,10 @@ var Message_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "BatchCheckVisible",
 			Handler:    _Message_BatchCheckVisible_Handler,
+		},
+		{
+			MethodName: "PublishMeetupCard",
+			Handler:    _Message_PublishMeetupCard_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

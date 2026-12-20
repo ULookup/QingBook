@@ -15,7 +15,9 @@ import (
 	commonpb "qingbook/internal/rpc/proto"
 	authpb "qingbook/internal/services/auth/proto"
 	calendarpb "qingbook/internal/services/calendar/proto"
+	conversationpb "qingbook/internal/services/conversation/proto"
 	friendpb "qingbook/internal/services/friend/proto"
+	grouppb "qingbook/internal/services/group/proto"
 	recommendationpb "qingbook/internal/services/recommendation/proto"
 	searchpb "qingbook/internal/services/search/proto"
 	spacepb "qingbook/internal/services/space/proto"
@@ -23,6 +25,8 @@ import (
 
 type Service struct {
 	spacepb.UnimplementedSpaceServer
+	Group          grouppb.GroupClient
+	Conversation   conversationpb.ConversationClient
 	DB             *p.DB
 	Auth           authpb.AuthClient
 	Friend         friendpb.FriendClient
@@ -80,7 +84,10 @@ func (s *Service) loadLevel(ctx context.Context, all chain, ids []string) ([]str
 	var next []string
 	for _, row := range rows {
 		x := &record{image: row.ImageKey, deleted: row.Deleted, Post: &spacepb.Post{
-			PostId: row.PostID, AuthorId: row.Author, Text: row.BodyText, Visibility: row.Visibility, RepostId: row.ParentID,
+			// Only the recruitment publisher can allocate these IDs. No extra
+			// joins on the general feed and no contact or group identifiers.
+			Recruitment: row.Visibility == "public" && row.Version == 1 && strings.HasPrefix(row.PostID, "post-recruit-"),
+			PostId:      row.PostID, AuthorId: row.Author, Text: row.BodyText, Visibility: row.Visibility, RepostId: row.ParentID,
 			MentionIds: splitIDs(row.Mentions), HasImage: row.ImageKey != "", CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 			Version: row.Version, LikeCount: row.LikeCount, CommentCount: row.CommentCount,
 		}}
@@ -229,6 +236,8 @@ func (s *Service) candidates(ctx context.Context, r *spacepb.FeedQuery, pos key,
 	switch r.Feed {
 	case "public", "":
 		q = q.Where(p.Fields{"visibility": "public"})
+	case "following":
+		q = q.Where(p.Fields{"author": friends, "visibility": "public", "parent_id": ""})
 	case "friends":
 		q = q.Where(clause.Or(p.Ne("visibility", "private"), p.Eq("author", p.UID(ctx))))
 		if len(friends) <= 2000 {
@@ -255,6 +264,9 @@ func (s *Service) candidates(ctx context.Context, r *spacepb.FeedQuery, pos key,
 }
 
 func (s *Service) ListPosts(ctx context.Context, r *spacepb.FeedQuery) (*spacepb.Posts, error) {
+	if r.Feed == "following" {
+		return s.followingFeed(ctx, r)
+	}
 	if r.Feed == "recommended" {
 		return s.recommended(ctx, r)
 	}

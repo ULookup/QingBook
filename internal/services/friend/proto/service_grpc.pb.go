@@ -20,24 +20,27 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Friend_GetContact_FullMethodName        = "/qingshu.friend.Friend/GetContact"
-	Friend_ListContacts_FullMethodName      = "/qingshu.friend.Friend/ListContacts"
-	Friend_SendGreeting_FullMethodName      = "/qingshu.friend.Friend/SendGreeting"
-	Friend_CheckGreeting_FullMethodName     = "/qingshu.friend.Friend/CheckGreeting"
-	Friend_DecideGreeting_FullMethodName    = "/qingshu.friend.Friend/DecideGreeting"
-	Friend_ApplyFriend_FullMethodName       = "/qingshu.friend.Friend/ApplyFriend"
-	Friend_DecideFriend_FullMethodName      = "/qingshu.friend.Friend/DecideFriend"
-	Friend_ChangeContact_FullMethodName     = "/qingshu.friend.Friend/ChangeContact"
-	Friend_SetGreetingPolicy_FullMethodName = "/qingshu.friend.Friend/SetGreetingPolicy"
-	Friend_GetGreetingPolicy_FullMethodName = "/qingshu.friend.Friend/GetGreetingPolicy"
-	Friend_ReportGreeting_FullMethodName    = "/qingshu.friend.Friend/ReportGreeting"
-	Friend_CheckDirectAccess_FullMethodName = "/qingshu.friend.Friend/CheckDirectAccess"
-	Friend_CheckDirectReads_FullMethodName  = "/qingshu.friend.Friend/CheckDirectReads"
-	Friend_ResolvePair_FullMethodName       = "/qingshu.friend.Friend/ResolvePair"
-	Friend_BatchRelations_FullMethodName    = "/qingshu.friend.Friend/BatchRelations"
-	Friend_ListFriendIDs_FullMethodName     = "/qingshu.friend.Friend/ListFriendIDs"
-	Friend_ListDirects_FullMethodName       = "/qingshu.friend.Friend/ListDirects"
-	Friend_GreetingEvidence_FullMethodName  = "/qingshu.friend.Friend/GreetingEvidence"
+	Friend_GetContact_FullMethodName         = "/qingshu.friend.Friend/GetContact"
+	Friend_ListContacts_FullMethodName       = "/qingshu.friend.Friend/ListContacts"
+	Friend_SendGreeting_FullMethodName       = "/qingshu.friend.Friend/SendGreeting"
+	Friend_CheckGreeting_FullMethodName      = "/qingshu.friend.Friend/CheckGreeting"
+	Friend_DecideGreeting_FullMethodName     = "/qingshu.friend.Friend/DecideGreeting"
+	Friend_ApplyFriend_FullMethodName        = "/qingshu.friend.Friend/ApplyFriend"
+	Friend_DecideFriend_FullMethodName       = "/qingshu.friend.Friend/DecideFriend"
+	Friend_ChangeContact_FullMethodName      = "/qingshu.friend.Friend/ChangeContact"
+	Friend_SetGreetingPolicy_FullMethodName  = "/qingshu.friend.Friend/SetGreetingPolicy"
+	Friend_GetGreetingPolicy_FullMethodName  = "/qingshu.friend.Friend/GetGreetingPolicy"
+	Friend_ReportGreeting_FullMethodName     = "/qingshu.friend.Friend/ReportGreeting"
+	Friend_CheckDirectAccess_FullMethodName  = "/qingshu.friend.Friend/CheckDirectAccess"
+	Friend_CheckDirectReads_FullMethodName   = "/qingshu.friend.Friend/CheckDirectReads"
+	Friend_ResolvePair_FullMethodName        = "/qingshu.friend.Friend/ResolvePair"
+	Friend_BatchRelations_FullMethodName     = "/qingshu.friend.Friend/BatchRelations"
+	Friend_ListFriendIDs_FullMethodName      = "/qingshu.friend.Friend/ListFriendIDs"
+	Friend_ListDirects_FullMethodName        = "/qingshu.friend.Friend/ListDirects"
+	Friend_GreetingEvidence_FullMethodName   = "/qingshu.friend.Friend/GreetingEvidence"
+	Friend_SetContactLabel_FullMethodName    = "/qingshu.friend.Friend/SetContactLabel"
+	Friend_ManageContactGroup_FullMethodName = "/qingshu.friend.Friend/ManageContactGroup"
+	Friend_ListContactLabels_FullMethodName  = "/qingshu.friend.Friend/ListContactLabels"
 )
 
 // FriendClient is the client API for Friend service.
@@ -62,6 +65,9 @@ type FriendClient interface {
 	ListFriendIDs(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*proto.IDs, error)
 	ListDirects(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*proto.Grants, error)
 	GreetingEvidence(ctx context.Context, in *Report, opts ...grpc.CallOption) (*Evidence, error)
+	SetContactLabel(ctx context.Context, in *LabelWrite, opts ...grpc.CallOption) (*ContactLabel, error)
+	ManageContactGroup(ctx context.Context, in *GroupEdit, opts ...grpc.CallOption) (*ContactGroup, error)
+	ListContactLabels(ctx context.Context, in *LabelQuery, opts ...grpc.CallOption) (*Labels, error)
 }
 
 type friendClient struct {
@@ -252,6 +258,36 @@ func (c *friendClient) GreetingEvidence(ctx context.Context, in *Report, opts ..
 	return out, nil
 }
 
+func (c *friendClient) SetContactLabel(ctx context.Context, in *LabelWrite, opts ...grpc.CallOption) (*ContactLabel, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ContactLabel)
+	err := c.cc.Invoke(ctx, Friend_SetContactLabel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *friendClient) ManageContactGroup(ctx context.Context, in *GroupEdit, opts ...grpc.CallOption) (*ContactGroup, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ContactGroup)
+	err := c.cc.Invoke(ctx, Friend_ManageContactGroup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *friendClient) ListContactLabels(ctx context.Context, in *LabelQuery, opts ...grpc.CallOption) (*Labels, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Labels)
+	err := c.cc.Invoke(ctx, Friend_ListContactLabels_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // FriendServer is the server API for Friend service.
 // All implementations must embed UnimplementedFriendServer
 // for forward compatibility.
@@ -274,6 +310,9 @@ type FriendServer interface {
 	ListFriendIDs(context.Context, *proto.Empty) (*proto.IDs, error)
 	ListDirects(context.Context, *proto.Empty) (*proto.Grants, error)
 	GreetingEvidence(context.Context, *Report) (*Evidence, error)
+	SetContactLabel(context.Context, *LabelWrite) (*ContactLabel, error)
+	ManageContactGroup(context.Context, *GroupEdit) (*ContactGroup, error)
+	ListContactLabels(context.Context, *LabelQuery) (*Labels, error)
 	mustEmbedUnimplementedFriendServer()
 }
 
@@ -337,6 +376,15 @@ func (UnimplementedFriendServer) ListDirects(context.Context, *proto.Empty) (*pr
 }
 func (UnimplementedFriendServer) GreetingEvidence(context.Context, *Report) (*Evidence, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GreetingEvidence not implemented")
+}
+func (UnimplementedFriendServer) SetContactLabel(context.Context, *LabelWrite) (*ContactLabel, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetContactLabel not implemented")
+}
+func (UnimplementedFriendServer) ManageContactGroup(context.Context, *GroupEdit) (*ContactGroup, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ManageContactGroup not implemented")
+}
+func (UnimplementedFriendServer) ListContactLabels(context.Context, *LabelQuery) (*Labels, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListContactLabels not implemented")
 }
 func (UnimplementedFriendServer) mustEmbedUnimplementedFriendServer() {}
 func (UnimplementedFriendServer) testEmbeddedByValue()                {}
@@ -683,6 +731,60 @@ func _Friend_GreetingEvidence_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Friend_SetContactLabel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LabelWrite)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FriendServer).SetContactLabel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Friend_SetContactLabel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FriendServer).SetContactLabel(ctx, req.(*LabelWrite))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Friend_ManageContactGroup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GroupEdit)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FriendServer).ManageContactGroup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Friend_ManageContactGroup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FriendServer).ManageContactGroup(ctx, req.(*GroupEdit))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Friend_ListContactLabels_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LabelQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FriendServer).ListContactLabels(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Friend_ListContactLabels_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FriendServer).ListContactLabels(ctx, req.(*LabelQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Friend_ServiceDesc is the grpc.ServiceDesc for Friend service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -761,6 +863,18 @@ var Friend_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GreetingEvidence",
 			Handler:    _Friend_GreetingEvidence_Handler,
+		},
+		{
+			MethodName: "SetContactLabel",
+			Handler:    _Friend_SetContactLabel_Handler,
+		},
+		{
+			MethodName: "ManageContactGroup",
+			Handler:    _Friend_ManageContactGroup_Handler,
+		},
+		{
+			MethodName: "ListContactLabels",
+			Handler:    _Friend_ListContactLabels_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

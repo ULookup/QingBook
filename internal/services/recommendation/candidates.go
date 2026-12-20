@@ -20,7 +20,7 @@ const (
 	strategyVersion = "space-v1"
 )
 
-func (s *Service) firstPage(ctx context.Context, limit int) (*recommendationpb.Candidates, string, error) {
+func (s *Service) firstPage(ctx context.Context, limit int, policy *recommendationpb.CandidateQuery) (*recommendationpb.Candidates, string, error) {
 	uid, db := p.UID(ctx), s.DB.WithContext(ctx)
 	var pool []Feature
 	err := db.Where(p.Fields{"active": true}).Where(p.Ne("author", uid)).
@@ -29,7 +29,7 @@ func (s *Service) firstPage(ctx context.Context, limit int) (*recommendationpb.C
 		return nil, "", err
 	}
 	// Keep the tracing ID independent of the private snapshot lookup key.
-	all := &recommendationpb.Candidates{RequestId: p.ID("rec"), StrategyVersion: strategyVersion}
+	all := &recommendationpb.Candidates{RequestId: p.ID("rec"), StrategyVersion: strategyVersion, PolicyVersion: policy.PolicyVersion}
 	if len(pool) == 0 {
 		all.ColdStart = true
 		return all, "", nil
@@ -39,11 +39,44 @@ func (s *Service) firstPage(ctx context.Context, limit int) (*recommendationpb.C
 		ids = append(ids, post.PostID)
 	}
 	var prefs []Preference
-	if err := db.Where(p.Fields{"uid": uid, "post_id": ids}).Find(&prefs).Error; err != nil {
+	if err := db.Where(p.Fields{"uid": p.RankingActor(uid, policy.Generation), "post_id": ids}).Find(&prefs).Error; err != nil {
 		return nil, "", err
+	}
+	if policy.Generation > 0 {
+		var hidden []string
+		if err := db.Model(&Preference{}).Where(p.Fields{"uid": uid, "post_id": ids, "hidden": true}).Pluck("post_id", &hidden).Error; err != nil {
+			return nil, "", err
+		}
+		for _, id := range hidden {
+			prefs = append(prefs, Preference{PostID: id, Hidden: true})
+		}
 	}
 	now := p.Now()
 	all.Candidates = rank(pool, prefs, now)
+	if len(policy.ReducedAuthors) > 0 {
+		authors := map[string]string{}
+		for _, post := range pool {
+			authors[post.PostID] = post.Author
+		}
+		reduced := map[string]bool{}
+		for _, id := range policy.ReducedAuthors {
+			reduced[id] = true
+		}
+		var tail []*recommendationpb.Candidate
+		kept := all.Candidates[:0]
+		for _, c := range all.Candidates {
+			id := authors[c.PostId]
+			if first, ok := reduced[id]; ok {
+				if first {
+					tail = append(tail, c)
+					reduced[id] = false
+				}
+			} else {
+				kept = append(kept, c)
+			}
+		}
+		all.Candidates = append(kept, tail...)
+	}
 	if len(all.Candidates) <= limit {
 		return all, "", nil
 	}
@@ -94,9 +127,12 @@ func (s *Service) GetCandidates(ctx context.Context, r *recommendationpb.Candida
 	var key string
 	var err error
 	if r.Cursor == "" {
-		all, key, err = s.firstPage(ctx, limit)
+		all, key, err = s.firstPage(ctx, limit, r)
 	} else {
 		all, key, start, err = s.resume(ctx, r.Cursor)
+	}
+	if err == nil && all.PolicyVersion != r.PolicyVersion {
+		return nil, p.Invalid
 	}
 	if err != nil || key == "" {
 		return all, err

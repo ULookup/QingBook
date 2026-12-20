@@ -1,28 +1,30 @@
 # 青书客户端网关接口参考
 
-适用协议 **v1**。网关提供 **2 个接入点、118 个公开命令**。客户端通过 `operation` 指定命令，业务字段放在 `payload` 中。
+适用协议 **v1**。网关提供 **2 个接入点、189 个公开命令**。客户端通过 `operation` 指定命令，业务字段放在 `payload` 中。
 
 | 接入点 | 本地默认地址 | 可调用范围 |
 | --- | --- | --- |
-| HTTP POST | `http://127.0.0.1:8080/api/command` | 全部 118 个命令。`Register`、`Login`、`RefreshSession` 仅走 HTTP，其余 115 个需要访问令牌 |
-| WebSocket GET 升级 | `ws://127.0.0.1:8080/ws` | 认证后的 115 个命令，以及服务端主动发送的变更提示 |
+| HTTP POST | `http://127.0.0.1:8080/api/command` | 全部 189 个命令。`Register`、`Login`、`RefreshSession` 仅走 HTTP，其余 186 个需要访问令牌 |
+| WebSocket GET 升级 | `ws://127.0.0.1:8080/ws` | 认证后的 186 个命令，以及服务端主动发送的变更提示 |
 
 `make run` 使用上表地址，Compose 默认双网关端口为 `18080` 和 `18081`。部署时替换主机和端口，公网使用 HTTPS / WSS。管理端口上的探针、指标、审核和模型配置，以及内部 gRPC 方法均不属于客户端接口。
+
+**P1 / P2 联调**　[新增 71 个命令及已有接口扩展](qb-server-api.md)覆盖 QB04～QB20。本页按服务列出全部公开命令的请求、成功响应类型和调用条件。登录后先查[业务能力](#业务能力)，再按场景接入。跨服务流程见[群管理](qb-group-api.md)、[聊天媒体](qb-media-api.md)、[活动协作](qb-calendar-api.md)与[本地验收](qb-local-acceptance.md)。
 
 **接入指南**　[HTTP 报文](#http-报文) · [WebSocket 与推送](#websocket-与推送) · [字段约定](#字段约定) · [分页速查](#分页速查) · [多端同步](#多端同步流程) · [错误处理](#错误处理) · [可运行示例](#本地联调示例)
 
 | 命令索引 | 数量 | 常用场景 |
 | --- | ---: | --- |
 | [账号与设备](#账号与设备) | 6 | 注册、登录、令牌轮换、管理设备会话 |
-| [资料与头像](#资料与头像) | 5 | 本人资料、访客视图、批量查人、图片上传 |
-| [联系人与单聊](#联系人与单聊) | 10 | 招呼、申请好友、建立私聊、拉黑、举报 |
-| [群组与授权](#群组与授权) | 8 | 建群、[入群与成员管理](#changemember-动作)、审计、群 AI授权 |
-| [消息与时间线](#消息与时间线) | 8 | [发送与查证](#发送与查证)、[补拉、历史与搜索](#补拉与历史)、[撤回与回应](#撤回与回应) |
-| [会话与个人变更](#会话与个人变更) | 5 | 会话列表、跨端增量、置顶、清角标、个人删除 |
+| [资料与头像](#资料与头像) | 6 | 本人资料、访客视图、批量查人、图片上传、[能力查询](#业务能力) |
+| [联系人与单聊](#联系人与单聊) | 13 | 招呼、申请好友、建立私聊、拉黑、举报、[私有备注与分组](#联系人备注与分组) |
+| [群组与授权](#群组与授权) | 20 | 建群、[入群与成员管理](#changemember-动作)、审计、群 AI授权、[重要公告](#重要公告与确认)、[来源入群](#入群链接与来源申请) |
+| [消息与时间线](#消息与时间线) | 18 | [发送与查证](#发送与查证)、[补拉、历史与搜索](#补拉与历史)、[撤回与回应](#撤回与回应)、[图片与 PDF](#聊天图片与群文件)、[讨论串](#群消息讨论串) |
+| [会话与个人变更](#会话与个人变更) | 11 | 会话列表、跨端增量、置顶、清角标、个人删除、[稍后处理](#稍后处理)、[讨论订阅](#讨论订阅) |
 | [阅读回执](#阅读回执) | 3 | 上报实际查看、读取已读区间、读者名单 |
-| [生活空间与通知](#生活空间与通知) | 21 | [动态、推荐与搜索](#动态与互动)、[评论与回复](#评论与回复)、[站内通知与举报](#站内通知与举报) |
-| [日程与群活动](#日程与群活动) | 25 | [个人安排与冲突检查](#个人安排)、[发布活动与报名](#群活动)、[活动草稿与约时间](#活动草稿与约时间)、站内提醒 |
-| [助手与群补全](#助手与群补全) | 27 | [对话与记忆](#对话与记忆)、[操作确认](#操作预览与确认)、[群输入补全](#群输入补全)、[群聊分析与历史](#群聊分析与历史)、[表达与生活空间](#表达与生活空间) |
+| [生活空间与通知](#生活空间与通知) | 34 | [动态、推荐与搜索](#动态与互动)、[评论与回复](#评论与回复)、[站内通知与举报](#站内通知与举报)、[关注与偏好](#关注与推荐偏好)、[相册导出](#相册导出到空间)、[招募](#公开招募) |
+| [日程与群活动](#日程与群活动) | 50 | [个人安排与冲突检查](#个人安排)、[发布活动与报名](#群活动)、[活动草稿与约时间](#活动草稿与约时间)、站内提醒、[约见](#双人约见卡)、[周计划](#每周重复安排)、[复制](#群活动列表与复制)、[候补](#名额与候补)、[反馈](#自愿签到与反馈)、[分工](#筹备任务)、[相册](#活动相册) |
+| [助手与群补全](#助手与群补全) | 28 | [对话与记忆](#对话与记忆)、[操作确认](#操作预览与确认)、[群输入补全](#群输入补全)、[群聊分析与历史](#群聊分析与历史)、[表达与生活空间](#表达与生活空间)、[活动选段](#活动选段与时间解析)、[任务草案](#筹备任务草案) |
 
 ## HTTP 报文
 
@@ -83,7 +85,7 @@ HTTP 200 成功响应中，`code` 表示命令执行结果，`payload.status` �
 
 - 网关拒绝未知外层字段、未知业务字段、多个连续 JSON 值和不支持的协议版本。受保护命令先验令牌再解析业务参数。请勿在外层加 `user_id` 或自定义身份字段。
 - HTTP **整个请求体**上限为 1536 KiB（1,572,864 字节），包括 JSON 和 Base64 的开销。正常响应使用 `application/json`，网关设置 `Cache-Control: no-store`。部分入口拒绝直接返回文本，见[错误处理](#错误处理)。
-- 普通命令网关超时默认 5 秒，`CompleteGroup` 至少 12 秒，其余可能调用模型的命令至少 45 秒。客户端应给网络传输留余量。超时或断网时写入结果可能未知。
+- 普通命令网关超时默认 5 秒，`CompleteGroup` 至少 12 秒，其余可能调用模型的命令（含 `PreviewActivityTasks`）至少 45 秒。客户端应给网络传输留余量。超时或断网时写入结果可能未知。
 - HTTP 和 WS 共用来源校验。无 `Origin` 时放行。有值时，配置了 `QS_ALLOWED_ORIGIN` 就要求完整匹配，否则要求 HTTP(S) 来源的主机和端口与请求 `Host` 一致。网关未提供跨域预检及 CORS 响应头，浏览器可用同源反向代理，跨域 HTTP 需由部署层另行支持。
 
 ## WebSocket 与推送
@@ -123,6 +125,15 @@ HTTP 200 成功响应中，`code` 表示命令执行结果，`payload.status` �
 | `calendar.changed` | 本人日历 | 按当前页面刷新 `ListSchedules` 或约时间投票 |
 | `group_ai.changed` | `conversation_id` | 重新读取 `GetGroupAI`，丢弃旧授权下的建议 |
 | `assistant.changed` | 本人助手 | 按页面刷新线程、AI 历史、待回应、操作状态或记忆 |
+| `contact_label.changed` | 本人私有标签 | 刷新 `ListContactLabels`，重建本人搜索索引 |
+| `announcement.changed` | `conversation_id` | 重查公告、本人回执和管理进度 |
+| `join_link.changed` | `conversation_id` | 管理端刷新 `ListJoinLinks` |
+| `entry.changed` | 本人来源申请，无群号 | 刷新 `ListMyEntryRequests`，获批后再读群详情 |
+| `file.scan_completed` | 上传人，无文件编号 | 按本地保存的上传编号调用 `GetChatFileStatus` |
+| `meetup.changed` | 单聊 `conversation_id` | 由当前卡片的 `meetup_id` 重读 `GetMeetup` |
+| `album.changed` | 群 `conversation_id` | 刷新正在展示的活动相册，删除失效缓存 |
+| `follow.changed` | 关注双方 | 刷新关注关系与关注流首屏 |
+| `ranking.policy_changed` | 本人推荐偏好 | 丢弃旧游标，重读设置和推荐首屏 |
 
 提示可能合并、重复、延迟或丢失。不要依赖收到推送来确认一次写入、已下载或已读。`session.changed` 由网关内部处理，客户端需要处理令牌失效和连接关闭。
 
@@ -236,6 +247,16 @@ Avatar { data:bytes, content_type }
 }
 ```
 
+### 业务能力
+
+登录、切换账号或遇到分享操作被拒时查询。版本号只说明业务能力清单的修订，外层 `protocol_version` 仍传 `1`。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `GetBusinessCapabilities` | `{}` | `BusinessCapabilities` | 返回 `revision:int32`（当前 1）、`supported:string[]` 和 `paused:string[]`。支持列表为 QB04 至 QB20，暂停列表优先 |
+
+当网关暂停分享时，`paused` 含 `QB07, QB13, QB16, QB17, QB19`。停用上传、媒体发送、相册新增与导出、招募创建与发布、入群链接签发、来源申请和批准。保留已授权的读取、状态查询、取消、移除、撤销、关闭、拒绝及普通聊天。HTTP 和 WS 均可能返回 `FORBIDDEN`。清单不授予成员权限，也不保证扫描器或模型在线。
+
 ## 联系人与单聊
 
 | operation | 请求 payload | 成功 payload | 使用说明 |
@@ -270,16 +291,28 @@ GreetingPolicy { enabled:bool }
 
 发送前检查 `direct_allowed` 或会话 `grant.can_send`。删除好友、关闭或拉黑会撤销发送权限，保留可读历史。解除拉黑不会恢复原授权。对方账号停用时已有联系人仍可能返回，发送权限会关闭。联系受限时统一提示“当前无法联系”。
 
+### 联系人备注与分组
+
+仅本人可见。须已获直接聊天授权，待处理招呼不满足条件。用 `GetContact.version` 作为 `relation_version`，标签和分组各自维护版本。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `ManageContactGroup` | `operation_id, action, group_id?, name?, expected_version?:int64` | `ContactGroup` | `create` 传名称，`rename` 传组号、当前版本和新名称，`delete` 传组号和版本。删组保留备注 |
+| `SetContactLabel` | `operation_id, peer_id, relation_version:int64, label_version:int64, alias, group_ids:string[]` | `ContactLabel` | 全量替换，首次标签版本 0。空串清备注，空数组清分组。最多 64 字、32 个不同的本人分组 |
+| `ListContactLabels` | `group_id?, cursor?, limit?:int32` | `Labels` | 返回 `groups, labels, next`。按 `group_id` 筛选标签，按联系人编号续页 |
+
+分组返回 `group_id, name, version`，标签返回 `peer_id, alias, group_ids, version`。最后一项私聊授权失效后清除相关标签。备注不得进入共享资料、群提及、转发或其他账号的本地索引。
+
 ## 群组与授权
 
 **先找到本人在群内的身份。** 群 ID 就是 `conversation_id`。在 `GetGroup` 返回的 `members` 中按当前 `user_id` 找到自己的 `membership_epoch`，或从 `SyncOverview` 的 `grant` 取得。`member_version` 是全群操作版本，每次成功变更都会推进。`membership_epoch` 只标识本次入群，离群再加入会更换。请勿用群版本、别人的身份或数组首项代替。
 
 | operation | 请求 payload | 成功 payload | 使用说明 |
 | --- | --- | --- | --- |
-| `CreateGroup` | `name, operation_id` | `GroupInfo` | 群名 1～60 字符。创建者为 `owner`，初始群版本和创建者身份均为 `"1"` |
-| `ListGroups` | `{}` | `Groups` | 本人已加入、申请中或受邀的群。列表中已加入的群只带本人 `Member`，无完整名单、公告或授权详情 |
+| `CreateGroup` | `name, operation_id, entry_only?:bool` | `GroupInfo` | 群名 1～60 字符。创建者为 `owner`，初始群版本和创建者身份均为 `"1"` |
+| `ListGroups` | `{}` | `Groups` | 本人已加入、普通申请中或受邀的群。来源申请在批准前单独查 `ListMyEntryRequests`。列表中已加入的群只带本人 `Member`，无完整名单、公告或授权详情 |
 | `GetGroup` | `conversation_id` | `GroupInfo` | 非成员可读基础信息和本人 `invited/applied`。成员另有公告、名单、本人 AI 视图。群主及管理员另有申请和邀请名单 |
-| `ChangeMember` | `conversation_id, membership_epoch?:int64, action, expected_version:int64, operation_id, user_id?, announcement?` | `GroupInfo` | `expected_version` 取最新 `member_version`，至少 1。成员须传本人 `membership_epoch`，其他要求见[动作表](#changemember-动作)。退群、解散成功仅返回会话编号、新版本和人数等摘要 |
+| `ChangeMember` | `conversation_id, membership_epoch?:int64, action, expected_version:int64, operation_id, user_id?, announcement?, require_ack?:bool, ack_deadline?:int64, replace_ack?:bool, join_request_id?, entry_only?:bool` | `GroupInfo` | `expected_version` 取最新 `member_version`，至少 1。成员须传本人 `membership_epoch`，其他要求见[动作表](#changemember-动作)。退群、解散成功仅返回会话编号、新版本和人数等摘要 |
 | `GroupAudit` | `conversation_id, membership_epoch:int64` | `Audit` | 仅群主、管理员。最近 100 条，时间和版本倒序。`result` 为 `OK` 或已记录的拒绝码，拒绝不推进群版本 |
 | `GetGroupAI` | `conversation_id, membership_epoch:int64` | `GroupAI` | 读取统一的 AI授权，默认关闭。`can_manage` 表示本人能否修改 |
 | `SetGroupAI` | `conversation_id, membership_epoch:int64, operation_id, enabled:bool, expected_version:int64` | `GroupAI` | 群主或管理员，`expected_version` 取 `group_version`，首次为 `"0"` |
@@ -289,7 +322,7 @@ GreetingPolicy { enabled:bool }
 GroupInfo {
   conversation_id, name, announcement, member_version:int64, members:Member[],
   applicants:string[], invitees:string[], member_count:int32, invited:bool, applied:bool,
-  ai:GroupAI
+  ai:GroupAI, entry_only:bool
 }
 Member { user_id, membership_epoch:int64, joined_at_seq:int64, role, muted:bool }
 Groups { groups:GroupInfo[] }
@@ -312,11 +345,12 @@ GroupAI {
 | `apply`、`withdraw` | 非成员 | 申请加入、撤销已有申请。`membership_epoch` 为 `"0"` 或省略 |
 | `accept`、`decline` | 受邀非成员 | 接受、拒绝本人的邀请。身份传 `"0"` 或省略 |
 | `invite`、`cancel_invite` | 群主、管理员 | 传目标 `user_id`。邀请会检查账号状态及双方联系限制 |
-| `approve`、`reject` | 群主、管理员 | 传申请人 `user_id`，批准或拒绝其申请 |
+| `approve`、`reject` | 群主、管理员 | 普通申请传申请人 `user_id`。来源申请还须传 `join_request_id`，取自 `ListEntryRequests` |
 | `mute`、`unmute` | 群主、管理员 | 目标只能是普通成员。禁言限制发言和回应，仍可读取 |
 | `remove` | 群主、管理员 | 群主可移除管理员或普通成员，管理员只能移除普通成员 |
 | `leave` | 非群主成员 | 主动退群。群主须先转让或解散 |
-| `announce` | 群主、管理员 | 传 `announcement`，最多 2000 字符，传空字符串清除 |
+| `announce` | 群主、管理员 | 传 `announcement`，最多 2000 字。重要公告另传 `require_ack=true` 和未来的 `ack_deadline`。改回普通公告或清空重要公告须传 `replace_ack=true`，同时关闭确认并清空期限 |
+| `entry_only` | 群主 | 传同名布尔字段切换仅来源申请。开启后禁止普通 `apply` 及旧普通申请获批，保留定向邀请 |
 | `promote`、`demote`、`transfer` | 群主 | 指定在群的其他成员，分别设为管理员、普通成员或新群主。转让后原群主为普通成员 |
 | `dissolve` | 群主 | 解散群，所有成员失去访问权限 |
 
@@ -335,6 +369,54 @@ GroupAI {
 
 群设置只展示一个“AI授权”开关。群主或管理员开启后，全体成员和之后入群的成员都可直接使用。`usage_notice` 用于说明取数范围。旧字段 `personal_enabled`、`personal_version` 只镜像群开关和版本。关闭后停止新的群内推理，丢弃在途生成。历史仍按本人当前可见范围读取，退群重入后旧身份的记录不可见。
 
+### 重要公告与确认
+
+发布通过 `ChangeMember(action=announce)`。`version` 取当前公告版本，和后续 `member_version` 分开维护。公告已读、通知已读、本人确认分别记录。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `GetAnnouncementAck` | `conversation_id, membership_epoch:int64` | `AnnouncementAck` | 返回 `announcement, version, deadline, status, my_state`。`status` 为 `none / open / closed`，`my_state` 为 `not_required / pending / acknowledged / expired` |
+| `AcknowledgeAnnouncement` | `conversation_id, membership_epoch:int64, version:int64, operation_id` | `AnnouncementAck` | 仅本轮目标本人提交，双端重试仅计一次。重入不继承原任务 |
+| `NudgeAnnouncement` | `conversation_id, membership_epoch:int64, version:int64, operation_id` | `AnnouncementAck` | 仅管理者。每版最多两次，间隔至少 24 小时，空集合不耗额度。重新读取 `progress.next_nudge_at` 决定可催时间 |
+
+管理者能看 `progress` 中的 `target_count, acknowledged_count, pending_count, nudge_count, next_nudge_at`，无成员明细。已确认、离群或截止的目标在新催办投递前被过滤。打开旧通知仍须以当前回执为准。
+
+### 入群链接与来源申请
+
+管理操作始终使用目标群的 `conversation_id` 和操作者本人的有效 `membership_epoch`。申请人登录后从链接或[公开招募](#公开招募)进入，无需知道群号。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `CreateJoinLink` | `conversation_id, membership_epoch:int64, operation_id, public_intro, expires_at:int64, acknowledge_history:bool` | `Link` | 群主或管理员。简介 1～160 字，有效期最多 7 天，须确认历史披露。首次成功响应含 `secret` |
+| `ListJoinLinks` | `conversation_id, membership_epoch:int64, cursor?, limit?:int32` | `Links` | 管理者读取 `items, next`，含链接编号、版本、状态、到期时间和申请数，不回传密值 |
+| `RevokeJoinLink` | `conversation_id, membership_epoch:int64, link_id, version:int64, operation_id` | `Link` | 使用链接版本。撤销使未决来源申请失效，已批准成员保留 |
+| `ResolveJoinLink` | `secret` | `EntryPreview` | 预览返回 `allowed_intro, expires_at, history_notice, my_state` 和符合资格时的短期引用。无效、过期、受限统一返回 `NOT_FOUND` |
+| `ApplyFromEntry` | `entry_ref, source_version:int64, acknowledge_history:bool, operation_id` | `EntryRequest` | 用户确认历史披露后传 `acknowledge_history=true`。同人同群跨入口仅一份未决申请 |
+| `GetEntryRequest` | `join_request_id` | `EntryRequest` | 本人查 `my_state`。待批、通过、拒绝、撤回、失效、到期依次为 `pending / approved / rejected / withdrawn / invalid / expired` |
+| `ListMyEntryRequests` | `cursor?, limit?:int32` | `EntryRequests` | 本人跨端恢复申请列表，读 `items, next`。批准前不返回目标群号 |
+| `WithdrawEntryRequest` | `join_request_id, operation_id` | `EntryRequest` | 本人撤回待批申请。与批准竞争时重新读取结果 |
+| `ListEntryRequests` | `conversation_id, membership_epoch:int64, cursor?, limit?:int32` | `EntryRequests` | 管理者查 `items, next, member_version`。审批用 `applicant_id` 作为 `ChangeMember.user_id`，同时传 `join_request_id` |
+
+**签发与恢复**　二维码和应用链接由客户端生成。密值只在首次签发时返回。丢失回包时，原样重试取 `link_id`，撤销后再签发。不要将 `secret` 或 `entry_ref` 写入请求路径、来源头、埋点或日志。
+
+**申请顺序**　`ResolveJoinLink` 和 `GetRecruitment` 都只在 `my_state=eligible` 时返回 `entry_ref, source_version, ref_expires_at`。引用绑定账号及来源，最长有效 10 分钟，且不超过来源期限。展示审批要求和入群后可读保留历史的提示，经用户同意再提交。以下为示例，引用和版本须来自同一次预览。
+
+```json
+{
+  "operation": "ApplyFromEntry",
+  "request_id": "apply-1",
+  "protocol_version": 1,
+  "payload": {
+    "entry_ref": "example-only",
+    "source_version": "2",
+    "acknowledge_history": true,
+    "operation_id": "join-20261220-1"
+  }
+}
+```
+
+申请人保留 `join_request_id`。获批后从结果读取 `conversation_id`，重新获取当前群身份。招募关联活动仍需主动报名，审批不会分配活动名额。见[共用申请规则](qb-group-api.md#qb16-与-qb19-共用申请)。
+
 ## 消息与时间线
 
 单聊使用 `Contact.conversation_id`，`membership_epoch` 省略或填 `"0"`。群聊使用群 ID。除 `GetSendResult` 外，本节每个群聊请求都必须带本人本次入群的 `membership_epoch`。下文会话设置和回执沿用此规则。
@@ -343,7 +425,7 @@ GroupAI {
 
 | operation | 请求 payload | 成功 payload | 使用说明 |
 | --- | --- | --- | --- |
-| `SendMessage` | `conversation_id, membership_epoch?:int64, client_msg_id, text, type?, reply_to?, mention_ids?:string[]` | `Commit` | 同步提交。`COMMITTED` 时取正式消息编号、序号和服务端时间 |
+| `SendMessage` | `conversation_id, membership_epoch?:int64, client_msg_id, text?, type?, reply_to?, mention_ids?:string[], thread_root_id?, upload_id?` | `Commit` | 同步提交。`COMMITTED` 时取正式消息编号、序号和服务端时间 |
 | `EnqueueMessage` | `conversation_id, membership_epoch?:int64, client_msg_id, text, type?, reply_to?, mention_ids?:string[]` | `Commit` | 需部署开启异步写入。队列确认后通常返回 `ACCEPTED`，保存凭证继续查证 |
 | `GetSendResult` | `conversation_id, client_msg_id, receipt_token?` | `Commit` | 仅查本人发送结果，无需当前群身份，不返回正文。可用于同步和异步发送 |
 
@@ -354,7 +436,7 @@ Commit {
 }
 ```
 
-- `type` 缺省为 `text`，`text` 为 1～4096 字符，可混排表情。`type="emoji"` 时 `text` 必须是服务端支持的单个表情字素簇，最多 128 字节。客户端只能发这两类，禁止填 `activity` 或使用 `hello-`、`card-` 开头的 `client_msg_id`。
+- `type` 缺省为 `text`，`text` 为 1～4096 字符，可混排表情。`type="emoji"` 时 `text` 必须是服务端支持的单个表情字素簇，最多 128 字节。`SendMessage` 还支持绑定上传的 `image` 和群聊 `pdf`，以及附 `reply_to` 和 `thread_root_id` 的群文本回复，见[媒体与讨论串](qb-media-api.md)。客户端禁止填 `activity`、`meetup_id` 或使用 `hello-`、`card-` 开头的 `client_msg_id`。
 - 单个表情按 Unicode 字素簇计数。当前[表情校验](../internal/services/message/message.go)允许首码点在 `U+1F000…U+1FAFF`、`U+2600…U+27BF` 内，或为 `©®™‼⁉↔↕↖↗↘↙↩↪⌚⌛⌨⏰⭐⭕〰㊗㊙` 之一，也接受以 `U+20E3` 结尾的单个字素簇。`SetReaction` 沿用同一校验。
 - `reply_to` 取同会话当前可见、未撤回消息的 `message_id`。`mention_ids` 仅用于群聊，最多 100 个不重复的当前成员 ID。单聊省略或传空数组。提及是结构化字段。
 - 先把发送编号、目标身份及完整参数持久化到本地待发记录。多设备可用 UUID 避免编号碰撞。`code="OK"` 后还要检查 `payload.status`。
@@ -379,6 +461,36 @@ Commit {
 }
 ```
 
+### 聊天图片与群文件
+
+媒体先上传，状态为 `ready` 后再以同一会话、同一 `client_msg_id` 和 `upload_id` 调用 `SendMessage`。图片传 `type=image`，群文件传 `type=pdf`。不要再传 `text`、引用、讨论根或提及。`EnqueueMessage` 不支持媒体和讨论串。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `UploadChatImage` | `conversation_id, membership_epoch?:int64, client_msg_id, image:Avatar` | `UploadStatus` | 私聊或群聊。`image` 为 `{content_type, data}`，JPEG 或 PNG，输入至多 1 MiB，宽高各至多 2048 |
+| `GetChatImage` | `conversation_id, membership_epoch?:int64, message_id, variant` | `Avatar` | `thumb` 取缩略图，`full` 取全尺寸。返回去元数据、转正后的 JPEG |
+| `BeginChatFile` | `conversation_id, membership_epoch:int64, client_msg_id, name, size:int64, digest` | `UploadStatus` | 群聊 PDF，文件名以 `.pdf` 结尾，1 字节至 8 MiB。传整文件摘要，保存 `upload_id, chunk_size, missing_parts` |
+| `PutChatFilePart` | `conversation_id, membership_epoch:int64, upload_id, index:int32, data:bytes, digest` | `UploadStatus` | 从第 0 片开始，传原始分片的摘要。同片重传可复用，不同内容冲突 |
+| `GetChatFileStatus` | `conversation_id, membership_epoch:int64, upload_id` | `UploadStatus` | 仅上传者查询。按 `missing_parts` 续传。查询不会重新启动检测 |
+| `FinishChatFile` | `conversation_id, membership_epoch:int64, upload_id` | `UploadStatus` | 完整后校验并检测。缺片为 `VERSION_CONFLICT`。`scanning` 时退避后重试本命令 |
+| `CancelChatFile` | `conversation_id, membership_epoch:int64, upload_id` | `UploadStatus` | 未绑定时取消。已发送的文件使用 `Recall` |
+| `ListGroupFiles` | `conversation_id, membership_epoch:int64, cursor?, limit?:int32` | `GroupFiles` | 当前群按序号倒序返回 `files, next`。用 `message_id, seq` 定位原消息 |
+| `ReadChatFilePart` | `conversation_id, membership_epoch:int64, message_id, index:int32` | `FilePart` | 每片复核来源权限。校验 `data, digest`，按 `has_more` 决定是否递增序号 |
+
+`UploadStatus` 包含 `upload_id, state, expires_at`，图片另有 `width, height`，文件另有 `chunk_size, missing_parts`。上传后 1 小时内绑定，重试不续期。超时先查 `GetSendResult`，同一意图保留原编号。只有确认未提交且上传已失效时才换编号重传。
+
+**文件状态**　`uploading → scanning → ready → bound`。检测不可用或超时保持隔离。`cancelled / rejected / expired / revoked` 时停止发送。每片 512 KiB，末片按剩余长度。`digest` 为原始字节的 SHA-256 小写十六进制，`data` 为 Base64。下载后复核整文件大小和摘要。上传、续传、列表、翻页及下载都要传目标群和自己的当前代次，失权即停止。见[文件兼容范围与恢复](qb-media-api.md#qb13-群聊-pdf)。
+
+### 群消息讨论串
+
+首条讨论用同步 `SendMessage`，令 `thread_root_id` 和 `reply_to` 都等于根消息编号。后续保留根编号，`reply_to` 改为直接父消息。省略根编号只产生普通引用。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `ListThread` | `conversation_id, membership_epoch:int64, anchor_message_id, cursor?, limit?:int32` | `ThreadPage` | 从根或可见答复进入。返回 `root, replies, next, can_reply`，答复按主线序号升序。根失效后从答复进入可见空根且不能追加 |
+
+主线与讨论页按同一个 `message_id` 合并。仅对实际展示的序号调用 `ReportViewed`，不要把讨论的最大序号当作已下载或已读上界。[讨论订阅](#讨论订阅)使用根编号。
+
 ### 补拉与历史
 
 | operation | 请求 payload | 成功 payload | 使用说明 |
@@ -397,7 +509,8 @@ Item {
   message_id, seq:int64, sender_id, server_time:int64, type, text, reply_to,
   mention_ids:string[], recalled:bool, reactions:map<string,int32>, my_reaction,
   reaction_version:int64, state_seq:int64, reply_preview, reply_unavailable:bool,
-  client_msg_id, mentioned_me:bool, reply_retryable:bool, activity:ActivityCard
+  client_msg_id, mentioned_me:bool, reply_retryable:bool, activity:ActivityCard,
+  thread_root_id, width:int32, height:int32, file_name, file_size:int64, meetup_id
 }
 ActivityCard { activity_id, version:int64 }
 ```
@@ -407,7 +520,7 @@ ActivityCard { activity_id, version:int64 }
 - **历史和搜索**初次省略 `before_seq`。序号和时间都要非负，超过 `through_seq + 1` 的 `before_seq` 按 `through_seq + 1` 处理。当 `has_more=true` 时，取 `next_before` 作为新 `before_seq`，保留上界、时间和关键字。`from_time`、`to_time` 对原发送时间做闭区间筛选，单端省略或 `"0"` 表示该端不限制。过滤后可出现空页，仍看 `has_more`。历史页的 `events` 为空，不能用它推进增量进度。
 - `Item.seq` 为消息原序号，`state_seq` 为最近一次状态变化的序号。按 `message_id` 合并并拒绝较旧状态。只有本人发出的消息才带非空 `client_msg_id`。`mentioned_me` 还考虑入群边界、发送者和联系限制，直接使用服务端计算结果。
 - `reply_preview` 最多 120 字符。`reply_retryable=true` 表示引用暂时无法加载，`reply_unavailable=true` 表示原文不可展示。撤回或个人删除后同步清理本地引用预览。`recalled=true` 时仅显示撤回占位。
-- `type` 还可能为 `greeting` 或 `activity`。活动卡只含发布时的引用和版本，按 `activity.activity_id` 加当前群身份调用 `GetActivity` 读取最新详情。撤回卡片不会取消活动。
+- `type` 还可能为 `greeting`、`activity` 或 `meetup`。约见卡用 `meetup_id` 调用 `GetMeetup`，当前私聊授权和卡片可见性均须有效。活动卡只含发布时的引用和版本，按 `activity.activity_id` 加当前群身份调用 `GetActivity` 读取最新详情。撤回卡片不会取消活动。
 
 ### 撤回与回应
 
@@ -440,7 +553,7 @@ OverviewItem {
 }
 Grant {
   conversation_id, membership_epoch:int64, joined_at_seq:int64, peer_id, name,
-  can_send:bool, member_version:int64, pending:bool, role
+  can_send:bool, member_version:int64, pending:bool, role, direct_generation:int64
 }
 Head { conversation_id, seq:int64, updated_at:int64, min_after_seq:int64 }
 Changes { revision:int64, changes:Change[], has_more:bool }
@@ -451,11 +564,33 @@ Change {
 Span { start:int64, end:int64 }
 ```
 
-- `grant` 表示当前访问权，`can_send` 指示能否发言。单聊的 `peer_id` 是对方 ID，`pending` 表示招呼待处理，`member_version` 取关系版本。群聊使用 `name`、`role`、`membership_epoch`、`joined_at_seq` 和群版本 `member_version`。`joined_at_seq` 是入群时的未读与提及边界，当前成员可以查阅入群前的可见历史。
+- `grant` 表示当前访问权，`can_send` 指示能否发言。单聊的 `peer_id` 是对方 ID，`pending` 表示招呼待处理，`member_version` 取关系版本，`direct_generation` 标识私聊授权代次。重新授权后不要沿用旧约见卡。群聊使用 `name`、`role`、`membership_epoch`、`joined_at_seq` 和群版本 `member_version`。`joined_at_seq` 是入群时的未读与提及边界，当前成员可以查阅入群前的可见历史。
 - `head.seq` 是会话事件上界，`head.min_after_seq` 是可增量补拉的最小起点。`last` 为摘要，可能为 `null`，文字最多 100 字符，不含完整回应或提及信息。`preview_retryable=true` 时稍后重读。会话按 ID 选页，页内置顶优先、再按 `last.server_time` 倒序。合并多页后重新排序。
 - `unread` 统计在 `max(joined_at_seq, cleared_through)` 之后、由他人发送、当前可见且未撤回和未实际读过的消息。清角标、真实已读、设备下载进度分别维护。
-- `Change.kind` 为 `delete`、`settings`、`clear` 时分别应用个人隐藏、会话设置、角标进度。`receipt.changed` 携带 `viewed` 阅读区间，按身份合并。`contact.changed`、`member.changed`、`profile.changed` 用于触发重查。关系和阅读投影可延迟，`conversation_id` 也可能为空。其他业务模块独立查询。
+- `Change.kind` 为 `delete`、`settings`、`clear` 时分别应用个人隐藏、会话设置、角标进度。`receipt.changed` 携带 `viewed` 阅读区间，按身份合并。`contact.changed`、`member.changed`、`profile.changed` 用于触发重查。`later.changed` 刷新本人清单，`thread.preference_changed` 刷新该群当前讨论的订阅。关系和阅读投影可延迟，`conversation_id` 也可能为空。其他业务模块独立查询。
 - `Changes.revision` 为本次服务端上界。先应用并保存 `changes`，再以**最后一条** `changes[].revision` 为新的 `after_revision` 续拉，直到 `has_more=false`。空页保留已有进度。某次写入响应中的 `Change.revision` 也不能跳过未拉到的个人变更。
+
+### 稍后处理
+
+仅本人可查。支持已提交的文字、表情、图片和 PDF。清单不存正文，查看和定位不会补记已读，也不会新增助手待回应。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `SaveForLater` | `operation_id, conversation_id, membership_epoch?:int64, message_id, remind_at?:int64` | `LaterItem` | 相同账号、会话、身份、消息只保留一项。重复保存不改提醒，返回 `item_id, state, version` 等 |
+| `ListLaterItems` | `state?, cursor?, limit?:int32` | `LaterItems` | `pending` 或 `done`，省略时查全部未移除项。返回 `items, next`，已触发提醒的待办优先 |
+| `LocateLaterItem` | `item_id` | `LaterItem` | 重新复核来源，按返回的 `conversation_id, membership_epoch, message_id, seq` 定位。失效项清除旧跳转信息 |
+| `SetLaterItem` | `item_id, action, expected_version:int64, operation_id, remind_at?:int64` | `LaterItem` | `complete / reopen` 均清空提醒。待办用 `remind` 传未来时间或 0 清除。`remove` 移除，失效项仅能移除 |
+
+`LaterItem` 另有 `saved_at, remind_at`。到期通知为 `later_reminder`，按 `later_item_id` 重新定位，遇到 `unavailable` 时不回显旧内容。
+
+### 讨论订阅
+
+`root_mid` 使用同群根消息编号，不能传子回复的编号。订阅仅在当前入群代次内有效。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `GetThreadPreference` | `conversation_id, membership_epoch:int64, root_mid` | `ThreadPreference` | 返回 `mode, version`。重入后重新查默认设置 |
+| `SetThreadPreference` | `conversation_id, membership_epoch:int64, root_mid, operation_id, expected_version:int64, mode` | `ThreadPreference` | 首次版本为 0，模式为 `default / subscribed / muted`。静音只关闭讨论订阅提醒，不清主线未读，也不关闭普通提及 |
 
 ## 阅读回执
 
@@ -565,7 +700,7 @@ Readers {
 | `DeletePost` | `post_id, expected_version:int64, operation_id` | `Empty` | 仅作者可删除，`expected_version` 取 `Post.version` |
 | `GetPost` | `post_id` | `Post` | 获取当前可见详情及本人点赞、收藏状态，不可见或已删除通常返回 `NOT_FOUND` |
 | `GetPostImage` | `post_id` | `Avatar` | 按帖子 ID 读取当前图片，返回 [Avatar](#资料与头像)。取原帖图片用 `original.post_id` |
-| `ListPosts` | `feed?, author_id?, cursor?, limit?:int32` | `Posts` | `public` 公开广场（默认）、`friends` 好友和本人、`author` 指定作者、`favorites` 本人收藏、`recommended` 推荐。仅 `author` 模式须传 `author_id`，其他模式省略 |
+| `ListPosts` | `feed?, author_id?, cursor?, limit?:int32` | `Posts` | `public` 公开广场（默认）、`friends` 好友和本人、`author` 指定作者、`favorites` 本人收藏、`following` 关注作者的公开原创、`recommended` 推荐。仅 `author` 模式须传 `author_id`，其他模式省略 |
 | `SearchPosts` | `query, cursor?, limit?:int32, from_time?:int64, to_time?:int64` | `Posts` | 公开原创帖的当前正文，按发布时间和 ID 倒序。1～128 字符，区分大小写。起止毫秒均包含 |
 | `RecordRecommendationFeedback` | `post_id, action, operation_id` | `Empty` | `impression` 实际曝光、`open` 打开、`not_interested` 不感兴趣、`undo_not_interested` 撤销。仅可对其他人的可见公开原创帖提交 |
 | `SetPostLike` | `post_id, enabled:bool, operation_id` | `Post` | `true` 点赞，`false` 取消，返回更新后的视图 |
@@ -575,15 +710,56 @@ Readers {
 Post {
   post_id, author_id, text, visibility, created_at:int64, updated_at:int64, version:int64,
   repost_id, original:Post, liked:bool, favorited:bool, like_count:int64,
-  comment_count:int64, unavailable:bool, mention_ids:string[], has_image:bool
+  comment_count:int64, unavailable:bool, mention_ids:string[], has_image:bool,
+  reason_code, recruitment:bool
 }
-Posts { posts:Post[], next, mode }
+Posts { posts:Post[], next, mode, policy_version:int64 }
 ```
 
 - `visibility` 必填，取 `public`（公开）、`friends`（好友和本人）或 `private`（仅本人）。仅获单聊授权的用户无法查看好友限定的动态。正文最多 4096 字符，`image` 依照[图片规则](#资料与头像)传 `{data, content_type}`。编辑后仍需保留文字、图片或已有转发目标之一。
 - `repost_id` 指向直接转发目标，`original` 指向最初原帖。最多转发 8 层，每次读取都要满足沿途所有帖子的可见性。不可见收藏只显示 `post_id` 和 `favorited=true, unavailable=true` 等占位信息。
-- 推荐流从其他人的公开原创帖中选取。`mode="recommended"` 的游标与账号绑定，15 分钟后失效，收到 `INVALID_ARGUMENT` 时刷新首屏。`mode="latest"` 为单页时间流，首次加载降级时显示。其他列表的 `mode` 为空。详情见[生活空间接口](modules.md#生活空间)。
+- 推荐流从其他人的公开原创帖中选取。`mode="recommended"` 的游标与账号、推荐设置版本绑定，15 分钟后失效，收到 `INVALID_ARGUMENT` 时刷新首屏。`mode="latest"` 为单页时间流，首次加载降级时显示。其他列表的 `mode` 为空。详情见[生活空间接口](modules.md#生活空间)。
 - 普通动态按发布时间、ID 倒序，收藏按收藏时间、ID 倒序。权限过滤可能产生空页。帖子及评论的 `mention_ids` 最多 20 个，账号须可用且联系未受限。提及本身不会授予阅读权限。
+
+### 关注与推荐偏好
+
+`ListPosts(feed=following)` 只取关注作者当前可见的公开原创，不传 `author_id`。关注不会增加私聊、好友资料或好友帖权限。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `GetAuthorFollow` | `user_id` | `Follow` | 查询本人对指定作者的 `state, version`。注意读取用 `user_id`，写入用 `author_id` |
+| `SetAuthorFollow` | `author_id, enabled:bool, expected_version:int64, operation_id` | `Follow` | 关注或取消，首次版本 0。拉黑解除后不恢复原关注 |
+| `ListFollows` | `direction?, cursor?, limit?:int32` | `Follows` | `following`（默认）、`followers` 或 `removed`，返回 `items, next`。每项含 `user_id, state, version` |
+| `ManageFollower` | `follower_id, action, expected_version:int64, operation_id` | `Follow` | 作者用 `remove` 移除读者，用 `allow` 解除限制。解除后由读者重新关注 |
+| `ListRecommendationPreferences` | `cursor?, limit?:int32` | `RankingPolicy` | 本人读取 `reduced_authors, version, next`。写操作使用偏好版本 |
+| `SetAuthorReduction` | `author_id, enabled:bool, operation_id, expected_version:int64` | `RankingPolicy` | 首次版本 0。开启时该作者在单个推荐快照或降级页最多保留一帖。不改变关注状态 |
+| `ResetRankingPreferences` | `operation_id, expected_version:int64` | `RankingPolicy` | 清除作者降频并重置个性化信号。原有赞、收藏、关注、屏蔽及单帖不感兴趣保持 |
+
+推荐页按 `policy_version` 丢弃迟到的旧响应。`reason_code` 可能为 `recent / popular / author_interaction / explore`，降级时为 `latest`。关注集合或偏好变化后分别从对应首屏重取，不能把旧游标接到新结果后。
+
+### 公开招募
+
+仅群主能创建、发布、关闭招募。`public_fields` 传 `topic, area, time_period, openings:int32`，取值见[公开字段清单](qb-group-api.md#qb16-公开招募)。不能复制群号、精确地址或名单。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `PrepareRecruitment` | `conversation_id, membership_epoch:int64, activity_id, public_fields:RecruitmentFields, deadline:int64, operation_id` | `RecruitmentManagement` | 活动未开始且有效，截止不晚于开始和报名截止。返回 `draft_id, version, public_text, history_notice` |
+| `PublishRecruitment` | `conversation_id, membership_epoch:int64, draft_id, version:int64, acknowledge_history:bool, operation_id` | `RecruitmentManagement` | 阅读历史披露后传 `acknowledge_history=true`。正式发布返回 `post_id, recruitment_id, version` |
+| `GetRecruitment` | `post_id` | `Recruitment` | `Post.recruitment=true` 时按帖子取 `public_fields, deadline, history_notice, my_state`。符合资格才附 `entry_ref, source_version, ref_expires_at` |
+| `CloseRecruitment` | `conversation_id, membership_epoch:int64, recruitment_id, version:int64, operation_id` | `RecruitmentManagement` | 用招募版本关闭申请入口，保留原帖 |
+
+浏览和申请使用[来源申请流程](#入群链接与来源申请)。公开预览不返回群号和活动编号，帖子标记也不能证明申请入口仍生效。
+
+### 相册导出到空间
+
+只有原发送者能导出自己的[活动相册](#活动相册)照片。导出须重新确认权利和可见范围。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `PrepareAlbumPost` | `conversation_id, membership_epoch:int64, activity_id, photo_id, rights_confirmed:bool, operation_id` | `AlbumDraft` | 传 `rights_confirmed=true`。仅生成本人草稿 `draft_id, version, expires_at`，15 分钟内有效 |
+| `PublishAlbumPost` | `draft_id, expected_version:int64, visibility, text?, operation_id` | `Post` | 显式选择 `private / friends / public`。发布前重新验证来源及成员代次，同一草稿最多生成一帖 |
+
+未发布草稿随来源失效。发布后按独立空间帖管理，普通撤回聊天原图不会自动删除已发布副本。
 
 ### 评论与回复
 
@@ -617,7 +793,8 @@ Comments { comments:Comment[], next }
 ```text
 Notification {
   notification_id, kind, actor_id, post_id, comment_id, schedule_id, report_id,
-  created_at:int64, read:bool, unavailable:bool, version:int64, application_id
+  created_at:int64, read:bool, unavailable:bool, version:int64, application_id,
+  conversation_id, message_id, membership_epoch:int64, later_item_id, offer_id, expires_at:int64
 }
 Notifications { notifications:Notification[], next }
 IDs { user_ids:string[] }
@@ -635,6 +812,10 @@ ReportList { reports:ReportStatus[], next }
 | `like`、`comment`、`reply`、`mention`、`repost` | `post_id`，可能含 `comment_id`。从 `GetPost` 和 `ListComments` 读取 |
 | `friend_request` | `actor_id` 和 `application_id`。用 `GetContact` 核对当前申请 |
 | `activity_updated`、`activity_rescheduled`、`activity_cancelled`、`reminder` | `schedule_id`。用 `GetSchedule` 读取本人安排，按最新状态展示 |
+| `seat_offer` | `conversation_id, membership_epoch:int64, schedule_id`（活动编号）、`offer_id`、`expires_at`。用 `GetActivity` 复查轮次、截止和邀请 |
+| `announcement_ack` | 用 `conversation_id` 和本机当前群身份读取 `GetAnnouncementAck`。标为已读不会代为确认 |
+| `later_reminder` | 使用 `later_item_id` 重新 `LocateLaterItem` |
+| `thread_reply` | 用群身份和 `message_id` 作为 `anchor_message_id` 打开 `ListThread` |
 | `report_resolved` | `report_id`。用 `ListMyReports` 对照处理结果 |
 
 举报目标 `target_type` 为 `post`、`comment` 或 `greeting`。`status` 为 `pending`（待处理）、`upheld`（成立）或 `dismissed`（未成立）。处理后读取 `result_reason` 和 `resolved_at`。审核操作不走客户端网关。
@@ -650,7 +831,11 @@ Schedule {
   schedule_id, appointment:Appointment, preferences:Preferences, organizer_id,
   conversation_id, version:int64, status, joined:bool, participation_version:int64,
   reminder_time:int64, previous_start:int64, previous_end:int64, card_message_id,
-  membership_epoch:int64, conflict_ids:string[], publish_error
+  membership_epoch:int64, conflict_ids:string[], publish_error,
+  capacity:int32, signup_deadline:int64, round:int64, joined_count:int32,
+  reserved_count:int32, waiting_count:int32, my_queue, queue_version:int64,
+  ahead:int32, offer_id, expires_at:int64, enable_feedback:bool,
+  series_id, ordinal:int32, single_override:bool
 }
 ScheduleResult { schedule:Schedule, conflicts:Schedule[], needs_confirmation:bool }
 Schedules { schedules:Schedule[], next }
@@ -698,15 +883,43 @@ Schedules { schedules:Schedule[], next }
 }
 ```
 
+### 双人约见卡
+
+仅已有发送权的单聊双方可用。服务端发送卡片，客户端从 `Item.meetup_id` 获取详情。关闭再重开私聊、撤回或本人隐藏后不能用旧卡新增日程，已保存的个人副本独立保留。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `CreateMeetup` | `operation_id, conversation_id, title, deadline:int64, slots:MeetupSlot[]` | `Meetup` | 标题 1～120 字。2～5 个 `{start_time,end_time,time_zone}`，起点各异，选择截止在现在与最早起点之间 |
+| `GetMeetup` | `meetup_id` | `Meetup` | 返回 `status, version, slots, initiator_id, card_message_id, selected_slot, my_schedule_id` 等。仅本人能看到自己的保存结果 |
+| `ChooseMeetup` | `meetup_id, expected_version:int64, operation_id, slot_id?:int32, decline?:bool` | `Meetup` | 仅接收方。选择传从 1 开始的 `slot_id`，拒绝传 `decline=true` 并省略时段 |
+| `CancelMeetup` | `meetup_id, expected_version:int64, operation_id` | `Meetup` | 仅发起方可取消尚在 `open` 的约见 |
+| `SaveMeetup` | `meetup_id, slot_id:int32, expected_version:int64, operation_id, preferences?:Preferences, allow_conflicts?:bool` | `ScheduleResult` | 选定后双方各自保存。只向本人展示冲突，确认后允许冲突再提交。同一人最多一份安排 |
+
+`publishing` 时重新查卡片，`failed` 表示发布失败。只有 `open` 可选时段、拒绝或取消，对应 `selected / declined / cancelled`。超过选择截止或已选时段开始后显示 `expired`。
+
+### 每周重复安排
+
+仅本人可见。先预览，再以独立操作编号提交。单次与后续变更都必须明确范围，不能用无范围的单条日程写入来修改系列。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `PreviewWeeklySeries` | `operation_id, appointment?:Appointment, preferences?:Preferences, count?:int32, until?, series_id?, occurrence_id?, expected_version?:int64, scope?, action?` | `WeeklySeries` | 新建传未来安排和 `count` 或 `until`。编辑、取消须指定系列、实例、系列版本、范围和动作 |
+| `CommitWeeklySeries` | `operation_id, preview_id, expected_version:int64, allow_conflicts?:bool` | `WeeklySeries` | 新建版本 0，变更取系列版本。先核对冲突再传 `allow_conflicts=true`。过期或版本冲突重新预览 |
+| `GetWeeklySeries` | `series_id` | `WeeklySeries` | 重读本人完整系列，`occurrences` 与 `local_times` 同序。`ordinal` 为原序号，`single_override` 标识单次例外 |
+
+- 新建按原时区每周重复，`count` 为 1～52，`until` 为含当天的 `YYYY-MM-DD`，最多 52 场。展示当地时间时保留 UTC 偏移。
+- 变更用所选 `schedule_id` 作为 `occurrence_id`，`scope=single / future`，`action=edit / cancel`。编辑传完整安排，取消不传安排或偏好。请审阅 `changed_ids` 和原有例外。
+- `WeeklySeries` 含 `series_id, version, occurrences, local_times`。预览另看 `preview_id, expires_at, changed_ids, needs_confirmation`。预览不会写正式日历。
+
 ### 群活动
 
 `activity_id` 取创建响应的 `schedule_id` 或消息中的 `activity.activity_id`。所有操作都带本次入群身份。`CreateActivity` 和 `UpdateActivity` 还要求有发言权。
 
 | operation | 请求 payload | 成功 payload | 使用说明 |
 | --- | --- | --- | --- |
-| `CreateActivity` | `conversation_id, membership_epoch:int64, operation_id, appointment:Appointment` | `Schedule` | 创建并尝试在群中发布卡片，结束时间必须晚于当前时间。发起人也要主动加入才进入个人日历 |
+| `CreateActivity` | `conversation_id, membership_epoch:int64, operation_id, appointment:Appointment, capacity?:int32, signup_deadline?:int64, enable_feedback?:bool` | `Schedule` | 创建并尝试在群中发布卡片，结束时间必须晚于当前时间。发起人也要主动加入才进入个人日历 |
 | `GetActivity` | `conversation_id, membership_epoch:int64, activity_id` | `Schedule` | 读取当前版本、组织者、本人加入状态和偏好。未加入时 `preferences` 可为 `null` |
-| `UpdateActivity` | `conversation_id, membership_epoch:int64, activity_id, expected_version:int64, operation_id, appointment:Appointment` | `Schedule` | 传完整新安排。改期保留参与者偏好，返回 `previous_start` 和 `previous_end`，新冲突通过日历复查 |
+| `UpdateActivity` | `conversation_id, membership_epoch:int64, activity_id, expected_version:int64, operation_id, appointment:Appointment, signup_deadline?:int64` | `Schedule` | 传完整新安排。改期保留参与者偏好，返回 `previous_start` 和 `previous_end`，新冲突通过日历复查 |
 | `CancelActivity` | `conversation_id, membership_epoch:int64, activity_id, expected_version:int64, operation_id` | `Schedule` | 取消活动及提醒，不传 `appointment`。已撤回群卡片仍需独立取消活动 |
 | `JoinActivity` | `conversation_id, membership_epoch:int64, activity_id, expected_version:int64, operation_id, preferences?:Preferences, allow_conflicts?:bool` | `ScheduleResult` | 仅可加入已发布且未结束的活动。重复加入保留原偏好 |
 | `SetActivityPreferences` | `conversation_id, membership_epoch:int64, activity_id, expected_version:int64, participation_version:int64, operation_id, preferences:Preferences` | `Schedule` | 已加入者替换个人备注、提醒，同时校验活动和参与版本 |
@@ -715,25 +928,83 @@ Schedules { schedules:Schedule[], next }
 - `publishing` 表示卡片仍在发布，稍后查 `GetActivity`，不要另建一条。`failed` 时查看 `publish_error`。这两种状态只允许原组织者以原成员身份查询。`active` 表示已发布，`card_message_id` 指向卡片。`cancelled` 表示已取消。个人日程写入重放时还可能收到状态为 `deleted` 的占位。
 - 活动更新或取消由原组织者以原成员身份执行。该身份已离群时，现群主可以接管。更新、取消、加入及修改偏好要求活动仍有效且未结束。退群重入后须以新身份重新加入。群解散时未结束的活动会取消。
 
-### 活动草稿与约时间
+### 群活动列表与复制
 
-`PreviewEvent` 和 `ParseTimeConstraints` 由助手处理，其他操作由日历处理。下表的“群身份”表示直接传 `conversation_id, membership_epoch` 两个字段。`PollQuery` 则是包含群身份和 `poll_id` 的对象。所有时刻使用 Unix 毫秒，`time_zone` 使用 IANA 时区名。
+活动列表用于发现，展示席位和本人状态前用 `GetActivity` 重读。群号和成员代次始终取目标群与本人本次入群身份。
 
 | operation | 请求 payload | 成功 payload | 使用说明 |
 | --- | --- | --- | --- |
-| `PreviewEvent` | 群身份、`operation_id, kind, message_ids:string[], time_zone?, activity_id?, preferences?:Preferences` | `PlanPreview` | `save` 选 1～5 条，`publish` 和 `change` 选 1～20 条。仅 `save` 可带个人提醒。仅 `change` 必传目标 `activity_id`。关联正式卡时可返回 `join` 或 `inspect` |
+| `ListGroupActivities` | `conversation_id, membership_epoch:int64, filter?, cursor?, limit?:int32` | `Schedules` | 按开始时间正序查未结束活动。`all / organized / joined / available` 分别为全部、本人组织、已加入、未加入。未加入不保证有空位 |
+| `ListManagedHistory` | `conversation_id, membership_epoch:int64, cursor?, limit?:int32` | `Schedules` | 按结束时间倒序查本人当前仍可管理且已成功发布的同群历史活动 |
+| `GetActivityTemplate` | `conversation_id, membership_epoch:int64, activity_id` | `ActivityTemplate` | 原组织者读取 `source_id, source_version, title, location, description, duration_ms`，不复制参与关系 |
+| `CopyActivity` | `conversation_id, membership_epoch:int64, operation_id, source_id, source_version:int64, appointment:Appointment, capacity?:int32, signup_deadline?:int64, enable_feedback?:bool` | `Schedule` | 另选未来时间并传完整安排。新场独立发布，报名、投票、提醒和队列不继承，发起人也须另行报名 |
+
+### 名额与候补
+
+创建活动或复制时，默认不限额。限额时同时传 `capacity`（1～2000）和 `signup_deadline`（晚于现在且不晚于开始）。截止前可修改期限，容量和 `enable_feedback` 创建后固定。`JoinActivity` 与草稿报名共用席位检查，`CAPACITY_FULL` 后由用户决定是否排队。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `SetWaitlist` | `conversation_id, membership_epoch:int64, activity_id, expected_version:int64, operation_id, enabled:bool, queue_version:int64` | `Schedule` | 入队传 `true` 和版本 0，退出或放弃预留传 `false` 和当前排队版本。返回最新活动详情 |
+| `DecideSeatOffer` | `conversation_id, membership_epoch:int64, activity_id, expected_version:int64, operation_id, offer_id, round:int64, accept:bool, preferences?:Preferences, allow_conflicts?:bool` | `ScheduleResult` | 用当前邀请和轮次接受或拒绝。拒绝时不带偏好和冲突许可。接受遇冲突先展示，再显式确认 |
+
+`GetActivity` 返回 `joined_count, reserved_count`，`waiting_count` 仅组织者可见。`my_queue` 为空、`waiting` 或 `offered`。在队时查 `queue_version, ahead`。出现 `offer_id, expires_at` 时先复核 `round` 再应答。预留最长 30 分钟且不超过报名截止，冲突确认期间仍计时。
+
+### 自愿签到与反馈
+
+限创建时已启用反馈的活动。`expected_version` 取活动版本，`round` 取当前轮次，`report_version` 取本人报告版本，首次为 0。改期后重新查询。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `GetActivityParticipationSummary` | `conversation_id, membership_epoch:int64, activity_id` | `ParticipationSummary` | 查 `version, round, phase, eligible, checked, answer, report_version`。阶段为 `upcoming / checkin / feedback / closed` |
+| `SetActivityCheckin` | `conversation_id, membership_epoch:int64, activity_id, expected_version:int64, round:int64, report_version:int64, operation_id, enabled:bool` | `ParticipationSummary` | 已报名者在开始时刻起至结束前自愿签到或撤销，无需定位 |
+| `SetActivityFeedback` | `conversation_id, membership_epoch:int64, activity_id, expected_version:int64, round:int64, report_version:int64, operation_id, answer` | `ParticipationSummary` | 结束后 48 小时内可改选 `yes / unsure / no`，传 `clear` 撤回，不要求此前已签到 |
+
+组织者查看 `self_checkins` 和汇总。`suppressed=true` 时不要展示反馈人数或分布。窗口关闭后达到 5 份有效反馈才展示固定分布，不能据此列出个人答案。
+
+### 筹备任务
+
+活动 `expected_version` 与单项 `task_version` 分开。`ActivityTasks` 返回 `items, version, frozen, organizer`。每项含 `task_id, version, fields, state, claimant_id`，`fields` 为 `{title, description}`。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `ListActivityTasks` | `conversation_id, membership_epoch:int64, activity_id` | `ActivityTasks` | 按清单顺序一次返回。并发认领冲突后重读本表 |
+| `PublishActivityTasks` | `conversation_id, membership_epoch:int64, activity_id, expected_version:int64, operation_id, items:TaskDraft[], preview_id?` | `ActivityTasks` | 组织者发布 1～50 项，每场含撤项累计至多 100 项。使用 AI 候选时另传草稿编号 |
+| `EditActivityTask` | `conversation_id, membership_epoch:int64, activity_id, expected_version:int64, operation_id, task_id, task_version:int64, fields:TaskDraft` | `ActivityTasks` | 组织者只能编辑空缺项。标题 1～120 字，可选说明最多 500 字 |
+| `ChangeTaskState` | `conversation_id, membership_epoch:int64, activity_id, expected_version:int64, operation_id, task_id, task_version:int64, action` | `ActivityTasks` | `claim` 自愿认领，`release` 本人或组织者释放，`complete` 仅认领者完成，`remove` 仅组织者撤项 |
+
+认领不会自动报名或写日历。关闭模型时仍可手工发布。[筹备任务草案](#筹备任务草案)需要用户明确选择内容后再发布。
+
+### 活动相册
+
+限同群已发布且未取消的活动，正常结束后仍可回看。加图前提示用户后来入群的成员也能按当前权限查看。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `AddAlbumPhoto` | `conversation_id, membership_epoch:int64, activity_id, message_id, operation_id` | `AlbumPhoto` | 仅本人发到同群的可见图片。按活动与消息去重，返回 `photo_id, author_id, message_id, added_at, version` |
+| `ListAlbumPhotos` | `conversation_id, membership_epoch:int64, activity_id, cursor?, limit?:int32` | `AlbumPhotos` | 返回 `photos, next`，`unavailable=true` 时只显示占位并清除旧缩略图 |
+| `GetAlbumImage` | `conversation_id, membership_epoch:int64, activity_id, photo_id, variant` | `Avatar` | `thumb / full`，按来源权限返回 JPEG。退群或撤回后停止使用旧缓存 |
+| `RemoveAlbumPhoto` | `conversation_id, membership_epoch:int64, activity_id, photo_id, expected_version:int64, operation_id` | `Empty` | 贡献者或当前组织者按照片版本移除。保留聊天消息，同一活动不可重加该来源 |
+
+相册只关联来源消息。另行发帖须走[相册导出到空间](#相册导出到空间)，不能由组织者代替其他作者发布。
+
+### 活动草稿与约时间
+
+用助手的[活动选段与时间解析](#活动选段与时间解析)生成草稿或候选约束，再调用下表命令核对、确认或投票。`PollQuery` 包含 `conversation_id, membership_epoch, poll_id`。所有时刻使用 Unix 毫秒，`time_zone` 使用 IANA 时区名。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
 | `GetPlan` | `operation_id` | `PlanPreview` | 用创建草稿时的操作编号核对本人草稿、过期状态或确认结果 |
 | `EditPlan` | `operation_id, expected_version:int64, appointment?:Appointment, preferences?:Preferences, changed_fields?:string[], activity_id?, object_version?:int64, slot_number?:int32, poll?:PollDraft, local_time?:TimeSlot` | `PlanPreview` | 交回当前草稿版本。变更活动时只应用明确勾选的字段，`object_version` 对应目标最新版本。编辑后重新展示预览 |
 | `ConfirmPlan` | `operation_id, expected_version:int64, allow_conflicts?:bool, confirm_offset?:bool` | `PlanPreview` | 本人核对后提交。以 `status=confirmed` 为准。冲突、目标已变化或缺少字段时先处理再确认 |
 | `CancelPlan` | `operation_id, expected_version:int64` | `Empty` | 放弃未确认草稿，已发布活动的取消使用 `CancelActivity` |
-| `ParseTimeConstraints` | `text, time_zone`，群投票再带群身份 | `TimeConstraints` | 最多 1000 字符。只解析偏好，`missing` 由本人补齐。群内解析要求 AI授权 |
-| `RecommendSchedule` | `operation_id, constraints:TimeConstraints, allow_calendar_read:bool`，加 `schedule_id, expected_version` 或 `appointment, preferences` | `PlanPreview` | 本次明确授权后查询本人忙闲，最多给出 3 个空闲时段。仅限本人可编辑的个人安排。用 `EditPlan` 选择序号后确认 |
+| `RecommendSchedule` | `operation_id, constraints:TimeConstraints, allow_calendar_read:bool, schedule_id?, expected_version?:int64, appointment?:Appointment, preferences?:Preferences` | `PlanPreview` | 已有安排传编号和版本，新安排传内容和偏好。本次明确授权后查询本人忙闲，最多给出 3 个空闲时段。仅限本人可编辑的个人安排。用 `EditPlan` 选择序号后确认 |
 | `PreviewTimePoll` | `PollDraft` | `PlanPreview` | 可手填候选或按约束生成。手填时段无需模型。`ConfirmPlan` 返回 `poll_id` 后才发起征集 |
-| `ListTimePolls` | 群身份、`cursor?, limit?:int32` | `TimePolls` | 返回本人可见的 `polls, next` |
-| `GetTimePoll` | `PollQuery`，可加 `time_zone?, check_my_availability?:bool` | `TimePoll` | 受邀者主动传 `true` 才查询本人忙闲。发起人可见汇总，无法查询他人日历 |
+| `ListTimePolls` | `conversation_id, membership_epoch:int64, cursor?, limit?:int32` | `TimePolls` | 返回本人可见的 `polls, next` |
+| `GetTimePoll` | `conversation_id, membership_epoch:int64, poll_id, time_zone?, check_my_availability?:bool` | `TimePoll` | 受邀者主动传 `true` 才查询本人忙闲。发起人可见汇总，无法查询他人日历 |
 | `VoteTimePoll` | `poll:PollQuery, operation_id, expected_version:int64, slot_numbers?:int32[], none_available?:bool` | `TimePoll` | 版本取 `my_version`。多选覆盖旧票。空数组撤票，空数组加 `none_available=true` 表示都不行 |
 | `ReinvitePollMember` | `poll:PollQuery, operation_id, invitee:PollInvite` | `TimePoll` | 发起人可在投票结束前按新入群身份重邀原受邀者，旧票不继承 |
-| `CloseTimePoll` | `PollQuery` | `TimePoll` | 发起人提前截止。到达截止时间后也停止收票 |
+| `CloseTimePoll` | `conversation_id, membership_epoch:int64, poll_id` | `TimePoll` | 发起人提前截止。到达截止时间后也停止收票 |
 | `PlanPollActivity` | `poll:PollQuery, operation_id, slot_number:int32` | `PlanPreview` | 截止后由仍在群内的原发起人选定时段，再确认正式活动。投票不产生报名 |
 
 `TimeConstraints` 包含 `time_zone, from_time, to_time, duration_minutes`。查询区间最多 14 天。可传 `weekdays`（周日为 0）、`earliest_start, latest_end, preferred_start`（本地午夜后的分钟数）。群内解析结果保留 `group_version`。
@@ -753,8 +1024,27 @@ Schedules { schedules:Schedule[], next }
 模型默认关闭。使用[配置中心](modules.md#启用外部模型)启用，客户端不持有模型服务凭据。以下命令可能调用模型，均一次返回完整结果，适用前述推理超时和连接并发限制。
 
 - 个人问答与群聊包括 `AskAssistant`、`CompleteGroup`、`SummarizeGroup`、`AskGroup`、`TranslateMessage`、`ListGroupRequests`。
-- 日程与表达包括 `PreviewEvent`、`ParseTimeConstraints`、`RewriteDraft`、`CheckPostPrivacy`、`SummarizeComments`、`DraftSpaceGreeting`。
+- 日程与表达包括 `PreviewEvent`、`ParseTimeConstraints`、`PreviewActivityTasks`、`RewriteDraft`、`CheckPostPrivacy`、`SummarizeComments`、`DraftSpaceGreeting`。
 - 查看历史、管理记忆、设置授权、核对已有操作和手动约时间均可独立使用。
+
+### 活动选段与时间解析
+
+个人时间偏好可以直接解析，引用群内容需复核当前群 AI 授权。选段返回的草稿在[活动草稿与约时间](#活动草稿与约时间)中继续处理。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `PreviewEvent` | `conversation_id, membership_epoch:int64, operation_id, kind, message_ids:string[], time_zone?, activity_id?, preferences?:Preferences` | `PlanPreview` | `save` 选 1～5 条，`publish` 和 `change` 选 1～20 条。仅 `save` 可带个人提醒。仅 `change` 必传目标 `activity_id`。关联正式卡时可返回 `join` 或 `inspect` |
+| `ParseTimeConstraints` | `text, time_zone, conversation_id?, membership_epoch?:int64` | `TimeConstraints` | 解析群投票须传群号和成员代次。最多 1000 字符。只解析偏好，`missing` 由本人补齐。群内解析要求 AI授权 |
+
+### 筹备任务草案
+
+仅活动组织者可选取同群 1～20 条当前可见的文字消息。需要有效群 AI 授权，模型调用可能超过普通命令超时。
+
+| operation | 请求 payload | 成功 payload | 使用说明 |
+| --- | --- | --- | --- |
+| `PreviewActivityTasks` | `operation_id, conversation_id, membership_epoch:int64, activity_id, expected_version:int64, message_ids:string[]` | `PlanPreview` | 返回私人草案 `kind=tasks`，`task_candidates` 至多 20 项。按预览 `operation_id` 用 `GetPlan` 重读或 `CancelPlan` 取消 |
+
+用户选取并编辑条目后调用 `PublishActivityTasks`，用预览的 `operation_id` 填 `preview_id`，另生成发布用的 `operation_id`。`ConfirmPlan` 不发布筹备任务。群 AI 被关闭或来源已撤回时丢弃候选。
 
 ### 对话与记忆
 
@@ -841,13 +1131,13 @@ Suggestion {
 
 | operation | 请求 payload | 成功 payload | 使用说明 |
 | --- | --- | --- | --- |
-| `SummarizeGroup` | 群身份、`operation_id` | `AIRecord` | 最近 24 小时最多 100 条可见未读文字和活动卡，按已确定、有变更、待讨论分组 |
-| `AskGroup` | 群身份、`operation_id, question` | `AIRecord` | 问题 1～500 字符。只查本群最近 7 天，最多选择 20 条相关证据。每次独立提问 |
-| `TranslateMessage` | 群身份、`operation_id, message_id, target_language?` | `AIRecord` | 仅单条可见文字，`zh` 或 `en`。省略时中英互译，原文保持不变 |
-| `ListAIHistory` | 群身份、`message_id?`，或 `post_id, root_comment_id`。两种范围均可加 `cursor?, limit?:int32` | `AIHistory` | 本人历史按生成时间倒序。指定群消息时仅查该条译文。评论摘要按原评论串查询 |
+| `SummarizeGroup` | `conversation_id, membership_epoch:int64, operation_id` | `AIRecord` | 最近 24 小时最多 100 条可见未读文字和活动卡，按已确定、有变更、待讨论分组 |
+| `AskGroup` | `conversation_id, membership_epoch:int64, operation_id, question` | `AIRecord` | 问题 1～500 字符。只查本群最近 7 天，最多选择 20 条相关证据。每次独立提问 |
+| `TranslateMessage` | `conversation_id, membership_epoch:int64, operation_id, message_id, target_language?` | `AIRecord` | 仅单条可见文字，`zh` 或 `en`。省略时中英互译，原文保持不变 |
+| `ListAIHistory` | `conversation_id?, membership_epoch?:int64, message_id?, post_id?, root_comment_id?, cursor?, limit?:int32` | `AIHistory` | 二选一，群内传群号和本人代次，评论传帖子和根评论编号。本人历史按生成时间倒序。指定群消息时仅查该条译文。评论摘要按原评论串查询 |
 | `DeleteAIRecord` | `record_id` | `Empty` | 删除本人的一项结果，可重复提交。原消息、活动和其他人的记录不变 |
-| `ListGroupRequests` | 群身份、`cursor?, limit?:int32` | `GroupRequests` | 首页从 24 小时内最新 100 条真实提及或直接回复中发现新请求。已有判断可复用。按来源时间保留 7 天 |
-| `SetGroupRequestState` | 群身份、`operation_id, message_id, expected_version:int64, state` | `Empty` | 版本取对应项的 `version`。`pending` 待回应、`later` 稍后、`done` 已处理。`replied` 表示已直接回复，服务端不会自动代答或标记完成 |
+| `ListGroupRequests` | `conversation_id, membership_epoch:int64, cursor?, limit?:int32` | `GroupRequests` | 首页从 24 小时内最新 100 条真实提及或直接回复中发现新请求。已有判断可复用。按来源时间保留 7 天 |
+| `SetGroupRequestState` | `conversation_id, membership_epoch:int64, operation_id, message_id, expected_version:int64, state` | `Empty` | 版本取对应项的 `version`。`pending` 待回应、`later` 稍后、`done` 已处理。`replied` 表示已直接回复，服务端不会自动代答或标记完成 |
 
 `AIHistory` 返回 `records, next`。每页最多 20 条，按已存结果大小限制约 1 MiB。原消息被撤回、本人删除、授权来源失效或当前无权查看时跳过相关记录，空页仍可能有 `next`。`GroupRequests` 返回 `items, next, partial, from_time, to_time`，每项带 `message_id, server_time, text, deadline, state, replied, version`。
 
@@ -897,7 +1187,7 @@ Suggestion {
 | 400 | `CONTEXT_TOO_LARGE` | 精简助手问题或草稿 |
 | 401 | `INVALID_CREDENTIALS` | 检查登录凭据，请用户重新输入 |
 | 401 | `UNAUTHENTICATED` | 访问令牌失效时串行续期，刷新令牌也失效时重新登录 |
-| 403 | `FORBIDDEN` | 检查调用者权限和传输方式，匿名命令需改走 HTTP |
+| 403 | `FORBIDDEN` | 检查调用者权限和传输方式，匿名命令需改走 HTTP。分享写入被拒时重查 `GetBusinessCapabilities.paused` |
 | 403 | `CONTACT_RESTRICTED` | 停止本次联系操作，统一提示当前无法联系 |
 | 403 | `NOT_MEMBER`、`MUTED` | 前者重新检查群身份并移除失权内容，后者停用发言和回应 |
 | 404 | `NOT_FOUND` | 目标不存在或不可见。查发送结果时还要考虑原请求仍在途 |
@@ -908,12 +1198,13 @@ Suggestion {
 | 409 | `EPOCH_STALE` | 旧入群身份失效。重查本人身份，取消旧请求，避免自动套用新身份重发 |
 | 409 | `READERS_CHANGED`、`SNAPSHOT_REQUIRED` | 分别重读读者快照、[重建会话历史](#多端同步流程) |
 | 409 | `ASYNC_DISABLED` | 新发送可用 `SendMessage`，已有编号可不带凭证查询终态 |
-| 409 | `ACTIVITY_CLOSED`、`ACTION_EXPIRED` | 重查活动状态，或重新获取助手操作预览 |
+| 409 | `CAPACITY_FULL` | 重读 `GetActivity`，提示用户主动候补，不能把该响应当作报名成功 |
+| 409 | `ACTIVITY_CLOSED`、`ACTION_EXPIRED` | 复核活动、签到窗口或约见状态，或重新获取助手操作预览 |
 | 409 | `AI_DISABLED`、`AI_CONTEXT_STALE`、`TOOL_REJECTED` | 分别停止推理、丢弃过期结果、停止执行被拒绝的工具请求 |
 | 409 | `AI_TEXT_CHANGED`、`TRANSLATION_UNSUPPORTED` | 保留原文，可手动修改，翻译仅支持单条中英互译 |
 | 409 | `PLAN_EXPIRED`、`PLAN_INCOMPLETE`、`POLL_CLOSED` | 重新预览、补齐草稿或重新查看已截止的投票 |
 | 409 | `AI_BUSY` | 同线程或提交操作在途、推理并发已满。稍后重试，补全需注意草稿版本 |
-| 429 | `RATE_LIMITED` | 按 `retry_after_seconds` 等待。当前 `EnqueueMessage` 为 1 秒，其他命令为 60 秒。若记忆已满需清理 |
+| 429 | `RATE_LIMITED` | 按 `retry_after_seconds` 等待。当前 `EnqueueMessage` 为 1 秒，其他命令为 60 秒。催办还应遵守 `next_nudge_at` 和轮次额度。若记忆已满需清理 |
 | 503 | `ARCHIVE_UNAVAILABLE` | 归档暂不可读，保留原分页参数，稍后重试，不推进游标 |
 | 503 | `MODEL_UNAVAILABLE` | 模型服务不可用或响应异常，保留手动操作入口 |
 | 503 | `UNAVAILABLE`、`CANCELED` | 服务不可用或请求被取消。保留业务编号，退避并核对写入结果 |
