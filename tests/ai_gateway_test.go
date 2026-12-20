@@ -2,6 +2,7 @@ package tests
 
 import (
 	"testing"
+	"time"
 
 	p "qingbook/internal/platform"
 )
@@ -31,6 +32,14 @@ func TestAIManualPathsAcrossGateways(t *testing.T) {
 	b.do("CancelCompletion", obj{"draft_version": 1})
 	now := p.Now()
 	event := a.do("CreateActivity", operation(with(sa, obj{"appointment": appointment(now+120*minute, "群活动")})))
+	// A separate worker can claim the card before CreateActivity returns.
+	// Only the organizer can read it while publication is pending.
+	deadline := time.Now().Add(20 * time.Second)
+	for event["status"] == "publishing" && time.Now().Before(deadline) {
+		time.Sleep(50 * time.Millisecond)
+		event = a.do("GetActivity", with(sa, obj{"activity_id": event["schedule_id"]}))
+	}
+	check(t, event["status"], "active")
 	pick := with(planSelection(sb, "save", event["card_message_id"]), obj{"preferences": obj{"remind": false}})
 	preview := b.do("PreviewEvent", pick)
 	check(t, preview["kind"], "join")

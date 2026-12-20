@@ -57,6 +57,7 @@ image:
 check: vet race compose-check
 	go mod verify
 compose-check:
+	python3 -B -m unittest discover -s deploy/vm
 	docker compose -f compose.yaml config -q
 	docker compose -f compose.yaml -f compose.observe.yaml -f compose.replicas.yaml config -q
 	bash scripts/async-stack.sh config

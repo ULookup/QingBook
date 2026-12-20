@@ -1,6 +1,6 @@
 # 服务端部署与运维
 
-[本地启动](../README.md#快速开始) · [接口契约](server.md) · [主从恢复](replication.md)
+[本地启动](../README.md#快速开始) · [独立虚拟机部署](standalone-vm.md) · [接口契约](server.md) · [主从恢复](replication.md)
 
 ## 服务与数据边界
 
