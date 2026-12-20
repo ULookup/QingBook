@@ -156,3 +156,37 @@ tests:
           - exp_labels: {namespace: test, service: space, destination: recommendation, severity: warning}
             exp_annotations:
               summary: "space 调用 recommendation 多次失败，检查服务连通性和降级计数"
+  - interval: 15s
+    input_series:
+      - series: 'qs_requests_total{operation="AskAssistantStream",result="MODEL_UNAVAILABLE"}'
+        values: '0 3x7'
+      - series: 'qs_requests_total{operation="AskGroupStream",result="DEADLINE_EXCEEDED"}'
+        values: '0 2x7'
+      - series: 'qs_requests_total{operation="AskAssistantStream",result="CANCELED"}'
+        values: '0+10x7'
+    alert_rule_test:
+      - {eval_time: 1m, alertname: QingbookModelUnavailable, exp_alerts: []}
+      - eval_time: 90s
+        alertname: QingbookModelUnavailable
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "检查外部模型配置、速率限制和推理超时"
+  - interval: 15s
+    input_series:
+      - series: 'qs_events_total{namespace="test",kind="ai_memory_extraction_exhausted"}'
+        values: '0 1 1'
+      - series: 'qs_events_total{namespace="test",kind="ai_vector_sync_failure"}'
+        values: '0 1 5'
+      - series: 'qs_events_total{namespace="test",kind="ai_vector_fallback"}'
+        values: '0 1 2'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: QingbookMemoryTaskErrors
+        exp_alerts:
+          - exp_labels: {namespace: test, kind: ai_memory_extraction_exhausted, severity: warning}
+            exp_annotations:
+              summary: "记忆任务或检索异常，检查 ai_memory_extraction_exhausted 与后台清理进度"
+          - exp_labels: {namespace: test, kind: ai_vector_sync_failure, severity: warning}
+            exp_annotations:
+              summary: "记忆任务或检索异常，检查 ai_vector_sync_failure 与后台清理进度"

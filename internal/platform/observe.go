@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -18,6 +19,7 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
@@ -67,10 +69,32 @@ func Start(ctx context.Context, operation string) (context.Context, trace.Span) 
 }
 
 // RPCBoundary never forwards raw SQL, transport or storage failures to clients.
-func RPCBoundary(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (reply any, err error) {
+func RPCBoundary(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+	return rpcBoundary(ctx, info.FullMethod, func(ctx context.Context) (any, error) {
+		return handler(ctx, req)
+	})
+}
+
+type identityStream struct {
+	grpc.ServerStream
+	ctx context.Context
+}
+
+func (s *identityStream) Context() context.Context { return s.ctx }
+
+// StreamBoundary restores the trusted mesh identity once, for the complete
+// stream. Cancellation and the deadline still originate at the transport.
+func StreamBoundary(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+	_, err := rpcBoundary(stream.Context(), info.FullMethod, func(ctx context.Context) (any, error) {
+		return nil, handler(srv, &identityStream{ServerStream: stream, ctx: ctx})
+	})
+	return err
+}
+
+func rpcBoundary(ctx context.Context, fullMethod string, handler func(context.Context) (any, error)) (reply any, err error) {
 	start := time.Now()
 	ctx = FromIncoming(ctx)
-	method := info.FullMethod[strings.LastIndex(info.FullMethod, "/")+1:]
+	method := fullMethod[strings.LastIndex(fullMethod, "/")+1:]
 	Gauges.WithLabelValues("inflight_rpc").Inc()
 	defer func() {
 		Gauges.WithLabelValues("inflight_rpc").Dec()
@@ -78,7 +102,12 @@ func RPCBoundary(ctx context.Context, req any, info *grpc.UnaryServerInfo, handl
 			err = Unavailable
 			Count("rpc_panic")
 		}
-		if err != nil {
+		switch {
+		case errors.Is(err, context.Canceled) || status.Code(err) == codes.Canceled:
+			err = status.Error(codes.Canceled, "CANCELED")
+		case errors.Is(err, context.DeadlineExceeded) || status.Code(err) == codes.DeadlineExceeded:
+			err = status.Error(codes.DeadlineExceeded, "DEADLINE_EXCEEDED")
+		case err != nil:
 			if _, ok := status.FromError(err); !ok || Code(err) == "UNAVAILABLE" {
 				slog.Warn("rpc failed", "method", method, "trace_id", Who(ctx).Trace, "error_type", fmt.Sprintf("%T", err))
 				err = Unavailable
@@ -94,7 +123,7 @@ func RPCBoundary(ctx context.Context, req any, info *grpc.UnaryServerInfo, handl
 			return nil, Unauthorized
 		}
 	}
-	return handler(ctx, req)
+	return handler(ctx)
 }
 
 // TraceParent propagates sampled W3C trace context through the transactional

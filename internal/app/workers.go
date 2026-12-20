@@ -101,6 +101,14 @@ func (a *Runtime) runWorkers(ctx context.Context) error {
 	}
 	if local || c.Role == "assistant" {
 		a.every(ctx, "ai_cleanup", time.Minute, a.Assistant.Cleanup)
+		a.every(ctx, "ai_learning", time.Second, a.Assistant.LearnOnce)
+	}
+	if a.MemoryWorker != nil {
+		a.every(ctx, "ai_memory_expiry", time.Minute, a.MemoryWorker.Cleanup)
+		if a.MemoryWorker.Client != nil {
+			a.every(ctx, "ai_vector_sync", time.Second, a.MemoryWorker.Sync)
+			a.every(ctx, "ai_vector_reconcile", 30*time.Second, a.MemoryWorker.Reconcile)
+		}
 	}
 	if local || c.Role == "friend" {
 		a.every(ctx, "greeting", time.Second, a.Friend.RecoverGreetings)

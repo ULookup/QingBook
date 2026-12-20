@@ -105,7 +105,7 @@ func (s *Service) SetGroupAI(ctx context.Context, r *grouppb.AISetting) (*groupp
 			if err != nil {
 				return err
 			}
-			return p.Emit(ctx, tx, p.Event{Kind: "group_ai.changed", CID: cid, Version: policy.Version, Users: []string{uid}})
+			return p.Emit(ctx, tx, p.Event{Kind: "group_ai.changed", CID: cid, Version: policy.Version, Revision: policy.Version, Users: []string{uid}})
 		})
 	})
 	if err != nil {

@@ -2,214 +2,155 @@ package assistant
 
 import (
 	"context"
-	"errors"
-	"slices"
-	"strings"
-	"unicode"
+	"time"
 
 	"gorm.io/gorm"
 
 	p "qingbook/internal/platform"
 	commonpb "qingbook/internal/rpc/proto"
+	"qingbook/internal/services/assistant/memory"
+	"qingbook/internal/services/assistant/personal"
 	assistantpb "qingbook/internal/services/assistant/proto"
 )
 
-const maxMemories = 200
+const usageNotice = "开启后，青书会从你今后与个人助手的对话中记住稳定偏好，在新会话中也能使用。合适的原话和相关偏好可能交给 AI 模型服务商提取或用于回答。你可以在对话中纠正或要求忘记。关闭后停止使用并清除自动记忆，聊天历史保留。"
 
-func (m Memory) view() *assistantpb.Memory {
-	return &assistantpb.Memory{MemoryId: m.MemoryID, Text: m.BodyText, Version: m.Version, UpdatedAt: m.UpdatedAt, Pinned: m.Pinned}
+// VectorReader returns only immutable point IDs and similarity. Neither it
+// nor the model decides which account or which version a request can use.
+type VectorReader interface {
+	Query(context.Context, string, int64, string) (map[string]float64, error)
 }
 
-func memoryRevision(ctx context.Context, q *gorm.DB) (int64, error) {
-	var head MemoryHead
-	err := q.Where(p.Fields{"uid": p.UID(ctx)}).Limit(1).Find(&head).Error
-	return head.Revision, err
+type memoryServices struct {
+	Vectors VectorReader
 }
 
-func lockMemory(ctx context.Context, tx *gorm.DB) (int64, error) {
-	if err := p.InsertOnce(tx, &MemoryHead{UID: p.UID(ctx)}); err != nil {
-		return 0, err
-	}
-	return memoryRevision(ctx, p.Lock(tx))
-}
-
-func memoryChanged(ctx context.Context, tx *gorm.DB, revision int64) error {
-	uid := p.UID(ctx)
-	if err := tx.Model(&MemoryHead{}).Where(p.Fields{"uid": uid}).Update("revision", revision+1).Error; err != nil {
-		return err
-	}
-	return p.Emit(ctx, tx, p.Event{Kind: "assistant.changed", Key: uid, Users: []string{uid}})
-}
-
-// Explicit user writes and user-confirmed proposals share validation,
-// per-owner serialization and a bounded, deduplicated long-term store.
-func (s *Service) saveMemory(ctx context.Context, tx *gorm.DB, r *assistantpb.MemoryWrite, ref *assistantpb.Memory) error {
-	if !p.ValidText(r.Text, 512) || r.MemoryId == "" && r.ExpectedVersion != 0 ||
-		r.MemoryId != "" && (!p.ValidID(r.MemoryId) || r.ExpectedVersion < 1) {
-		return p.Invalid
-	}
-	revision, err := lockMemory(ctx, tx)
+func (s *Service) GetPersonalAI(ctx context.Context, _ *commonpb.Empty) (*assistantpb.PersonalAI, error) {
+	state, err := memory.Read(s.DB.WithContext(ctx), p.UID(ctx))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	uid, text := p.UID(ctx), strings.TrimSpace(r.Text)
-	hash := p.Hash([]byte(text))
-	if r.MemoryId == "" {
-		var existing Memory
-		err := tx.Select("memory_id").Where(p.Fields{"uid": uid, "content_hash": hash}).Take(&existing).Error
-		if err == nil {
-			ref.MemoryId = existing.MemoryID
-			return nil
-		}
-		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			return err
-		}
-		var count int64
-		if err = tx.Model(&Memory{}).Where(p.Fields{"uid": uid}).Count(&count).Error; err != nil {
-			return err
-		}
-		if count >= maxMemories {
-			return p.Limited
-		}
-		ref.MemoryId = p.ID("mem")
-		if err = tx.Create(&Memory{UID: uid, MemoryID: ref.MemoryId, BodyText: text, ContentHash: hash, Version: 1, UpdatedAt: p.Now(), Pinned: r.Pinned}).Error; err != nil {
-			return err
-		}
-	} else {
-		ref.MemoryId = r.MemoryId
-		res := tx.Model(&Memory{}).Where(p.Fields{"uid": uid, "memory_id": r.MemoryId, "version": r.ExpectedVersion}).
-			Updates(p.Fields{"body_text": text, "content_hash": hash, "version": r.ExpectedVersion + 1, "updated_at": p.Now(), "pinned": r.Pinned})
-		err = res.Error
-		if p.Unique(err) {
-			return p.Conflict
-		}
-		if err != nil {
-			return err
-		}
-		if res.RowsAffected == 0 {
-			return p.Conflict
-		}
-	}
-	return memoryChanged(ctx, tx, revision)
+	return &assistantpb.PersonalAI{Enabled: state.Enabled, Version: state.Version, UsageNotice: usageNotice}, nil
 }
 
-func (s *Service) SaveMemory(ctx context.Context, r *assistantpb.MemoryWrite) (*assistantpb.Memory, error) {
-	ref := new(assistantpb.Memory)
+func (s *Service) SetPersonalAI(ctx context.Context, r *assistantpb.PersonalAISetting) (*assistantpb.PersonalAI, error) {
+	if r == nil || r.ExpectedVersion < 0 || !p.ValidID(r.OperationId) {
+		return nil, p.Invalid
+	}
+	uid := p.UID(ctx)
 	err := s.DB.Write(ctx, func(tx *gorm.DB) error {
-		return s.DB.Command(ctx, tx, "save_memory", r.OperationId, r, ref, func() error {
-			return s.saveMemory(ctx, tx, r, ref)
+		return s.DB.Command(ctx, tx, "personal_ai", r.OperationId, r, &commonpb.Empty{}, func() error {
+			state, err := memory.Lock(tx, uid)
+			if err != nil {
+				return err
+			}
+			if state.Version != r.ExpectedVersion {
+				return p.Conflict
+			}
+			if state.Enabled == r.Enabled {
+				return nil
+			}
+			if err = state.Change(tx, r.Enabled); err != nil {
+				return err
+			}
+			return p.Emit(ctx, tx, p.Event{Kind: "assistant.authorization", Key: uid, Users: []string{uid}, Revision: state.Version})
 		})
 	})
 	if err != nil {
 		return nil, err
 	}
-	var row Memory
-	err = s.DB.WithContext(ctx).Where(p.Fields{"uid": p.UID(ctx), "memory_id": ref.MemoryId}).Take(&row).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, p.Missing
-	}
-	return row.view(), err
+	// An old enable receipt must never present an already-revoked grant.
+	return s.GetPersonalAI(ctx, nil)
 }
 
-func (s *Service) ListMemories(ctx context.Context, _ *commonpb.Empty) (*assistantpb.Memories, error) {
-	var rows []Memory
-	err := s.DB.WithContext(ctx).Where(p.Fields{"uid": p.UID(ctx)}).
-		Order(p.Desc("pinned")).Order(p.Desc("updated_at")).Order(p.Desc("memory_id")).Find(&rows).Error
-	if err != nil {
+func (s *Service) recall(ctx context.Context, x *reservation, text string, limit int) ([]*assistantpb.Memory, error) {
+	if !x.allow || !x.intent.Recall || x.intent.Skip || limit <= 0 {
+		return nil, nil
+	}
+	start := time.Now()
+	defer func() { p.Observe("ai_recall", time.Since(start)) }()
+	// Skip the encoder altogether if this grant has no usable sources.
+	// Only these database rows may supply prompt text, even if a vector
+	// response contains an unknown point. Recheck chosen IDs before use.
+	rows, err := x.policy.Facts(s.DB.WithContext(ctx))
+	if err != nil || len(rows) == 0 {
 		return nil, err
 	}
-	out := new(assistantpb.Memories)
-	for _, row := range rows {
-		out.Memories = append(out.Memories, row.view())
+	var scores map[string]float64
+	if s.Vectors != nil {
+		work, cancel := context.WithTimeout(ctx, 250*time.Millisecond)
+		scores, err = s.Vectors.Query(work, x.uid, x.policy.Version, text)
+		cancel()
+		if err != nil {
+			scores = nil
+			p.Count("ai_vector_fallback")
+		}
+	}
+	candidates := make([]personal.Candidate, 0, len(rows))
+	byID := make(map[string]memory.Fact, len(rows))
+	for _, f := range rows {
+		byID[f.ID] = f
+		candidates = append(candidates, personal.Candidate{Fact: personal.Fact{Key: f.Field, Topic: f.Topic, Text: f.Text},
+			ID: f.ID, UpdatedAt: f.UpdatedAt, Similarity: scores[f.ID]})
+	}
+	ids := personal.Rank(text, x.intent, candidates, min(limit, 12))
+	var out []*assistantpb.Memory
+	for _, id := range ids {
+		if f, found := byID[id]; found {
+			out = append(out, &assistantpb.Memory{MemoryId: id, Version: f.Version, Text: f.Text})
+			delete(byID, id)
+		}
 	}
 	return out, nil
 }
 
-func (s *Service) DeleteMemory(ctx context.Context, r *assistantpb.MemoryDelete) (*commonpb.Empty, error) {
-	if !p.ValidID(r.MemoryId) || r.ExpectedVersion < 1 {
-		return nil, p.Invalid
+func dependencies(links []memoryLink) map[string]int64 {
+	versions := make(map[string]int64, len(links))
+	for _, link := range links {
+		versions[link.ID] = link.Version
 	}
-	return &commonpb.Empty{}, s.DB.Write(ctx, func(tx *gorm.DB) error {
-		return s.DB.Command(ctx, tx, "delete_memory", r.OperationId, r, &commonpb.Empty{}, func() error {
-			revision, err := lockMemory(ctx, tx)
-			if err != nil {
-				return err
-			}
-			res := tx.Where(p.Fields{"uid": p.UID(ctx), "memory_id": r.MemoryId, "version": r.ExpectedVersion}).Delete(&Memory{})
-			if res.Error != nil {
-				return res.Error
-			}
-			if res.RowsAffected == 0 {
-				return p.Conflict
-			}
-			return memoryChanged(ctx, tx, revision)
-		})
-	})
+	return versions
 }
 
-// Local lexical ranking avoids exporting the entire memory store to a
-// second embedding provider. Adjacent Han characters work without spaces.
-func terms(text string) map[string]bool {
-	out := map[string]bool{}
-	var prev rune
-	var word []rune
-	flush := func() {
-		if len(word) > 1 {
-			out[string(word)] = true
-		}
-		word = word[:0]
+// saveLearning runs only inside the transaction for an accepted answer.
+// A reanswer is not independent evidence. Failed and canceled turns never
+// enqueue work. The source turn inherits the new fact's version for erasure.
+func (x *reservation) saveLearning(ctx context.Context, tx *gorm.DB, state memory.Policy, t *assistantpb.AssistantTurn, links []memoryLink) ([]memoryLink, int64, error) {
+	rev := state.PlainRevision()
+	if len(links) > 0 {
+		rev = state.History
 	}
-	for _, r := range strings.ToLower(text) {
-		if unicode.Is(unicode.Han, r) {
-			flush()
-			if prev != 0 {
-				out[string([]rune{prev, r})] = true
-			}
-			prev = r
-		} else {
-			prev = 0
-			if unicode.IsLetter(r) || unicode.IsNumber(r) {
-				word = append(word, r)
-			} else {
-				flush()
-			}
-		}
+	if x.intent.Clarify || len(x.intent.Forget) > 0 && len(x.intent.Facts) == 0 {
+		return links, 0, nil // do not reintroduce suppressed input via short history
 	}
-	flush()
-	return out
-}
-
-func recall(query string, memories []*assistantpb.Memory, limit int, excluded map[string]bool) []*assistantpb.Memory {
-	if limit <= 0 {
-		return nil
-	}
-	words := terms(query)
-	type match struct {
-		memory *assistantpb.Memory
-		score  int
-	}
-	var matches []match
-	for _, m := range memories {
-		if excluded[m.MemoryId] {
-			continue
+	if !x.allow || x.before != 0 {
+		// An edited reanswer or a retry from an earlier grant is never
+		// evidence. Do not launder its personal input as ordinary history.
+		if (x.before != 0 || state.Enabled) && (len(x.intent.Facts) > 0 || x.intent.Extract) && len(x.reused) == 0 {
+			return links, 0, nil
 		}
-		score := 0
-		for k := range terms(m.Text) {
-			if words[k] {
-				score++
-			}
-		}
-		if m.Pinned {
-			score += 1024
-		}
-		if score > 0 {
-			matches = append(matches, match{m, score})
-		}
+		return links, rev, nil
 	}
-	slices.SortStableFunc(matches, func(a, b match) int { return b.score - a.score })
-	var result []*assistantpb.Memory
-	for _, m := range matches[:min(limit, len(matches))] {
-		result = append(result, m.memory)
+	if len(x.intent.Facts) > 0 {
+		rows, err := state.Save(tx, x.policy.Sequence, x.thread, x.operation, t.CreatedAt, x.intent.Facts)
+		if err != nil {
+			return nil, 0, err
+		}
+		if len(rows) != len(x.intent.Facts) {
+			return links, 0, nil
+		}
+		for _, row := range rows {
+			links = append(links, memoryLink{ID: row.ID, Version: row.Version})
+		}
+		return links, state.History, nil
 	}
-	return result
+	if x.intent.Extract {
+		// Quarantine the input until its evidence has been classified. A job
+		// must still see the same completed turn, consent and session.
+		if x.policy.Sequence <= state.LearnAfter {
+			return links, 0, nil
+		}
+		return links, 0, memory.QueueLearning(tx, state, x.policy.Sequence, x.configVersion, x.thread, x.operation, p.Who(ctx).Session)
+	}
+	return links, rev, nil
 }

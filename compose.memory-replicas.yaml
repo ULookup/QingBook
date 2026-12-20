@@ -1,0 +1,5 @@
+# Add after compose.replicas.yaml and compose.memory.yaml. The second
+# Assistant extends the base service, so it also needs the vector settings.
+services:
+  assistant2:
+    extends: {file: compose.memory.yaml, service: assistant}

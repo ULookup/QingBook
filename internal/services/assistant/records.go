@@ -161,6 +161,9 @@ func (s *Service) readRecord(ctx context.Context, row *AIResult, versions map[st
 }
 
 func (s *Service) ListAIHistory(ctx context.Context, r *assistantpb.AIHistoryQuery) (*assistantpb.AIHistory, error) {
+	if r.OperationId != "" && (!p.ValidID(r.OperationId) || r.ConversationId == "" || r.MessageId != "" || r.Cursor != "" || r.Limit != 0) {
+		return nil, p.Invalid
+	}
 	at, id, err := p.ParseCursor(r.Cursor)
 	if err != nil || r.Limit < 0 {
 		return nil, p.Invalid
@@ -177,6 +180,9 @@ func (s *Service) ListAIHistory(ctx context.Context, r *assistantpb.AIHistoryQue
 	}
 	scope := recordScope(r.ConversationId, r.MembershipEpoch, r.PostId, r.RootCommentId)
 	q := s.DB.WithContext(ctx).Where(p.Fields{"uid": p.UID(ctx), "scope": scope})
+	if r.OperationId != "" {
+		q = q.Where(p.Fields{"operation_id": r.OperationId, "lease_until": 0}).Where(p.Gt("created_at", 0))
+	}
 	if r.MessageId != "" {
 		q = q.Where(p.Fields{"message_id": r.MessageId})
 	}
@@ -203,6 +209,9 @@ func (s *Service) ListAIHistory(ctx context.Context, r *assistantpb.AIHistoryQue
 		}
 		if err != nil {
 			return nil, err
+		}
+		if r.OperationId != "" && result.Kind != "question" {
+			continue
 		}
 		remaining -= len(rows[i].Payload)
 		out.Records = append(out.Records, result)

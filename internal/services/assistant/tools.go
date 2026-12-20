@@ -56,7 +56,6 @@ func toolset(availability bool) []tool {
 			"title": str, "start": str, "end": str, "time_zone": str, "location": str, "note": str,
 			"reminder": {Type: "string", Enum: []string{"none", "in_app"}}, "minutes_before": {Type: "integer"},
 		}, "title", "start", "end", "time_zone", "reminder", "minutes_before"),
-		function("prepare_memory", "仅当用户要求长期记住时，提议保存一条简短事实，不包含密钥或凭据。", map[string]property{"text": str}, "text"),
 	}
 	if availability {
 		tools = append(tools, function("check_availability", "按授权查询本人指定时间段是否空闲，仅返回忙或闲。start、end 用带偏移 RFC3339。", map[string]property{"start": str, "end": str}, "start", "end"))
@@ -108,61 +107,63 @@ func makeDraft(a scheduleArgs, question string, loc *time.Location) (*assistantp
 }
 
 func parseArgs(raw string, v any) error {
-	if len(raw) > 8192 || !strings.HasPrefix(strings.TrimSpace(raw), "{") || p.DecodeJSON(strings.NewReader(raw), v) != nil {
+	if len(raw) > maxToolArgs || !strings.HasPrefix(strings.TrimSpace(raw), "{") || p.DecodeJSON(strings.NewReader(raw), v) != nil {
 		return toolRejected
 	}
 	return nil
 }
 
-// A proposal is terminal for this turn. Its server-issued ID and immutable
-// fields are never put back into model input as a callable confirmation.
-func (s *Service) runTool(ctx context.Context, r *assistantpb.AssistantRequest, loc *time.Location, call functionCall) (string, *assistantpb.AssistantAction, bool, error) {
-	switch call.Name {
-	case "current_time":
-		if parseArgs(call.Arguments, &struct{}{}) != nil {
-			return "", nil, false, toolRejected
-		}
-		return time.Now().In(loc).Format(time.RFC3339), nil, false, nil
-	case "check_availability":
-		var a struct {
-			Start string `json:"start"`
-			End   string `json:"end"`
-		}
-		if !r.AllowCalendarRead || parseArgs(call.Arguments, &a) != nil {
-			return "", nil, false, toolRejected
-		}
-		from, ok := instant(a.Start, loc)
-		to, okEnd := instant(a.End, loc)
-		if !ok || !okEnd || from < 1 || to <= from || to-from > 14*24*time.Hour.Milliseconds() {
-			return "", nil, false, toolRejected
-		}
-		page, err := s.RPC.Calendar.CheckAvailability(ctx, &calendarpb.CalendarQuery{FromTime: from, ToTime: to, Limit: 1})
-		if err != nil {
-			return "", nil, false, err
-		}
-		body, _ := json.Marshal(map[string]bool{"busy": page.Busy})
-		return string(body), nil, false, nil
-	case "prepare_schedule":
-		var a scheduleArgs
-		if parseArgs(call.Arguments, &a) != nil {
-			return "", nil, false, toolRejected
-		}
-		action, answer := makeDraft(a, r.Text, loc)
-		return answer, action, true, nil
-	case "prepare_memory":
-		var a struct {
-			Text string `json:"text"`
-		}
-		if parseArgs(call.Arguments, &a) != nil || !p.ValidText(a.Text, 512) {
-			return "", nil, false, toolRejected
-		}
-		return "请核对这条记忆，确认后才会长期保存。", &assistantpb.AssistantAction{Kind: "save_memory", Memory: a.Text}, true, nil
-	default:
-		return "", nil, false, toolRejected
-	}
+type toolInput struct {
+	availability *calendarpb.CalendarQuery
+	schedule     *scheduleArgs
 }
 
-func (s *Service) converse(ctx context.Context, c *configcenterpb.ModelConfig, r *assistantpb.AssistantRequest, loc *time.Location, f *frame, valid func(context.Context) error) (*assistantpb.AssistantTurn, error) {
+// Check the whole batch before making even a read-only calendar request.
+func validateTools(calls []toolCall, seen map[string]bool, calendar bool, loc *time.Location) ([]toolInput, error) {
+	if len(seen)+len(calls) > 8 || len(calls) > maxToolCalls {
+		return nil, toolRejected
+	}
+	inputs := make([]toolInput, len(calls))
+	for i, call := range calls {
+		if call.Type != "function" || !p.ValidID(call.ID) || seen[call.ID] {
+			return nil, toolRejected
+		}
+		seen[call.ID] = true
+		raw := call.Function.Arguments
+		switch call.Function.Name {
+		case "current_time":
+			if parseArgs(raw, &struct{}{}) != nil {
+				return nil, toolRejected
+			}
+		case "check_availability":
+			var a struct {
+				Start string `json:"start"`
+				End   string `json:"end"`
+			}
+			if !calendar || parseArgs(raw, &a) != nil {
+				return nil, toolRejected
+			}
+			from, ok := instant(a.Start, loc)
+			to, okEnd := instant(a.End, loc)
+			if !ok || !okEnd || from < 1 || to <= from || to-from > 14*24*time.Hour.Milliseconds() {
+				return nil, toolRejected
+			}
+			inputs[i].availability = &calendarpb.CalendarQuery{FromTime: from, ToTime: to, Limit: 1}
+		case "prepare_schedule":
+			var a scheduleArgs
+			if len(calls) != 1 || parseArgs(raw, &a) != nil {
+				return nil, toolRejected
+			}
+			inputs[i].schedule = &a
+		default:
+			return nil, toolRejected
+		}
+	}
+	return inputs, nil
+}
+
+func (s *Service) converseStream(ctx context.Context, c *configcenterpb.ModelConfig, r *assistantpb.AssistantRequest, loc *time.Location, f *frame, valid func(context.Context) error, emit func(*assistantpb.AssistantUpdate) error) (*assistantpb.AssistantTurn, error) {
+	f.stream = emit != nil
 	t := &assistantpb.AssistantTurn{ThreadId: r.ThreadId, OperationId: r.OperationId, Question: r.Text}
 	seen := map[string]bool{}
 	for round := 0; round <= int(c.Settings.ToolRounds); round++ {
@@ -173,7 +174,7 @@ func (s *Service) converse(ctx context.Context, c *configcenterpb.ModelConfig, r
 		if err != nil {
 			return nil, err
 		}
-		m, err := s.guarded(ctx, c, in, valid)
+		m, err := s.guardedResponse(ctx, c, in, valid, emit)
 		if err != nil {
 			return nil, err
 		}
@@ -181,24 +182,26 @@ func (s *Service) converse(ctx context.Context, c *configcenterpb.ModelConfig, r
 			t.Answer = m.Content
 			return t, nil
 		}
-		if len(in.Tools) == 0 || len(seen)+len(m.Calls) > 8 {
+		if len(in.Tools) == 0 {
 			return nil, toolRejected
 		}
+		inputs, err := validateTools(m.Calls, seen, r.AllowCalendarRead, loc)
+		if err != nil {
+			return nil, err
+		}
 		f.exchange = append(f.exchange, m)
-		for _, call := range m.Calls {
-			if call.Type != "function" || !p.ValidID(call.ID) || seen[call.ID] ||
-				(len(m.Calls) > 1 && (call.Function.Name == "prepare_schedule" || call.Function.Name == "prepare_memory")) {
-				return nil, toolRejected
-			}
-			seen[call.ID] = true
-			result, action, terminal, err := s.runTool(ctx, r, loc, call.Function)
-			if err != nil {
-				return nil, err
+		for i, call := range m.Calls {
+			if ctx.Err() != nil {
+				return nil, modelFailure(ctx)
 			}
 			p.Count("tool_" + call.Function.Name)
 			t.Tools = append(t.Tools, call.Function.Name)
-			if terminal {
-				t.Answer, t.Action = result, action
+			input := inputs[i]
+			// A proposal is terminal. Its ID and immutable fields never go
+			// back into model input as a callable confirmation.
+			if input.schedule != nil {
+				action, answer := makeDraft(*input.schedule, r.Text, loc)
+				t.Answer, t.Action = answer, action
 				if action != nil {
 					action.ActionId = p.ID("action")
 					action.Version = 1
@@ -206,6 +209,17 @@ func (s *Service) converse(ctx context.Context, c *configcenterpb.ModelConfig, r
 					action.ExpiresAt = time.Now().Add(10 * time.Minute).UnixMilli()
 				}
 				return t, nil
+			}
+			var result string
+			if input.availability != nil {
+				page, err := s.RPC.Calendar.CheckAvailability(ctx, input.availability)
+				if err != nil {
+					return nil, err
+				}
+				body, _ := json.Marshal(map[string]bool{"busy": page.Busy})
+				result = string(body)
+			} else {
+				result = time.Now().In(loc).Format(time.RFC3339)
 			}
 			f.exchange = append(f.exchange, message{Role: "tool", CallID: call.ID, Content: result})
 		}

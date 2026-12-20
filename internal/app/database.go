@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	p "qingbook/internal/platform"
+	"qingbook/internal/services/assistant/memory"
 )
 
 func (c Config) openDatabase(ctx context.Context, domain string) (*p.DB, error) {
@@ -14,7 +15,17 @@ func (c Config) openDatabase(ctx context.Context, domain string) (*p.DB, error) 
 	if err != nil {
 		return nil, fmt.Errorf("database %s: %w", domain, err)
 	}
-	if c.AutoMigrate {
+	if c.Role == "memory-worker" {
+		// Only Assistant owns the schema. In particular, do not run the
+		// shared startup migrations with a narrowly scoped worker account.
+		m := db.WithContext(ctx).Migrator()
+		for _, model := range []any{&memory.Policy{}, &memory.Fact{}, &memory.Job{}, &memory.Evidence{}, &memory.SourceTurn{}} {
+			if !m.HasTable(model) {
+				_ = db.Close()
+				return nil, fmt.Errorf("memory-worker cannot access %T, check assistant migrations and grants", model)
+			}
+		}
+	} else if c.AutoMigrate {
 		if err = db.Migrate(ctx, schemas[domain]); err != nil {
 			db.Close()
 			return nil, err

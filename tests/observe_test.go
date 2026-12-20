@@ -169,14 +169,14 @@ func TestObserveModulePrivacy(t *testing.T) {
 		t.Fatal("use make trace with the local observability stack")
 	}
 	a := start(t, true).register()
-	post, title, note, memory := p.ID("post-text"), p.ID("title"), p.ID("note"), p.ID("memory-text")
+	post, title, note, settingID := p.ID("post-text"), p.ID("title"), p.ID("note"), p.ID("private-setting")
 	commands := []struct {
 		fullMethod string
 		args       obj
 	}{
 		{spacepb.Space_CreatePost_FullMethodName, operation(obj{"visibility": "private", "text": post})},
 		{calendarpb.Calendar_CreateSchedule_FullMethodName, operation(obj{"appointment": appointment(p.Now()+60*minute, title), "preferences": obj{"note": note}})},
-		{assistantpb.Assistant_SaveMemory_FullMethodName, operation(obj{"text": memory})},
+		{assistantpb.Assistant_SetPersonalAI_FullMethodName, obj{"operation_id": settingID, "enabled": true, "expected_version": 0}},
 	}
 	traces := map[string]string{}
 	for _, c := range commands {
@@ -187,7 +187,7 @@ func TestObserveModulePrivacy(t *testing.T) {
 	until := time.Now().Add(45 * time.Second)
 	for len(traces) > 0 && time.Now().Before(until) {
 		for trace, method := range traces {
-			spans := traceSpans(t, trace, a.uid, a.token, post, title, note, memory)
+			spans := traceSpans(t, trace, a.uid, a.token, post, title, note, settingID)
 			if spans[method] && spans["outbox.publish"] && spans["qs-push.consume"] {
 				delete(traces, trace)
 			}

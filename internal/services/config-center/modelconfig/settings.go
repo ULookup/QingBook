@@ -18,7 +18,7 @@ var Disabled = status.Error(codes.FailedPrecondition, "AI_DISABLED")
 
 func Defaults() *configcenterpb.ModelSettings {
 	return &configcenterpb.ModelSettings{Provider: "openai-compatible", TimeoutMs: 25000, MaxOutputTokens: 1024,
-		ContextBytes: 24576, RecentTurns: 12, HistoryHours: 24, MemoryLimit: 6, GroupMinutes: 30, GroupMessages: 20,
+		ContextBytes: 24576, RecentTurns: 12, HistoryHours: 24, MemoryLimit: 12, GroupMinutes: 30, GroupMessages: 20,
 		ToolRounds: 3, RequestsPerMinute: 30, CompletionTimeoutMs: 3500}
 }
 

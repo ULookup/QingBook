@@ -58,7 +58,7 @@ def provision(network):
                         "metadata": {"name": "qingbook-" + role}, "stringData": settings})
 
     roles = ("auth", "gateway", "push", "user", "friend", "group", "conversation", "receipt",
-             "message-store", "space", "recommendation", "calendar", "assistant", "config-center")
+             "message-store", "space", "recommendation", "calendar", "assistant", "memory-worker", "config-center")
     for role in roles:
         env = services[role]["environment"]
         keys = {"QS_NATS_URL", "QS_AUTH_REDIS_URL", "QS_MYSQL_DSN"}
@@ -120,8 +120,8 @@ def verify(mesh):
             gateways.append(pod["metadata"]["name"])
         for container in pod["spec"]["containers"]:
             for source in container.get("envFrom", []):
-                if name == "auth":
-                    raise RuntimeError("Auth must select its own keys explicitly")
+                if name in ("auth", "memory-worker"):
+                    raise RuntimeError(name + " must select its own keys explicitly")
                 owners[source["secretRef"]["name"]].add(name)
             for var in container.get("env", []):
                 ref = var.get("valueFrom", {}).get("secretKeyRef")
@@ -129,7 +129,10 @@ def verify(mesh):
                     owners[ref["name"]].add(name)
                 if name == "auth" and var["name"] in ("QS_MYSQL_DSN", "QS_REDIS_URL", "QS_CACHE_KEY"):
                     raise RuntimeError("unrelated credentials in Auth")
-    allowed = {"auth": {"auth"}, "write-queue": {"message", "message-writer"}}
+                if name == "memory-worker" and ref and ref["key"] != "QS_MYSQL_DSN":
+                    raise RuntimeError("unexpected secret in the database-only memory worker")
+    allowed = {"auth": {"auth"}, "write-queue": {"message", "message-writer"},
+               "assistant": {"assistant", "relay-assistant"}, "memory-worker": {"memory-worker"}}
     for role in ("group", "conversation", "message-store", "receipt"):
         allowed["cache-" + role] = {role}
     for secret, roles in allowed.items():

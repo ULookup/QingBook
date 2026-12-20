@@ -144,7 +144,7 @@ func TestChartAssistantBoundaries(t *testing.T) {
 	}
 	slices.Sort(methods)
 	check(t, methods, []string{
-		"Auth/CheckDraftOrigin", "Auth/CheckSession", "Calendar/CheckActivityEdit", "Calendar/CheckAvailability",
+		"Auth/CheckDraftOrigin", "Auth/CheckLearningOrigin", "Auth/CheckSession", "Calendar/CheckActivityEdit", "Calendar/CheckAvailability",
 		"Calendar/CreateConfirmedSchedule", "Calendar/GetActivity", "Calendar/GetPlan", "Calendar/GetSchedule",
 		"Calendar/ListActivityTasks", "Calendar/StageActivityTasks", "Calendar/StageEvent",
 		"ConfigCenter/ReadModelConfig", "Friend/CheckDirectAccess", "Friend/CheckGreeting", "Friend/SendGreeting",
@@ -218,14 +218,14 @@ func TestChartScalingOwnership(t *testing.T) {
 				if strings.HasPrefix(doc.Metadata.Name, "relay-") {
 					checkDatabaseSecret(t, doc.Metadata.Name, strings.TrimPrefix(doc.Metadata.Name, "relay-"), doc.Spec.Template.Spec.Containers)
 				}
-				if domain, ok := map[string]string{"reminder-worker": "calendar", "space-projector": "space", "calendar-projector": "calendar", "conversation-projector": "conversation"}[doc.Metadata.Name]; ok {
+				if domain, ok := map[string]string{"memory-worker": "memory-worker", "reminder-worker": "calendar", "space-projector": "space", "calendar-projector": "calendar", "conversation-projector": "conversation"}[doc.Metadata.Name]; ok {
 					checkDatabaseSecret(t, doc.Metadata.Name, domain, doc.Spec.Template.Spec.Containers)
 				}
 			case "HorizontalPodAutoscaler", "ScaledObject":
 				controllers[doc.Spec.Target.Name] = append(controllers[doc.Spec.Target.Name], doc.Kind)
 			}
 		}
-		for _, name := range []string{"space", "search", "search-indexer", "calendar", "assistant", "config-center", "reminder-worker", "calendar-projector", "space-projector", "relay-space", "relay-calendar", "relay-assistant"} {
+		for _, name := range []string{"space", "search", "search-indexer", "calendar", "assistant", "memory-worker", "config-center", "reminder-worker", "calendar-projector", "space-projector", "relay-space", "relay-calendar", "relay-assistant"} {
 			if !workloads[name] {
 				t.Errorf("missing deployment %s", name)
 			}

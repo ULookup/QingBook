@@ -1,6 +1,23 @@
 {{- $list := deepCopy .Values.workloads -}}
 {{- $writes := .Values.asyncWrites -}}
 {{- $storage := .Values.messageStorage -}}
+{{- $memory := .Values.memory -}}
+{{- range $key, $_ := .Values.env -}}
+{{- if hasPrefix "QS_MEMORY_" $key -}}
+{{- fail "Use memory settings instead of global env for private memory services" -}}
+{{- end -}}
+{{- end -}}
+{{- if $memory.enabled -}}
+{{- range $url := list $memory.qdrantURL $memory.encoderURL -}}
+{{- if not (regexMatch `^https?://([a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\]):[1-9][0-9]{0,4}$` $url) -}}
+{{- fail "memory requires private qdrantURL and encoderURL origins with explicit ports" -}}
+{{- end -}}
+{{- end -}}
+{{- $secrets := list $memory.readerSecret $memory.writerSecret $memory.encoderSecret -}}
+{{- if ne (len (uniq (compact $secrets))) 3 -}}
+{{- fail "memory requires distinct reader, writer and encoder Secrets" -}}
+{{- end -}}
+{{- end -}}
 {{- if not .Values.search.enabled -}}
 {{- $_ := unset $list "search" -}}
 {{- $_ := unset $list "search-indexer" -}}
@@ -189,6 +206,16 @@ spec:
                   name: qingbook-{{ $w.secret }}
                   key: QS_MYSQL_DSN
             {{- end }}
+            {{- if and $memory.enabled (has $app (list "assistant" "memory-worker")) }}
+            - {name: QS_MEMORY_QDRANT_URL, value: {{ $memory.qdrantURL | quote }}}
+            - {name: QS_MEMORY_ENCODER_URL, value: {{ $memory.encoderURL | quote }}}
+            - name: QS_MEMORY_QDRANT_KEY
+              valueFrom:
+                secretKeyRef: {name: {{ ternary $memory.readerSecret $memory.writerSecret (eq $app "assistant") | quote }}, key: QS_MEMORY_QDRANT_KEY}
+            - name: QS_MEMORY_ENCODER_KEY
+              valueFrom:
+                secretKeyRef: {name: {{ $memory.encoderSecret | quote }}, key: QS_MEMORY_ENCODER_KEY}
+            {{- end }}
             {{- if $commandClient }}
             - {name: QS_ASYNC_WRITES, value: "true"}
             - {name: QS_WRITE_TOPIC, value: {{ $writes.topic | quote }}}
@@ -272,7 +299,7 @@ spec:
         target: {type: Utilization, averageUtilization: {{ $.Values.scaling.cpu }}}
     {{- if $.Values.scaling.customMetrics }}
     {{- $metrics := dict "rpc" (list "rpc") "edge" (list "connections" "queuedHints") "relay" (list "outbox") "archive" (list "archive") "reminder" (list "reminders") }}
-    {{- $targets := get $metrics $w.type }}
+    {{- $targets := get $metrics $w.type | default (list) }}
     {{- if eq $app "assistant" }}
     {{- $targets = append $targets "aiInflight" }}
     {{- end }}

@@ -3,16 +3,23 @@ package assistant
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 
 	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
 
 	p "qingbook/internal/platform"
 	commonpb "qingbook/internal/rpc/proto"
+	"qingbook/internal/services/assistant/memory"
+	"qingbook/internal/services/assistant/personal"
 	assistantpb "qingbook/internal/services/assistant/proto"
 	"qingbook/internal/services/calendar/schedule"
+	"qingbook/internal/services/config-center/modelconfig"
 	configcenterpb "qingbook/internal/services/config-center/proto"
 )
 
@@ -20,11 +27,15 @@ import (
 // transaction open during inference. The pending record never holds text.
 type reservation struct {
 	uid, thread, operation, lease string
-	revision, before              int64
+	before, configVersion         int64
+	policy                        memory.Policy
+	intent                        personal.Intent
+	allow, usesHistory            bool
+	reused                        []memoryLink
 }
 
-func (s *Service) reserve(ctx context.Context, r *assistantpb.AssistantRequest, c *configcenterpb.ModelSettings) (*reservation, bool, error) {
-	x := &reservation{uid: p.UID(ctx), thread: r.ThreadId, operation: r.OperationId, lease: p.ID("lease"), revision: -1}
+func (s *Service) reserve(ctx context.Context, r *assistantpb.AssistantRequest, c *configcenterpb.ModelSettings, intent personal.Intent) (*reservation, bool, error) {
+	x := &reservation{uid: p.UID(ctx), thread: r.ThreadId, operation: r.OperationId, lease: p.ID("lease"), intent: intent, configVersion: c.Version}
 	replay := false
 	digest := p.Digest(r)
 	err := s.DB.Write(ctx, func(tx *gorm.DB) error {
@@ -35,9 +46,14 @@ func (s *Service) reserve(ctx context.Context, r *assistantpb.AssistantRequest, 
 		if err := p.Lock(tx).Where(p.Fields{"uid": x.uid, "thread_id": x.thread}).Take(&thread).Error; err != nil {
 			return err
 		}
+		var err error
+		x.policy, err = memory.Lock(tx, x.uid)
+		if err != nil {
+			return err
+		}
 		now := p.Now()
 		var prev Turn
-		err := p.Lock(tx).Select("digest", "created_at", "expires_at").
+		err = p.Lock(tx).Select("digest", "created_at", "expires_at").
 			Where(p.Fields{"uid": x.uid, "operation_id": x.operation}).Take(&prev).Error
 		if err == nil {
 			if digest != prev.Digest {
@@ -56,38 +72,78 @@ func (s *Service) reserve(ctx context.Context, r *assistantpb.AssistantRequest, 
 		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
+		receipt, err := readReceipt(tx, x.uid, x.operation, digest)
+		if err != nil {
+			return err
+		}
 		if thread.LeaseUntil > now {
 			return busy
 		}
-		if err = p.TakeQuota(tx, "ask:"+x.uid, time.Minute, int(c.RequestsPerMinute)); err != nil {
+		quota := "ask:"
+		if isControl(r, intent) {
+			quota = "privacy:"
+		}
+		if err = p.TakeQuota(tx, quota+x.uid, time.Minute, int(c.RequestsPerMinute)); err != nil {
 			return err
 		}
-		if r.UseMemory && c.MemoryLimit > 0 {
-			if x.revision, err = memoryRevision(ctx, tx); err != nil {
-				return err
-			}
-		}
 		if r.ReanswerOf != "" {
-			original, before, err := turnMemories(tx, x.uid, x.thread, r.ReanswerOf)
+			var original Turn
+			err = tx.Where(p.Fields{"uid": x.uid, "thread_id": x.thread, "operation_id": r.ReanswerOf}).
+				Where(p.Gt("created_at", 0)).Preload("Sources").Take(&original).Error
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return p.Missing
+			}
 			if err != nil {
 				return err
 			}
-			if err = validateExclusions(original, r.ExcludedMemories); err != nil {
+			x.before = original.CreatedAt
+			if r.Text == "" || r.Text == original.Question {
+				// Do not use a reanswer to resubmit an erased source. Never
+				// import the previous assistant answer, tools or permissions.
+				x.usesHistory = true
+				if original.MemoryRevision != x.policy.PlainRevision() {
+					if !x.policy.Enabled || original.MemoryRevision != x.policy.History || c.MemoryLimit == 0 ||
+						original.Sources == nil || len(original.Sources.Links) == 0 {
+						return obsolete
+					}
+					x.reused = original.Sources.Links
+				}
+				r.Text = original.Question
+				x.intent = personal.Analyze(r.Text)
+			}
+			x.intent.Forget = nil
+		}
+		x.allow = x.policy.Enabled && c.MemoryLimit > 0 && !x.intent.Skip
+		if receipt.ID != "" {
+			// Retain the first attempt's generation and statement order.
+			x.allow = x.allow && x.policy.Version == receipt.Epoch && receipt.Sequence > 0
+			x.policy.Sequence = receipt.Sequence
+			// Invalidation precedes model configuration. A correction may
+			// already have a receipt even while learning is suspended.
+			if c.MemoryLimit == 0 && receipt.Sequence > 0 {
+				if err = tx.Model(&receipt).Update("sequence_no", 0).Error; err != nil {
+					return err
+				}
+			}
+		} else if x.before == 0 && (len(x.intent.Facts) > 0 || x.intent.Extract) {
+			// A retry must never turn an unapproved input into evidence.
+			var seq int64
+			if x.allow {
+				if err = x.policy.Start(tx, nil); err != nil {
+					return err
+				}
+				seq = x.policy.Sequence
+			}
+			if err = recordReceipt(tx, x.policy, r, digest, seq); err != nil {
 				return err
 			}
-			// Reuse only the question. The caller supplies this turn's
-			// memory and calendar permissions independently.
-			if r.Text == "" {
-				r.Text = original.Question
-			}
-			x.before = before
 		}
 		until := now + int64(c.TimeoutMs) + 10000
 		if err = tx.Model(&thread).Updates(p.Fields{"lease_id": x.lease, "lease_until": until}).Error; err != nil {
 			return err
 		}
 		err = tx.Create(&Turn{UID: x.uid, OperationID: x.operation, ThreadID: x.thread, Digest: digest,
-			LeaseID: x.lease, ExpiresAt: until, MemoryRevision: x.revision, CalendarRead: r.AllowCalendarRead}).Error
+			LeaseID: x.lease, ExpiresAt: until, MemoryRevision: -1, CalendarRead: r.AllowCalendarRead}).Error
 		if p.Unique(err) {
 			return p.Duplicate
 		}
@@ -96,37 +152,36 @@ func (s *Service) reserve(ctx context.Context, r *assistantpb.AssistantRequest, 
 	return x, replay, err
 }
 
-func (x *reservation) validate(ctx context.Context, q *gorm.DB, lock bool) (*Thread, error) {
+func (x *reservation) validate(q *gorm.DB, lock bool, links []memoryLink) (*Thread, memory.Policy, error) {
 	threads := q
+	policy := memory.Read
 	if lock {
 		threads = p.Lock(q)
+		policy = memory.Lock
 	}
 	var thread Thread
 	err := threads.Where(p.Fields{"uid": x.uid, "thread_id": x.thread}).Take(&thread).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, obsolete
+	if errors.Is(err, gorm.ErrRecordNotFound) || err == nil && (thread.LeaseID != x.lease || thread.LeaseUntil <= p.Now()) {
+		return nil, memory.Policy{}, obsolete
 	}
 	if err != nil {
-		return nil, err
+		return nil, memory.Policy{}, err
 	}
-	if thread.LeaseID != x.lease || thread.LeaseUntil <= p.Now() {
-		return nil, obsolete
+	state, err := policy(q, x.uid)
+	if err != nil {
+		return nil, state, err
 	}
-	if x.revision >= 0 {
-		var current int64
-		if lock {
-			current, err = lockMemory(ctx, q)
-		} else {
-			current, err = memoryRevision(ctx, q)
-		}
-		if err != nil {
-			return nil, err
-		}
-		if current != x.revision {
-			return nil, obsolete
-		}
+	if state.Version != x.policy.Version || state.Enabled != x.policy.Enabled || x.usesHistory && state.History != x.policy.History {
+		return nil, state, obsolete
 	}
-	return &thread, nil
+	valid, err := state.Current(q, dependencies(links))
+	if err != nil {
+		return nil, state, err
+	}
+	if !valid {
+		return nil, state, obsolete
+	}
+	return &thread, state, nil
 }
 
 func (s *Service) abandon(parent context.Context, x *reservation) {
@@ -147,12 +202,16 @@ func (s *Service) abandon(parent context.Context, x *reservation) {
 
 func (s *Service) commit(ctx context.Context, x *reservation, t *assistantpb.AssistantTurn, links []memoryLink) error {
 	return s.DB.Write(ctx, func(tx *gorm.DB) error {
-		thread, err := x.validate(ctx, tx, true)
+		thread, state, err := x.validate(tx, true, links)
 		if err != nil {
 			return err
 		}
 		t.CreatedAt = max(p.Now(), thread.UpdatedAt+1)
-		if err = tx.Create(&TurnMemory{UID: x.uid, OperationID: x.operation, ThreadID: x.thread, Links: links}).Error; err != nil {
+		accepted, revision, err := x.saveLearning(ctx, tx, state, t, links)
+		if err != nil {
+			return err
+		}
+		if err = tx.Create(&TurnMemory{UID: x.uid, OperationID: x.operation, ThreadID: x.thread, Links: accepted}).Error; err != nil {
 			return err
 		}
 		if t.Action != nil {
@@ -167,7 +226,7 @@ func (s *Service) commit(ctx context.Context, x *reservation, t *assistantpb.Ass
 		}
 		res := tx.Model(&Turn{}).Where(p.Fields{"uid": x.uid, "operation_id": x.operation, "lease_id": x.lease}).
 			Updates(p.Fields{"question": t.Question, "answer": t.Answer, "tools_used": strings.Join(t.Tools, ","), "action_id": t.Action.GetActionId(),
-				"created_at": t.CreatedAt, "expires_at": 0, "lease_id": ""})
+				"created_at": t.CreatedAt, "expires_at": 0, "lease_id": "", "memory_revision": revision})
 		if res.Error != nil {
 			return res.Error
 		}
@@ -188,10 +247,25 @@ func (s *Service) StartAssistantThread(context.Context, *commonpb.Empty) (*assis
 }
 
 func (s *Service) AskAssistant(ctx context.Context, r *assistantpb.AssistantRequest) (*assistantpb.AssistantTurn, error) {
+	return s.ask(ctx, r, nil)
+}
+
+func (s *Service) AskAssistantStream(r *assistantpb.AssistantRequest, stream grpc.ServerStreamingServer[assistantpb.AssistantUpdate]) error {
+	t, err := s.ask(stream.Context(), r, stream)
+	if err != nil {
+		return err
+	}
+	return stream.Send(&assistantpb.AssistantUpdate{Body: &assistantpb.AssistantUpdate_FinalTurn{FinalTurn: t}})
+}
+
+func isControl(r *assistantpb.AssistantRequest, intent personal.Intent) bool {
+	return r.ReanswerOf == "" && (intent.Clarify || len(intent.Forget) > 0 && len(intent.Facts) == 0)
+}
+
+func (s *Service) ask(ctx context.Context, r *assistantpb.AssistantRequest, stream grpc.ServerStreamingServer[assistantpb.AssistantUpdate]) (*assistantpb.AssistantTurn, error) {
 	reuseQuestion := r.GetReanswerOf() != "" && r.GetText() == ""
 	if !p.ValidID(r.GetThreadId()) || !p.ValidID(r.OperationId) || !reuseQuestion && !p.ValidText(r.Text, 4096) ||
-		r.ReanswerOf != "" && (!p.ValidID(r.ReanswerOf) || r.ReanswerOf == r.OperationId) ||
-		len(r.ExcludedMemories) > maxMemories || len(r.ExcludedMemories) > 0 && r.ReanswerOf == "" {
+		r.ReanswerOf != "" && (!p.ValidID(r.ReanswerOf) || r.ReanswerOf == r.OperationId) || len(r.ExcludedMemories) > 0 {
 		return nil, p.Invalid
 	}
 	if r.TimeZone == "" {
@@ -201,28 +275,36 @@ func (s *Service) AskAssistant(ctx context.Context, r *assistantpb.AssistantRequ
 	if err != nil {
 		return nil, err
 	}
-	if err = s.acquire(); err != nil {
-		return nil, err
+	if done, err := s.replay(ctx, r); err != nil || done != nil {
+		return done, err
 	}
-	defer s.release()
-	c, err := s.settings(ctx, false)
-	if err != nil {
-		return nil, err
+	intent := personal.Analyze(r.Text)
+	if r.ReanswerOf == "" && len(intent.Forget) > 0 {
+		if err := s.invalidate(ctx, r, intent.Forget); err != nil {
+			return nil, err
+		}
 	}
-	x, replay, err := s.reserve(ctx, r, c.Settings)
+	control := isControl(r, intent)
+	c := &configcenterpb.ModelConfig{Settings: modelconfig.Defaults()}
+	if !control {
+		if err = s.acquire(); err != nil {
+			return nil, err
+		}
+		defer s.release()
+		if c, err = s.settings(ctx, false); err != nil {
+			return nil, err
+		}
+	}
+	x, replay, err := s.reserve(ctx, r, c.Settings, intent)
 	if err != nil {
 		return nil, err
 	}
 	if replay {
-		var row Turn
-		err := s.turns(ctx).Where(p.Fields{"operation_id": x.operation}).Take(&row).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		done, err := s.replay(ctx, r)
+		if err == nil && done == nil {
 			return nil, p.Missing
 		}
-		if err != nil {
-			return nil, err
-		}
-		return row.view()
+		return done, err
 	}
 	committed := false
 	defer func() {
@@ -230,20 +312,46 @@ func (s *Service) AskAssistant(ctx context.Context, r *assistantpb.AssistantRequ
 			s.abandon(ctx, x)
 		}
 	}()
+	var emit func(*assistantpb.AssistantUpdate) error
+	if stream != nil {
+		if err = stream.SetHeader(metadata.Pairs("x-qingbook-ai-version", strconv.FormatInt(x.policy.Version, 10))); err != nil {
+			return nil, err
+		}
+		emit = stream.Send
+	}
 	work, stop := context.WithTimeout(ctx, time.Duration(c.Settings.TimeoutMs)*time.Millisecond)
 	defer stop()
-	frame, err := s.newFrame(work, r, c.Settings, loc, x)
-	if err != nil {
+	var turn *assistantpb.AssistantTurn
+	var links []memoryLink
+	if control {
+		// A deterministic privacy command is available even with no model.
+		answer := "已停止使用对应的长期偏好。历史对话仍可回看。"
+		if intent.Clarify {
+			answer = "请说明需要忘记或更正的具体偏好。"
+		}
+		if !x.policy.Enabled {
+			answer = "个人 AI 授权已关闭，当前不会使用或保存长期偏好。"
+		}
+		turn = &assistantpb.AssistantTurn{ThreadId: x.thread, OperationId: x.operation, Question: r.Text, Answer: answer}
+	} else {
+		frame, err := s.newFrame(work, r, c.Settings, loc, x)
+		if err != nil {
+			return nil, err
+		}
+		turn, err = s.converseStream(work, c, r, loc, frame, func(check context.Context) error {
+			x.usesHistory = x.usesHistory || frame.usedTurns > 0
+			_, _, err := x.validate(s.DB.WithContext(check), false, frame.links())
+			return err
+		}, emit)
+		if err != nil {
+			return nil, err
+		}
+		links = frame.links()
+	}
+	if err = ctx.Err(); err != nil {
 		return nil, err
 	}
-	turn, err := s.converse(work, c, r, loc, frame, func(check context.Context) error {
-		_, err := x.validate(check, s.DB.WithContext(check), false)
-		return err
-	})
-	if err != nil {
-		return nil, err
-	}
-	if err = s.commit(ctx, x, turn, frame.links()); err != nil {
+	if err = s.commit(ctx, x, turn, links); err != nil {
 		return nil, err
 	}
 	committed = true
@@ -260,9 +368,13 @@ func (row Turn) view() (*assistantpb.AssistantTurn, error) {
 	t := &assistantpb.AssistantTurn{ThreadId: row.ThreadID, OperationId: row.OperationID,
 		Question: row.Question, Answer: row.Answer, CreatedAt: row.CreatedAt}
 	if row.ToolsUsed != "" {
-		t.Tools = strings.Split(row.ToolsUsed, ",")
+		for _, name := range strings.Split(row.ToolsUsed, ",") {
+			if name != "prepare_memory" {
+				t.Tools = append(t.Tools, name)
+			}
+		}
 	}
-	if row.Proposal != nil {
+	if row.Proposal != nil && row.Proposal.ActionKind == "create_schedule" {
 		t.Action = row.Proposal.view()
 		if err := fillAction(t.Action, row.Proposal.Draft, row.Proposal.ClaimUntil); err != nil {
 			return nil, err
@@ -273,10 +385,13 @@ func (row Turn) view() (*assistantpb.AssistantTurn, error) {
 
 func (s *Service) GetAssistantHistory(ctx context.Context, r *assistantpb.ThreadQuery) (*assistantpb.AssistantHistory, error) {
 	at, id, err := p.ParseCursor(r.Cursor)
-	if err != nil || !p.ValidID(r.ThreadId) || r.Limit < 0 {
+	if err != nil || !p.ValidID(r.ThreadId) || r.Limit < 0 || r.OperationId != "" && (!p.ValidID(r.OperationId) || r.Cursor != "" || r.Limit != 0) {
 		return nil, p.Invalid
 	}
 	q := s.turns(ctx).Where(p.Eq(p.Col("assistant_turns", "thread_id"), r.ThreadId))
+	if r.OperationId != "" {
+		q = q.Where(p.Eq(p.Col("assistant_turns", "operation_id"), r.OperationId))
+	}
 	if at > 0 {
 		q = q.Where(p.Before("created_at", at, "operation_id", id))
 	}
@@ -341,6 +456,12 @@ func (s *Service) ClearAssistantHistory(ctx context.Context, r *assistantpb.Thre
 		return s.DB.Command(ctx, tx, "clear", r.OperationId, r, &commonpb.Empty{}, func() error {
 			key := p.Fields{"uid": uid, "thread_id": r.ThreadId}
 			if err := tx.Where(key).Delete(&Thread{}).Error; err != nil {
+				return err
+			}
+			if err := memory.ClearThread(tx, uid, r.ThreadId); err != nil {
+				return err
+			}
+			if err := clearReceipts(tx, uid, r.ThreadId); err != nil {
 				return err
 			}
 			if err := tx.Where(key).Delete(&TurnMemory{}).Error; err != nil {

@@ -47,12 +47,13 @@ type Response struct {
 	Code       string          `json:"code"`
 	Payload    json.RawMessage `json:"payload,omitempty"`
 	RetryAfter int             `json:"retry_after_seconds,omitempty"`
+	preview    *streamEvent    // queued internally, written as a separate envelope
 }
 type route struct {
 	method            string
 	conn              grpc.ClientConnInterface
 	request, response protoreflect.MessageType
-	auth              bool
+	auth, stream      bool
 }
 type Gateway struct {
 	TrustedHops  int
@@ -83,7 +84,10 @@ func New(conns map[string]grpc.ClientConnInterface, auth authpb.AuthClient, bus 
 			}
 			op := string(m.Name())
 			conn := conns[target]
-			if conn == nil || g.routes[op].conn != nil {
+			if m.IsStreamingClient() || m.IsStreamingServer() && (target != "assistant" || access != commonpb.Access_SESSION || op != "AskAssistantStream" && op != "AskGroupStream") {
+				return nil, errors.New("unsupported public stream " + op)
+			}
+			if conn == nil || g.routes[op].conn != nil || op == "CancelAIStream" {
 				return nil, errors.New("invalid public route " + op)
 			}
 			in, e := protoregistry.GlobalTypes.FindMessageByName(m.Input().FullName())
@@ -94,7 +98,7 @@ func New(conns map[string]grpc.ClientConnInterface, auth authpb.AuthClient, bus 
 			if e != nil {
 				return nil, e
 			}
-			g.routes[op] = route{"/" + string(service.FullName()) + "/" + op, conn, in, out, access == commonpb.Access_SESSION}
+			g.routes[op] = route{"/" + string(service.FullName()) + "/" + op, conn, in, out, access == commonpb.Access_SESSION, m.IsStreamingServer()}
 		}
 	}
 	return g, nil
@@ -185,6 +189,8 @@ type parsedCommand struct {
 	Command
 	received time.Time
 	err      error
+	stream   *aiStream
+	stopAck  chan struct{}
 }
 
 func parseCommand(data []byte) parsedCommand {
@@ -209,7 +215,7 @@ func (g *Gateway) validate(ctx context.Context, token string, bound *authpb.Sess
 // or ordinary message can overtake it on the same connection.
 func modelOperation(op string) bool {
 	switch op {
-	case "AskAssistant", "CompleteGroup", "SummarizeGroup", "AskGroup", "TranslateMessage",
+	case "AskAssistant", "AskAssistantStream", "AskGroupStream", "CompleteGroup", "SummarizeGroup", "AskGroup", "TranslateMessage",
 		"ListGroupRequests", "PreviewEvent", "PreviewActivityTasks", "ParseTimeConstraints", "RewriteDraft",
 		"CheckPostPrivacy", "SummarizeComments", "DraftSpaceGreeting":
 		return true
@@ -217,12 +223,18 @@ func modelOperation(op string) bool {
 	return false
 }
 
-func (g *Gateway) dispatch(parent context.Context, cmd parsedCommand, token, origin string, bound *authpb.Session) (Response, int) {
+func (g *Gateway) dispatch(parent context.Context, cmd parsedCommand, token, origin string, socket *client) (Response, int) {
 	e := cmd.err
-	route, ok := g.routes[cmd.Operation]
+	rt, ok := g.routes[cmd.Operation]
 	op := cmd.Operation
-	if !ok {
+	if op == "CancelAIStream" {
+		rt.auth, ok = true, true
+	} else if !ok {
 		op = "unknown"
+	}
+	var bound *authpb.Session
+	if socket != nil {
+		bound = socket.session
 	}
 	budget := g.Timeout
 	if op == "CompleteGroup" {
@@ -243,13 +255,22 @@ func (g *Gateway) dispatch(parent context.Context, cmd parsedCommand, token, ori
 	if e != nil || !ok || out.ID == "" || cmd.Version != 0 && cmd.Version != 1 {
 		e = p.Invalid
 	} else {
-		if route.auth {
+		if rt.auth {
 			ctx, e = g.validate(ctx, token, bound)
 		} else if bound != nil {
 			e = p.Forbidden
 		}
 		if e == nil {
-			out.Payload, e = g.invoke(ctx, route, cmd.Payload)
+			switch {
+			case rt.stream && (socket == nil || cmd.stream == nil), op == "CancelAIStream" && socket == nil:
+				e = p.Invalid
+			case op == "CancelAIStream":
+				out.Payload, e = socket.stopStream(cmd.Payload, cmd.stopAck)
+			case rt.stream:
+				out.Payload, e = socket.relay(ctx, rt, cmd.stream, out)
+			default:
+				out.Payload, e = g.invoke(ctx, rt, cmd.Payload)
+			}
 		}
 	}
 	out.Code = p.Code(e)
@@ -289,13 +310,21 @@ func (g *Gateway) dispatch(parent context.Context, cmd parsedCommand, token, ori
 	}
 }
 
-func (g *Gateway) invoke(ctx context.Context, rt route, data json.RawMessage) (json.RawMessage, error) {
+func (rt route) decode(data json.RawMessage) (proto.Message, error) {
 	in := rt.request.New().Interface()
 	if len(data) == 0 {
 		data = []byte("{}")
 	}
 	if protojson.Unmarshal(data, in) != nil {
 		return nil, p.Invalid
+	}
+	return in, nil
+}
+
+func (g *Gateway) invoke(ctx context.Context, rt route, data json.RawMessage) (json.RawMessage, error) {
+	in, err := rt.decode(data)
+	if err != nil {
+		return nil, err
 	}
 	if g.PauseSharing && sharingWrite(rt.method, in) {
 		return nil, p.Forbidden
@@ -310,7 +339,7 @@ func (g *Gateway) invoke(ctx context.Context, rt route, data json.RawMessage) (j
 	if query, ok := in.(*receiptpb.ReaderQuery); ok && query.IncludeProfiles {
 		g.readerProfiles(ctx, out.(*receiptpb.Readers))
 	}
-	return (protojson.MarshalOptions{UseProtoNames: true, EmitUnpopulated: true}).Marshal(out)
+	return marshalPublic(out)
 }
 
 // The receipt snapshot contains IDs only. Re-evaluate disclosure for each

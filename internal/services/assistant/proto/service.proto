@@ -10,24 +10,29 @@ import "services/assistant/proto/memory.proto";
 import "services/assistant/proto/insights.proto";
 import "services/assistant/proto/expression.proto";
 import "services/assistant/proto/planning.proto";
+import "services/assistant/proto/stream.proto";
 import "services/calendar/proto/planning.proto";
 import "rpc/proto/access.proto";
 import "rpc/proto/types.proto";
 
 service Assistant {
+  rpc GetPersonalAI(qingshu.common.Empty) returns (PersonalAI) { option (qingshu.common.access) = SESSION; }
+  rpc SetPersonalAI(PersonalAISetting) returns (PersonalAI) { option (qingshu.common.access) = SESSION; }
+  rpc AskAssistantStream(AssistantRequest) returns (stream AssistantUpdate) { option (qingshu.common.access) = SESSION; }
+  rpc AskGroupStream(GroupQuestion) returns (stream GroupUpdate) { option (qingshu.common.access) = SESSION; }
   rpc AskAssistant(AssistantRequest) returns (AssistantTurn) { option (qingshu.common.access) = SESSION; }
   rpc GetAssistantHistory(ThreadQuery) returns (AssistantHistory) { option (qingshu.common.access) = SESSION; }
   rpc ListAssistantThreads(qingshu.common.Cursor) returns (AssistantThreads) { option (qingshu.common.access) = SESSION; }
   rpc ClearAssistantHistory(ThreadClear) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
   rpc ConfirmAssistantAction(ActionDecision) returns (ActionResult) { option (qingshu.common.access) = SESSION; }
   rpc RejectAssistantAction(ActionDecision) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
-  rpc SaveMemory(MemoryWrite) returns (Memory) { option (qingshu.common.access) = SESSION; }
-  rpc ListMemories(qingshu.common.Empty) returns (Memories) { option (qingshu.common.access) = SESSION; }
-  rpc DeleteMemory(MemoryDelete) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
+  rpc SaveMemory(MemoryWrite) returns (Memory) { option (qingshu.common.access) = INTERNAL; option deprecated = true; }
+  rpc ListMemories(qingshu.common.Empty) returns (Memories) { option (qingshu.common.access) = INTERNAL; option deprecated = true; }
+  rpc DeleteMemory(MemoryDelete) returns (qingshu.common.Empty) { option (qingshu.common.access) = INTERNAL; option deprecated = true; }
   rpc CompleteGroup(GroupDraft) returns (Suggestion) { option (qingshu.common.access) = SESSION; }
   rpc CancelCompletion(DraftVersion) returns (qingshu.common.Empty) { option (qingshu.common.access) = SESSION; }
   rpc StartAssistantThread(qingshu.common.Empty) returns (AssistantThread) { option (qingshu.common.access) = SESSION; }
-  rpc GetTurnMemories(TurnQuery) returns (TurnMemories) { option (qingshu.common.access) = SESSION; }
+  rpc GetTurnMemories(TurnQuery) returns (TurnMemories) { option (qingshu.common.access) = INTERNAL; option deprecated = true; }
   rpc SummarizeGroup(GroupSummaryRequest) returns (AIRecord) { option (qingshu.common.access) = SESSION; }
   rpc AskGroup(GroupQuestion) returns (AIRecord) { option (qingshu.common.access) = SESSION; }
   rpc TranslateMessage(TranslationRequest) returns (AIRecord) { option (qingshu.common.access) = SESSION; }

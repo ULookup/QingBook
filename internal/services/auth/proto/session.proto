@@ -42,6 +42,10 @@ message Sessions { repeated Session sessions = 1; }
 // identifier or the account's device list with another service.
 message DraftOrigin { string scope = 1; string digest = 2; }
 
+// Internal, read-only. A background task knows only an opaque proof bound
+// to the original account, feature and login. It cannot reuse that session.
+message LearningOrigin { string digest = 1; }
+
 // Input order is preserved. Invalid, expired or revoked tokens have an
 // empty Session in the corresponding result slot. Backend failures abort.
 message SessionTokens { repeated string access_tokens = 1; }

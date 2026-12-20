@@ -252,12 +252,26 @@ func (s *Service) CheckDraftOrigin(ctx context.Context, r *authpb.DraftOrigin) (
 		return empty, err
 	}
 	// A second device may confirm while the originating login is still active.
+	return s.checkOrigin(ctx, r.Scope, r.Digest)
+}
+
+// Only Assistant's offline extraction uses this internal, scoped proof. No
+// access token, session identifier or list of devices leaves Auth.
+func (s *Service) CheckLearningOrigin(ctx context.Context, r *authpb.LearningOrigin) (*commonpb.Empty, error) {
+	if !p.ValidID(p.UID(ctx)) || len(r.GetDigest()) != 64 {
+		return nil, p.Invalid
+	}
+	return s.checkOrigin(ctx, "assistant-learning", r.Digest)
+}
+
+func (s *Service) checkOrigin(ctx context.Context, scope, digest string) (*commonpb.Empty, error) {
+	empty := &commonpb.Empty{}
 	all, err := s.ListSessions(ctx, empty)
 	if err != nil {
 		return nil, err
 	}
 	for _, login := range all.Sessions {
-		if p.CommandKey(p.UID(ctx), r.Scope, login.SessionId) == r.Digest {
+		if login.RefreshUntil > p.Now() && p.CommandKey(p.UID(ctx), scope, login.SessionId) == digest {
 			return empty, nil
 		}
 	}

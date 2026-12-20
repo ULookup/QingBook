@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package qingshu.assistant;
+
+option go_package = "qingbook/internal/services/assistant/proto;assistantpb";
+
+import "services/assistant/proto/chat.proto";
+import "services/assistant/proto/insights.proto";
+
+message PersonalAI {
+  bool enabled = 1;
+  int64 version = 2;
+  string usage_notice = 3;
+}
+
+message PersonalAISetting {
+  bool enabled = 1;
+  int64 expected_version = 2;
+  string operation_id = 3;
+}
+
+message AssistantUpdate {
+  oneof body {
+    string delta = 1;
+    bool reset = 2;
+    string progress = 3;
+    AssistantTurn final_turn = 4;
+  }
+}
+
+message GroupUpdate {
+  oneof body {
+    string progress = 1;
+    AIRecord final_record = 2;
+  }
+}

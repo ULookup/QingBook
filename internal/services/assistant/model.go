@@ -1,5 +1,5 @@
 // Package assistant mediates all model interaction. Assistant conversations,
-// explicit memories and ephemeral group completion are independent inputs.
+// personal memory and ephemeral group completion are independent inputs.
 package assistant
 
 import (
@@ -45,6 +45,7 @@ type Clients struct {
 
 type Service struct {
 	assistantpb.UnimplementedAssistantServer
+	memoryServices
 	DB       *p.DB
 	RPC      Clients
 	token    string
@@ -136,6 +137,7 @@ type message struct {
 	CallID  string     `json:"tool_call_id,omitempty"`
 }
 type request struct {
+	Stream    bool              `json:"stream,omitempty"`
 	Model     string            `json:"model"`
 	Messages  []message         `json:"messages"`
 	MaxTokens int32             `json:"max_tokens"`
@@ -165,64 +167,91 @@ const maxResponse = 1 << 20
 // The serialized request (including roles, tools, escaped user text and
 // tool results) is measured before every round. No provider-specific token
 // estimate is treated as a hard limit.
-func (s *Service) generate(ctx context.Context, c *configcenterpb.ModelConfig, in request) (message, error) {
-	start := time.Now()
-	defer func() { p.Observe("model_api", time.Since(start)) }()
+func (s *Service) requestModel(ctx context.Context, c *configcenterpb.ModelConfig, in request) (*http.Response, error) {
 	data, err := json.Marshal(in)
 	if err != nil || len(data) > int(c.Settings.ContextBytes) {
-		return message{}, tooLarge
+		return nil, tooLarge
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Settings.Endpoint, bytes.NewReader(data))
 	if err != nil {
-		return message{}, failed
+		return nil, failed
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+c.ApiKey)
+	if in.Stream {
+		req.Header.Set("Accept", "text/event-stream")
+	}
 	p.Count("model_request")
 	resp, err := s.client.Do(req)
 	if err != nil {
-		if ctx.Err() == context.DeadlineExceeded {
-			p.Count("model_timeout")
-			return message{}, timedOut
-		}
-		return message{}, failed
+		return nil, modelFailure(ctx)
 	}
-	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		if resp.StatusCode == 429 {
+		_ = resp.Body.Close()
+		if resp.StatusCode == http.StatusTooManyRequests {
 			p.Count("model_throttled")
 		}
-		return message{}, failed
+		return nil, failed
 	}
+	return resp, nil
+}
+
+func modelFailure(ctx context.Context) error {
+	if ctx.Err() == context.DeadlineExceeded {
+		return timedOut
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return failed
+}
+
+func (s *Service) generate(ctx context.Context, c *configcenterpb.ModelConfig, in request) (message, error) {
+	start := time.Now()
+	defer func() { p.Observe("model_api", time.Since(start)) }()
+	resp, err := s.requestModel(ctx, c, in)
+	if err != nil {
+		return message{}, err
+	}
+	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponse+1))
 	var out response
 	if err != nil || len(body) > maxResponse || !utf8.Valid(body) || json.Unmarshal(body, &out) != nil || len(out.Choices) != 1 {
-		if ctx.Err() == context.DeadlineExceeded {
-			p.Count("model_timeout")
-			return message{}, timedOut
-		}
-		return message{}, failed
+		return message{}, modelFailure(ctx)
 	}
 	choice := out.Choices[0]
-	m := choice.Message
-	if m.Role != "assistant" || m.CallID != "" || len(m.Calls) > 4 ||
-		(choice.Finish != "" && choice.Finish != "stop" && choice.Finish != "tool_calls") ||
-		len(m.Calls) == 0 && !p.ValidText(m.Content, 16384) || len(m.Content) > 65536 ||
-		strings.Contains(m.Content, c.ApiKey) || len(c.ApiKey) >= 8 && bytes.Contains(body, []byte(c.ApiKey)) {
+	if choice.Finish != "" && choice.Finish != "stop" && choice.Finish != "tool_calls" ||
+		len(c.ApiKey) >= 8 && bytes.Contains(body, []byte(c.ApiKey)) {
+		return message{}, failed
+	}
+	return checkedMessage(choice.Message, c.ApiKey)
+}
+
+const (
+	maxReplyRunes = 16384
+	maxReplyBytes = 65536
+	maxToolCalls  = 4
+	maxToolArgs   = 8192
+)
+
+func checkedMessage(m message, key string) (message, error) {
+	if m.Role != "assistant" || m.CallID != "" || len(m.Calls) > maxToolCalls ||
+		len(m.Calls) == 0 && !p.ValidText(m.Content, maxReplyRunes) || len(m.Content) > maxReplyBytes ||
+		strings.Contains(m.Content, key) {
 		return message{}, failed
 	}
 	// Tool arguments are a JSON string inside the provider's JSON response.
 	// Check the decoded values too, so an escaped echo cannot enter a draft.
 	for _, call := range m.Calls {
 		args := call.Function.Arguments
-		if strings.Contains(call.ID, c.ApiKey) || strings.Contains(args, c.ApiKey) {
+		if strings.Contains(call.ID, key) || strings.Contains(call.Function.Name, key) || strings.Contains(args, key) {
 			return message{}, failed
 		}
-		if strings.Contains(args, "\\") && len(args) <= 8192 {
+		if strings.Contains(args, "\\") && len(args) <= maxToolArgs {
 			var fields map[string]any
 			if json.Unmarshal([]byte(args), &fields) == nil {
 				for _, value := range fields {
-					if s, ok := value.(string); ok && strings.Contains(s, c.ApiKey) {
+					if s, ok := value.(string); ok && strings.Contains(s, key) {
 						return message{}, failed
 					}
 				}
@@ -232,17 +261,31 @@ func (s *Service) generate(ctx context.Context, c *configcenterpb.ModelConfig, i
 	return m, nil
 }
 
+func (s *Service) guarded(ctx context.Context, c *configcenterpb.ModelConfig, in request, valid func(context.Context) error) (message, error) {
+	return s.guardedResponse(ctx, c, in, valid, nil)
+}
+
 // A revocation guard is run before transmission, while awaiting a slow API,
 // and again after completion. The final check also catches short requests
 // that finish between polls. The callback must perform only read operations.
-func (s *Service) guarded(ctx context.Context, c *configcenterpb.ModelConfig, in request, valid func(context.Context) error) (message, error) {
+func (s *Service) guardedResponse(ctx context.Context, c *configcenterpb.ModelConfig, in request, valid func(context.Context) error, emit func(*assistantpb.AssistantUpdate) error) (message, error) {
+	return s.generateChecked(ctx, c, in, func(work context.Context) error {
+		if _, err := s.RPC.Auth.CheckSession(work, &commonpb.Empty{}); err != nil {
+			return err
+		}
+		return valid(work)
+	}, emit)
+}
+
+func (s *Service) generateChecked(ctx context.Context, c *configcenterpb.ModelConfig, in request, valid func(context.Context) error, emit func(*assistantpb.AssistantUpdate) error) (message, error) {
 	check := func(parent context.Context) error {
 		ctx, stop := context.WithTimeout(parent, 2*time.Second)
 		defer stop()
-		if _, err := s.RPC.Auth.CheckSession(ctx, &commonpb.Empty{}); err != nil {
+		latest, err := s.settings(ctx, true)
+		if err != nil && err != modelconfig.Disabled {
+			// Unknown state fails the request but is retryable for leased jobs.
 			return err
 		}
-		latest, err := s.settings(ctx, true)
 		if err != nil || latest.Settings.Version != c.Settings.Version {
 			return obsolete
 		}
@@ -253,28 +296,61 @@ func (s *Service) guarded(ctx context.Context, c *configcenterpb.ModelConfig, in
 	}
 	work, cancel := context.WithCancel(ctx)
 	defer cancel()
+	defer func() {
+		if ctx.Err() == context.DeadlineExceeded {
+			p.Count("model_timeout")
+		}
+	}()
 	type reply struct {
 		msg message
 		err error
 	}
 	done := make(chan reply, 1)
-	go func() { v, err := s.generate(work, c, in); done <- reply{v, err} }()
+	// An unbuffered handoff pauses delivery during every authorization
+	// check. Only this caller emits, and cancellation unblocks the reader
+	// whether it is awaiting the next HTTP chunk or handing one off.
+	var updates chan *assistantpb.AssistantUpdate
+	if emit != nil {
+		updates = make(chan *assistantpb.AssistantUpdate)
+	}
+	go func() {
+		var out reply
+		if emit == nil {
+			out.msg, out.err = s.generate(work, c, in)
+		} else {
+			out.msg, out.err = s.generateStream(work, c, in, func(u *assistantpb.AssistantUpdate) error {
+				select {
+				case updates <- u:
+					return nil
+				case <-work.Done():
+					return work.Err()
+				}
+			})
+		}
+		done <- out
+	}()
 	tick := time.NewTicker(350 * time.Millisecond)
 	defer tick.Stop()
 	for {
 		select {
 		case <-ctx.Done():
-			if ctx.Err() == context.DeadlineExceeded {
-				p.Count("model_timeout")
-				return message{}, timedOut
+			return message{}, modelFailure(ctx)
+		case update := <-updates:
+			if ctx.Err() != nil {
+				return message{}, modelFailure(ctx)
 			}
-			return message{}, obsolete
+			if err := emit(update); err != nil {
+				return message{}, err
+			}
 		case <-tick.C:
 			if err := check(ctx); err != nil {
 				p.Count("ai_discarded")
 				return message{}, err
 			}
 		case out := <-done:
+			if ctx.Err() != nil {
+				return message{}, modelFailure(ctx)
+			}
 			if out.err != nil {
 				return message{}, out.err
 			}

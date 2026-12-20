@@ -1,0 +1,58 @@
+# Optional local vector recall. Pre-stage BAAI/bge-small-zh-v1.5 (including
+# tokenizer and pooling config) in QS_MEMORY_ENCODER_MODEL_DIR. Use three
+# distinct externally supplied keys of at least 16 printable ASCII characters.
+# Only Assistant and its worker can reach this network. Neither private
+# service exposes host ports or needs outbound access to fetch a model.
+x-memory: &memory
+  QS_MEMORY_QDRANT_URL: http://memory-index:6333
+  QS_MEMORY_ENCODER_URL: http://memory-encoder:8080
+  QS_MEMORY_ENCODER_KEY: ${QS_MEMORY_ENCODER_KEY:?Set a separate encoder API key}
+services:
+  memory-index:
+    image: qdrant/qdrant:v1.20.4
+    restart: on-failure
+    security_opt: [no-new-privileges:true]
+    networks: [memory]
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+      QDRANT__SERVICE__READ_ONLY_API_KEY: ${QS_MEMORY_QDRANT_READ_KEY:?Set the read-only Qdrant key}
+      QDRANT__SERVICE__API_KEY: ${QS_MEMORY_QDRANT_WRITE_KEY:?Set the Qdrant worker key}
+    volumes: [qs-memory-index:/qdrant/storage]
+  memory-encoder:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10
+    restart: on-failure
+    security_opt: [no-new-privileges:true]
+    networks: [memory]
+    command: ["--model-id", "/models/BAAI/bge-small-zh-v1.5", "--pooling", "cls", "--port", "8080"]
+    environment:
+      API_KEY: ${QS_MEMORY_ENCODER_KEY:?Set a separate encoder API key}
+      HF_HUB_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      RAYON_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      OMP_NUM_THREADS: "2"
+    volumes:
+      - type: bind
+        source: ${QS_MEMORY_ENCODER_MODEL_DIR:?Set the path to local BAAI/bge-small-zh-v1.5 files}
+        target: /models/BAAI/bge-small-zh-v1.5
+        read_only: true
+        bind: {create_host_path: false}
+  assistant:
+    networks: [default, memory]
+    environment:
+      <<: *memory
+      QS_MEMORY_QDRANT_KEY: ${QS_MEMORY_QDRANT_READ_KEY:?Set the read-only Qdrant key}
+  memory-worker:
+    networks: [default, memory]
+    environment:
+      <<: *memory
+      QS_MEMORY_QDRANT_KEY: ${QS_MEMORY_QDRANT_WRITE_KEY:?Set the Qdrant worker key}
+networks:
+  memory:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${QS_MEMORY_SUBNET:-10.204.175.0/28}
+volumes:
+  qs-memory-index:

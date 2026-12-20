@@ -495,6 +495,52 @@ func (x *DraftOrigin) GetDigest() string {
 	return ""
 }
 
+// Internal, read-only. A background task knows only an opaque proof bound
+// to the original account, feature and login. It cannot reuse that session.
+type LearningOrigin struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Digest        string                 `protobuf:"bytes,1,opt,name=digest,proto3" json:"digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LearningOrigin) Reset() {
+	*x = LearningOrigin{}
+	mi := &file_services_auth_proto_session_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LearningOrigin) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LearningOrigin) ProtoMessage() {}
+
+func (x *LearningOrigin) ProtoReflect() protoreflect.Message {
+	mi := &file_services_auth_proto_session_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LearningOrigin.ProtoReflect.Descriptor instead.
+func (*LearningOrigin) Descriptor() ([]byte, []int) {
+	return file_services_auth_proto_session_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *LearningOrigin) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
 // Input order is preserved. Invalid, expired or revoked tokens have an
 // empty Session in the corresponding result slot. Backend failures abort.
 type SessionTokens struct {
@@ -506,7 +552,7 @@ type SessionTokens struct {
 
 func (x *SessionTokens) Reset() {
 	*x = SessionTokens{}
-	mi := &file_services_auth_proto_session_proto_msgTypes[8]
+	mi := &file_services_auth_proto_session_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -518,7 +564,7 @@ func (x *SessionTokens) String() string {
 func (*SessionTokens) ProtoMessage() {}
 
 func (x *SessionTokens) ProtoReflect() protoreflect.Message {
-	mi := &file_services_auth_proto_session_proto_msgTypes[8]
+	mi := &file_services_auth_proto_session_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -531,7 +577,7 @@ func (x *SessionTokens) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionTokens.ProtoReflect.Descriptor instead.
 func (*SessionTokens) Descriptor() ([]byte, []int) {
-	return file_services_auth_proto_session_proto_rawDescGZIP(), []int{8}
+	return file_services_auth_proto_session_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SessionTokens) GetAccessTokens() []string {
@@ -553,7 +599,7 @@ type UserLookup struct {
 
 func (x *UserLookup) Reset() {
 	*x = UserLookup{}
-	mi := &file_services_auth_proto_session_proto_msgTypes[9]
+	mi := &file_services_auth_proto_session_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -565,7 +611,7 @@ func (x *UserLookup) String() string {
 func (*UserLookup) ProtoMessage() {}
 
 func (x *UserLookup) ProtoReflect() protoreflect.Message {
-	mi := &file_services_auth_proto_session_proto_msgTypes[9]
+	mi := &file_services_auth_proto_session_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -578,7 +624,7 @@ func (x *UserLookup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserLookup.ProtoReflect.Descriptor instead.
 func (*UserLookup) Descriptor() ([]byte, []int) {
-	return file_services_auth_proto_session_proto_rawDescGZIP(), []int{9}
+	return file_services_auth_proto_session_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UserLookup) GetUserIds() []string {
@@ -637,7 +683,9 @@ const file_services_auth_proto_session_proto_rawDesc = "" +
 	"\bsessions\x18\x01 \x03(\v2\x15.qingshu.auth.SessionR\bsessions\";\n" +
 	"\vDraftOrigin\x12\x14\n" +
 	"\x05scope\x18\x01 \x01(\tR\x05scope\x12\x16\n" +
-	"\x06digest\x18\x02 \x01(\tR\x06digest\"4\n" +
+	"\x06digest\x18\x02 \x01(\tR\x06digest\"(\n" +
+	"\x0eLearningOrigin\x12\x16\n" +
+	"\x06digest\x18\x01 \x01(\tR\x06digest\"4\n" +
 	"\rSessionTokens\x12#\n" +
 	"\raccess_tokens\x18\x01 \x03(\tR\faccessTokens\"L\n" +
 	"\n" +
@@ -657,18 +705,19 @@ func file_services_auth_proto_session_proto_rawDescGZIP() []byte {
 	return file_services_auth_proto_session_proto_rawDescData
 }
 
-var file_services_auth_proto_session_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_services_auth_proto_session_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_services_auth_proto_session_proto_goTypes = []any{
-	(*Credentials)(nil),   // 0: qingshu.auth.Credentials
-	(*Tokens)(nil),        // 1: qingshu.auth.Tokens
-	(*Refresh)(nil),       // 2: qingshu.auth.Refresh
-	(*Token)(nil),         // 3: qingshu.auth.Token
-	(*SessionID)(nil),     // 4: qingshu.auth.SessionID
-	(*Session)(nil),       // 5: qingshu.auth.Session
-	(*Sessions)(nil),      // 6: qingshu.auth.Sessions
-	(*DraftOrigin)(nil),   // 7: qingshu.auth.DraftOrigin
-	(*SessionTokens)(nil), // 8: qingshu.auth.SessionTokens
-	(*UserLookup)(nil),    // 9: qingshu.auth.UserLookup
+	(*Credentials)(nil),    // 0: qingshu.auth.Credentials
+	(*Tokens)(nil),         // 1: qingshu.auth.Tokens
+	(*Refresh)(nil),        // 2: qingshu.auth.Refresh
+	(*Token)(nil),          // 3: qingshu.auth.Token
+	(*SessionID)(nil),      // 4: qingshu.auth.SessionID
+	(*Session)(nil),        // 5: qingshu.auth.Session
+	(*Sessions)(nil),       // 6: qingshu.auth.Sessions
+	(*DraftOrigin)(nil),    // 7: qingshu.auth.DraftOrigin
+	(*LearningOrigin)(nil), // 8: qingshu.auth.LearningOrigin
+	(*SessionTokens)(nil),  // 9: qingshu.auth.SessionTokens
+	(*UserLookup)(nil),     // 10: qingshu.auth.UserLookup
 }
 var file_services_auth_proto_session_proto_depIdxs = []int32{
 	5, // 0: qingshu.auth.Sessions.sessions:type_name -> qingshu.auth.Session
@@ -690,7 +739,7 @@ func file_services_auth_proto_session_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_services_auth_proto_session_proto_rawDesc), len(file_services_auth_proto_session_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

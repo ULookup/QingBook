@@ -12,20 +12,20 @@ message AssistantRequest {
   string operation_id = 2;
   string text = 3;
   string time_zone = 4;
-  bool use_memory = 5; // explicit per-call recall
+  bool use_memory = 5 [deprecated = true]; // ignored, consent belongs to the account
   bool allow_calendar_read = 6; // busy / free only
   string reanswer_of = 7; // original operation_id in this thread. Omit text to reuse its question.
-  repeated MemoryRef excluded_memories = 8; // one request only, checked against the original turn
+  repeated MemoryRef excluded_memories = 8 [deprecated = true]; // nonempty legacy exclusions are rejected
 }
 
 message AssistantAction {
   string action_id = 1;
-  string kind = 2; // create_schedule or save_memory
+  string kind = 2; // create_schedule
   int64 version = 3;
   int64 expires_at = 4;
   qingshu.calendar.Appointment appointment = 5;
   qingshu.calendar.Preferences preferences = 6;
-  string memory = 7;
+  string memory = 7 [deprecated = true];
   string status = 8;
   string result_id = 9;
 }
@@ -41,7 +41,12 @@ message AssistantTurn {
   repeated string tools = 8;
 }
 
-message ThreadQuery { string thread_id = 1; string cursor = 2; int32 limit = 3; }
+message ThreadQuery {
+  string thread_id = 1;
+  string cursor = 2;
+  int32 limit = 3;
+  string operation_id = 4; // exact lookup, no pagination
+}
 
 message TurnQuery { string thread_id = 1; string operation_id = 2; }
 

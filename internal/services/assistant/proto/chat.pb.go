@@ -23,17 +23,19 @@ const (
 )
 
 type AssistantRequest struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	ThreadId          string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"` // new client ID or the ID from StartAssistantThread
-	OperationId       string                 `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
-	Text              string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
-	TimeZone          string                 `protobuf:"bytes,4,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
-	UseMemory         bool                   `protobuf:"varint,5,opt,name=use_memory,json=useMemory,proto3" json:"use_memory,omitempty"`                           // explicit per-call recall
-	AllowCalendarRead bool                   `protobuf:"varint,6,opt,name=allow_calendar_read,json=allowCalendarRead,proto3" json:"allow_calendar_read,omitempty"` // busy / free only
-	ReanswerOf        string                 `protobuf:"bytes,7,opt,name=reanswer_of,json=reanswerOf,proto3" json:"reanswer_of,omitempty"`                         // original operation_id in this thread. Omit text to reuse its question.
-	ExcludedMemories  []*MemoryRef           `protobuf:"bytes,8,rep,name=excluded_memories,json=excludedMemories,proto3" json:"excluded_memories,omitempty"`       // one request only, checked against the original turn
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId    string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"` // new client ID or the ID from StartAssistantThread
+	OperationId string                 `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	Text        string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	TimeZone    string                 `protobuf:"bytes,4,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
+	// Deprecated: Marked as deprecated in services/assistant/proto/chat.proto.
+	UseMemory         bool   `protobuf:"varint,5,opt,name=use_memory,json=useMemory,proto3" json:"use_memory,omitempty"`                           // ignored, consent belongs to the account
+	AllowCalendarRead bool   `protobuf:"varint,6,opt,name=allow_calendar_read,json=allowCalendarRead,proto3" json:"allow_calendar_read,omitempty"` // busy / free only
+	ReanswerOf        string `protobuf:"bytes,7,opt,name=reanswer_of,json=reanswerOf,proto3" json:"reanswer_of,omitempty"`                         // original operation_id in this thread. Omit text to reuse its question.
+	// Deprecated: Marked as deprecated in services/assistant/proto/chat.proto.
+	ExcludedMemories []*MemoryRef `protobuf:"bytes,8,rep,name=excluded_memories,json=excludedMemories,proto3" json:"excluded_memories,omitempty"` // nonempty legacy exclusions are rejected
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *AssistantRequest) Reset() {
@@ -94,6 +96,7 @@ func (x *AssistantRequest) GetTimeZone() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in services/assistant/proto/chat.proto.
 func (x *AssistantRequest) GetUseMemory() bool {
 	if x != nil {
 		return x.UseMemory
@@ -115,6 +118,7 @@ func (x *AssistantRequest) GetReanswerOf() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in services/assistant/proto/chat.proto.
 func (x *AssistantRequest) GetExcludedMemories() []*MemoryRef {
 	if x != nil {
 		return x.ExcludedMemories
@@ -123,16 +127,17 @@ func (x *AssistantRequest) GetExcludedMemories() []*MemoryRef {
 }
 
 type AssistantAction struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ActionId      string                 `protobuf:"bytes,1,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
-	Kind          string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"` // create_schedule or save_memory
-	Version       int64                  `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
-	ExpiresAt     int64                  `protobuf:"varint,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	Appointment   *proto.Appointment     `protobuf:"bytes,5,opt,name=appointment,proto3" json:"appointment,omitempty"`
-	Preferences   *proto.Preferences     `protobuf:"bytes,6,opt,name=preferences,proto3" json:"preferences,omitempty"`
-	Memory        string                 `protobuf:"bytes,7,opt,name=memory,proto3" json:"memory,omitempty"`
-	Status        string                 `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
-	ResultId      string                 `protobuf:"bytes,9,opt,name=result_id,json=resultId,proto3" json:"result_id,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	ActionId    string                 `protobuf:"bytes,1,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	Kind        string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"` // create_schedule
+	Version     int64                  `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	ExpiresAt   int64                  `protobuf:"varint,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	Appointment *proto.Appointment     `protobuf:"bytes,5,opt,name=appointment,proto3" json:"appointment,omitempty"`
+	Preferences *proto.Preferences     `protobuf:"bytes,6,opt,name=preferences,proto3" json:"preferences,omitempty"`
+	// Deprecated: Marked as deprecated in services/assistant/proto/chat.proto.
+	Memory        string `protobuf:"bytes,7,opt,name=memory,proto3" json:"memory,omitempty"`
+	Status        string `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
+	ResultId      string `protobuf:"bytes,9,opt,name=result_id,json=resultId,proto3" json:"result_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -209,6 +214,7 @@ func (x *AssistantAction) GetPreferences() *proto.Preferences {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in services/assistant/proto/chat.proto.
 func (x *AssistantAction) GetMemory() string {
 	if x != nil {
 		return x.Memory
@@ -335,6 +341,7 @@ type ThreadQuery struct {
 	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
 	Cursor        string                 `protobuf:"bytes,2,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	OperationId   string                 `protobuf:"bytes,4,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"` // exact lookup, no pagination
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -388,6 +395,13 @@ func (x *ThreadQuery) GetLimit() int32 {
 		return x.Limit
 	}
 	return 0
+}
+
+func (x *ThreadQuery) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
 }
 
 type TurnQuery struct {
@@ -766,18 +780,18 @@ var File_services_assistant_proto_chat_proto protoreflect.FileDescriptor
 
 const file_services_assistant_proto_chat_proto_rawDesc = "" +
 	"\n" +
-	"#services/assistant/proto/chat.proto\x12\x11qingshu.assistant\x1a&services/calendar/proto/schedule.proto\x1a%services/assistant/proto/memory.proto\"\xbe\x02\n" +
+	"#services/assistant/proto/chat.proto\x12\x11qingshu.assistant\x1a&services/calendar/proto/schedule.proto\x1a%services/assistant/proto/memory.proto\"\xc6\x02\n" +
 	"\x10AssistantRequest\x12\x1b\n" +
 	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12!\n" +
 	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12\x1b\n" +
-	"\ttime_zone\x18\x04 \x01(\tR\btimeZone\x12\x1d\n" +
+	"\ttime_zone\x18\x04 \x01(\tR\btimeZone\x12!\n" +
 	"\n" +
-	"use_memory\x18\x05 \x01(\bR\tuseMemory\x12.\n" +
+	"use_memory\x18\x05 \x01(\bB\x02\x18\x01R\tuseMemory\x12.\n" +
 	"\x13allow_calendar_read\x18\x06 \x01(\bR\x11allowCalendarRead\x12\x1f\n" +
 	"\vreanswer_of\x18\a \x01(\tR\n" +
-	"reanswerOf\x12I\n" +
-	"\x11excluded_memories\x18\b \x03(\v2\x1c.qingshu.assistant.MemoryRefR\x10excludedMemories\"\xca\x02\n" +
+	"reanswerOf\x12M\n" +
+	"\x11excluded_memories\x18\b \x03(\v2\x1c.qingshu.assistant.MemoryRefB\x02\x18\x01R\x10excludedMemories\"\xce\x02\n" +
 	"\x0fAssistantAction\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\tR\bactionId\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x18\n" +
@@ -785,8 +799,8 @@ const file_services_assistant_proto_chat_proto_rawDesc = "" +
 	"\n" +
 	"expires_at\x18\x04 \x01(\x03R\texpiresAt\x12?\n" +
 	"\vappointment\x18\x05 \x01(\v2\x1d.qingshu.calendar.AppointmentR\vappointment\x12?\n" +
-	"\vpreferences\x18\x06 \x01(\v2\x1d.qingshu.calendar.PreferencesR\vpreferences\x12\x16\n" +
-	"\x06memory\x18\a \x01(\tR\x06memory\x12\x16\n" +
+	"\vpreferences\x18\x06 \x01(\v2\x1d.qingshu.calendar.PreferencesR\vpreferences\x12\x1a\n" +
+	"\x06memory\x18\a \x01(\tB\x02\x18\x01R\x06memory\x12\x16\n" +
 	"\x06status\x18\b \x01(\tR\x06status\x12\x1b\n" +
 	"\tresult_id\x18\t \x01(\tR\bresultId\"\x93\x02\n" +
 	"\rAssistantTurn\x12\x1b\n" +
@@ -799,11 +813,12 @@ const file_services_assistant_proto_chat_proto_rawDesc = "" +
 	"\n" +
 	"expires_at\x18\x06 \x01(\x03R\texpiresAt\x12:\n" +
 	"\x06action\x18\a \x01(\v2\".qingshu.assistant.AssistantActionR\x06action\x12\x14\n" +
-	"\x05tools\x18\b \x03(\tR\x05tools\"X\n" +
+	"\x05tools\x18\b \x03(\tR\x05tools\"{\n" +
 	"\vThreadQuery\x12\x1b\n" +
 	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x16\n" +
 	"\x06cursor\x18\x02 \x01(\tR\x06cursor\x12\x14\n" +
-	"\x05limit\x18\x03 \x01(\x05R\x05limit\"K\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12!\n" +
+	"\foperation_id\x18\x04 \x01(\tR\voperationId\"K\n" +
 	"\tTurnQuery\x12\x1b\n" +
 	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12!\n" +
 	"\foperation_id\x18\x02 \x01(\tR\voperationId\"^\n" +
