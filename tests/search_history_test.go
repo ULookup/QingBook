@@ -244,6 +244,31 @@ func TestSearchHistoryVisibilityAndConcurrentRemoval(t *testing.T) {
 	check(t, calls, 1)
 }
 
+func TestSearchHistoryRecalledHitKeepsIndexCursor(t *testing.T) {
+	f := start(t, false, func(*app.Config) {})
+	a, b := f.register(), f.register()
+	scope := a.connect(b)
+	first := a.send(scope, "查找一")
+	a.send(scope, "other")
+	last := a.send(scope, "查找三")
+	a.send(scope, "other")
+	ctx, svc, idx, r := historyFixture(t, b, scope)
+	r.Limit, r.ThroughSeq = 1, idx.covered
+	a.do("Recall", operation(with(scope, obj{"message_id": last["message_id"]})))
+
+	// The latest hit at 3 is now invisible. A source scan would instead
+	// spend this page on the unrelated row at 4.
+	page, err := svc.SearchHistory(ctx, r)
+	if err != nil || len(page.Messages) != 0 || !page.HasMore || page.NextBefore != 3 {
+		t.Fatalf("recall changed index pagination: %v %v", page, err)
+	}
+	r.BeforeSeq = page.NextBefore
+	page, err = svc.SearchHistory(ctx, r)
+	if err != nil || page.HasMore || len(page.Messages) != 1 || page.Messages[0].MessageId != first["message_id"] {
+		t.Fatalf("missing earlier hit: %v %v", page, err)
+	}
+}
+
 func TestSearchHistoryRejectsUnusableIndex(t *testing.T) {
 	token := p.Random(32)
 	f := start(t, false, func(c *app.Config) { c.IndexToken = token })
@@ -261,6 +286,14 @@ func TestSearchHistoryRejectsUnusableIndex(t *testing.T) {
 	}
 	if page, err := svc.SearchHistory(ctx, r); err != nil || page.HasMore || len(page.Messages) != 2 {
 		t.Fatal("indexed exact match", page, err)
+	}
+	for _, rejected := range []error{p.Forbidden, p.Invalid, p.Limited} {
+		idx.find = func(context.Context, *searchpb.Query) (*searchpb.Hits, error) {
+			return nil, rejected
+		}
+		if got, err := svc.SearchHistory(ctx, r); err != rejected || got != nil {
+			t.Fatalf("unexpected fallback for %v: %v %v", rejected, got, err)
+		}
 	}
 	other := idx.rows[1]
 	hit := &searchpb.Hit{Id: other.MessageId, Version: other.StateSeq, Seq: other.Seq, CreatedAt: other.ServerTime}

@@ -132,7 +132,7 @@
 | `EnqueueMessage` | 与 `SendMessage` 相同的输入。启用异步写入时，Kafka 确认后返回 `ACCEPTED`、`receipt_token`、`accepted_at` 和原编号。默认关闭。 |
 | `GetSendResult` | `conversation_id, client_msg_id` 和可选 `receipt_token`。按登录账号查本人发送结果，返回 `COMMITTED`、`FAILED` 或带有效凭证的 `ACCEPTED`。不返回正文。 |
 | `PullTimeline` | 会话、`after_seq, through_seq, limit`。按会话事件序号向前追赶，区间为 `(after_seq, through_seq]`。见下文。 |
-| `GetHistory`、`SearchHistory` | 会话、`before_seq, through_seq, limit`，可选 `from_time, to_time`，两端均包含。搜索另传 `query`，最多 128 个字符，按正文区分大小写进行子串匹配。可选[检索加速](operations.md#推荐与搜索)不改变续页字段。 |
+| `GetHistory`、`SearchHistory` | 会话、`before_seq, through_seq, limit`，可选 `from_time, to_time`，两端均包含。搜索另传 `query`，最多 128 个字符，按正文区分大小写进行子串匹配。[索引检索与故障回退](operations.md#推荐与搜索)共用续页字段。 |
 | `Recall` | 会话、`message_id, operation_id`。默认仅发送者可在 2 分钟内撤回，原位置保留占位，同时移除正文预览和回应。 |
 | `SetReaction` | 会话、`message_id, emoji, expected_version, operation_id`。`expected_version` 取该消息的 `reaction_version`，初次为 `"0"`。新值替换旧值，显式传 `""` 取消。返回本次操作的 `version`、`seq` 和汇总，迟到的重试回执不能覆盖新状态。 |
 | `DeleteForMe` | 会话、`message_id, operation_id`。本人全设备隐藏，跨退群重入继续生效。其他用户的记录和已有阅读事实不变。 |

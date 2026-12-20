@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,40 @@ import (
 	p "qingbook/internal/platform"
 	"qingbook/internal/services/search"
 )
+
+func TestSearchReaderDefaults(t *testing.T) {
+	// Exercise an absent switch, regardless of the developer's shell.
+	t.Setenv("QS_SEARCH_ENABLED", "")
+	if err := os.Unsetenv("QS_SEARCH_ENABLED"); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("QS_ES_URL", "")
+	t.Setenv("QS_ES_USERNAME", "")
+	t.Setenv("QS_ES_PASSWORD", "")
+	t.Setenv("QS_MYSQL_DSN", "qs@tcp(db:3306)/qs_{domain}")
+	t.Setenv("QS_S3_ENDPOINT", "storage")
+	t.Setenv("QS_INDEX_TOKEN", p.Random(32))
+	reader := func(role string, want bool) {
+		t.Helper()
+		c, err := ReadConfig(role)
+		if err != nil || c.SearchEnabled != want {
+			t.Fatalf("%s search enabled=%v, want %v, err=%v", role, c.SearchEnabled, want, err)
+		}
+	}
+	reader("message", true)
+	reader("space", true)
+	reader("message-store", false)
+	t.Setenv("QS_MYSQL_DSN", "")
+	reader("local", false)
+	t.Setenv("QS_ES_URL", "http://localhost:9200")
+	reader("local", true)
+	t.Setenv("QS_SEARCH_ENABLED", "false")
+	reader("local", false)
+	reader("message", false)
+	t.Setenv("QS_MYSQL_DSN", "qs@tcp(db:3306)/qs_space")
+	t.Setenv("QS_INDEX_TOKEN", "")
+	reader("space", false)
+}
 
 func TestDiscoveryRoleConfiguration(t *testing.T) {
 	for _, key := range []string{"QS_KAFKA_BROKERS", "QS_MYSQL_DSN", "QS_INDEX_TOKEN", "QS_ES_URL", "QS_ES_USERNAME", "QS_ES_PASSWORD", "QS_MODERATION_TOKEN", "QS_CONFIG_READ_TOKEN", "QS_CONFIG_ADMIN_TOKEN", "QS_AUTH_REDIS_URL"} {

@@ -88,10 +88,14 @@ func (a *Runtime) runIndexWorkers(ctx context.Context) <-chan struct{} {
 		healthy := p.Gauges.WithLabelValues("search_reconcile_ok")
 		healthy.Set(0)
 		initialized := false
-		delay := time.Second
+		// Probing ES is cheap. Do not carry an outage's backoff into the
+		// first repair, or repeatedly scan a large database on repair errors.
+		probeDelay, repairDelay := time.Second, time.Second
 		for ctx.Err() == nil {
 			err := a.Search.Ensure(ctx)
-			if err == nil {
+			probing := err != nil
+			if !probing {
+				probeDelay = time.Second
 				if !initialized {
 					close(ready)
 					initialized = true
@@ -104,15 +108,21 @@ func (a *Runtime) runIndexWorkers(ctx context.Context) <-chan struct{} {
 			if err != nil {
 				healthy.Set(0)
 				p.Count("search_reconcile_failure")
-				slog.Warn("search reconciliation failed", "code", p.Code(err))
-				events.Pause(ctx, delay)
-				delay = min(2*delay, time.Minute)
+				if probing {
+					slog.Warn("search index unavailable", "code", p.Code(err))
+					events.Pause(ctx, probeDelay)
+					probeDelay = min(2*probeDelay, 5*time.Second)
+				} else {
+					slog.Warn("search reconciliation failed", "code", p.Code(err))
+					events.Pause(ctx, repairDelay)
+					repairDelay = min(2*repairDelay, time.Minute)
+				}
 				continue
 			}
 			healthy.Set(1)
 			p.Count("search_reconcile_success")
 			p.Gauges.WithLabelValues("search_last_reconcile_seconds").Set(float64(time.Now().Unix()))
-			delay = time.Second
+			repairDelay = time.Second
 			select {
 			case <-ctx.Done():
 				return

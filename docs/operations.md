@@ -23,9 +23,9 @@
 | `config-center` | 模型配置加密快照和变更审计。私有管理接口发布，只有 Assistant 有内部读取权限 |
 | `push` | 消费 `qs-push`，按当前成员展开候选人，合并会话上界后只发布在线提示 |
 | `recommendation` | 独立推荐库、排序、偏好和分页快照。仅 Space 调用，消费空间推荐主题 |
-| `search` | 可选。通过只读账号访问 Elasticsearch，只向 Space 和 Message 返回候选及覆盖范围 |
+| `search` | 默认启用。通过只读账号访问 Elasticsearch，只向 Space 和 Message 返回候选及覆盖范围 |
 
-另有八个可独立构建的后台入口，其中异步写入和检索索引按需部署。
+另有八个可独立构建的后台入口，其中异步写入按需部署，检索索引随 Search 部署。
 
 - `message-writer` 消费 `qs-message-writer`，按会话分批写入消息分片与 Outbox。只需要消息主库、Kafka、命令密钥和鉴权所需的服务访问权。详见[异步写入](async-writes.md)。
 - `outbox-relay` 按 `QS_DOMAIN` 启动九份，分别使用所属域的数据库。ConfigCenter 和 Recommendation 不发布事件。Chart 给发布任务注入本域数据库凭据。消息分库时使用主库数组。领取已提交事件的短租约，发到 Kafka，确认后更新状态。每批最多 256 条，租约 30 秒。已确认记录保留约 24 小时，未确认记录不按时长删除。
@@ -45,9 +45,11 @@
 
 1. 为 Recommendation 建独立的逻辑库和账号，预建 `qs.recommendation.v1`。已有 Compose 开发卷可用 `docker compose exec -T mysql sh /docker-entrypoint-initdb.d/init.sh` 补建本地库和授权。为各进程配置本域的 `QS_MYSQL_DSN`，分别执行 `go run ./cmd/space migrate` 和 `go run ./cmd/recommendation migrate`。
 2. 先更新全部 Space Relay，再启用新版本的 Space 写入，避免推荐信号发往通用主题。回滚时保留新版 Relay 直到这些待发事件全部确认。部署 Recommendation、Space 和 Gateway 后，用新版 Space 执行一次 `rebuild-recommendations` 回填历史数据。Compose 可运行 `docker compose exec -T space /service rebuild-recommendations`，单进程使用 `go run ./cmd/local rebuild-recommendations`。
-3. Elasticsearch 默认关闭。开启前，给 Space、MessageStore 和索引器设置相同的 `QS_INDEX_TOKEN`，使用至少 32 字节的独立随机可打印 ASCII 令牌，不含空格。仅为 Search 和索引器配置 `QS_ES_URL`、`QS_ES_USERNAME`、`QS_ES_PASSWORD`，生产使用 HTTPS 和独立读写账号，`QS_ES_PREFIX` 保持一致。索引器启动时回填帖子和保留的历史消息，包括归档。全量核对间隔 `QS_SEARCH_RECONCILE_INTERVAL` 默认 24 小时，最短 1 分钟。
-4. Helm 先开 `search.enabled=true,search.reads=false`。确认回填完成、消费积压回落后，再开 `search.reads=true`。独立进程在 Space、Message 设置 `QS_SEARCH_ENABLED=true`。关闭读取可回退到业务库，保留索引器继续追平。关注 `qs_events_total` 的 `search_posts_fallback`、`search_history_fallback` 和 `recommendation_fallback`。
-5. 本地执行 `make images` 后可用 `docker compose -f compose.yaml -f compose.search.yaml up -d --wait --wait-timeout 300` 启动带搜索的开发栈。该配置关闭 ES 身份验证，仅供隔离环境和合成数据使用，不向宿主机发布 ES 端口。子网冲突时设置 `QS_ES_SUBNET`。同时开启监控时追加 `-f compose.observe.yaml -f compose.search-observe.yaml`。
+3. 多服务部署默认使用 Elasticsearch 检索公开帖和会话历史。Space、MessageStore 和索引器需要相同的 `QS_INDEX_TOKEN`，使用至少 32 字节的独立随机可打印 ASCII 令牌，不含空格。仅为 Search 和索引器配置 `QS_ES_URL`、`QS_ES_USERNAME`、`QS_ES_PASSWORD`。生产环境使用 HTTPS，读写账号分离，`QS_ES_PREFIX` 保持一致。索引器启动时回填帖子和保留的历史消息，包括归档。全量核对间隔 `QS_SEARCH_RECONCILE_INTERVAL` 默认 24 小时，最短 1 分钟。
+4. Helm 默认 `search.enabled=true,search.reads=true`。升级前先准备下表中的三个检索 Secret。已有集群可先设 `search.reads=false`，待回填完成、消费积压回落后开启读取。若暂不部署 ES，显式设置 `search.enabled=false` 可关闭两个检索服务并移除检索凭据依赖。独立进程在 Space 和 Message 设置 `QS_SEARCH_ENABLED=false` 可暂停读取并保留索引同步。
+5. `make stack` 自动启动 ES、Search 和索引器。开发栈的 ES 仅连接私有网络，不向宿主机发布端口，关闭了身份验证，仅供隔离环境和合成数据使用。网段冲突时设置 `QS_ES_SUBNET`。单进程 `make run` 使用 SQLite，提供 `QS_ES_URL` 和 `QS_INDEX_TOKEN` 后自动启用 ES。
+
+搜索服务只提供候选。业务服务仍从源库复核正文、版本和权限，并合并待同步的帖子和消息。零命中不会触发整页回退。连接失败、超时、索引未就绪或响应不完整时，当前查询用 MySQL 按原游标分页，下一次查询重新尝试 ES。权限、参数和限流错误直接返回。可通过 `qs_events_total` 的 `search_posts_indexed`、`search_history_indexed`、`search_posts_fallback`、`search_history_fallback` 和 `recommendation_fallback` 区分检索与推荐的运行情况。
 
 ## 认证与读缓存
 
@@ -80,7 +82,7 @@
 | `QS_OUTBOX_MAX_PENDING` | MessageStore 每 5 秒采样，达到默认 100 万条未发布事件时限制新的发送和回应。核对已提交结果、幂等重放、撤回和查询仍可用。按实际磁盘预算下调并预留在途空间 |
 | `QS_KAFKA_BROKERS`、`QS_KAFKA_TOPIC` | 发布和消费进程传入以逗号分隔的 broker 地址。默认主题 `qs.events.v1`，必须事先创建。Compose 使用 8 分区、单副本 |
 | `QS_RECOMMENDATION_TOPIC` | 默认 `qs.recommendation.v1`，单独预建，Space Relay 发布、推荐服务消费 |
-| `QS_SEARCH_ENABLED`、`QS_INDEX_TOKEN`、`QS_ES_*` | 控制检索读取和索引凭据。按[角色分开注入](#推荐与搜索)，默认不需要 ES |
+| `QS_SEARCH_ENABLED`、`QS_INDEX_TOKEN`、`QS_ES_*` | Space 和 Message 默认启用 ES 读取。检索凭据按[角色分开注入](#推荐与搜索) |
 | `QS_ASYNC_WRITES`、`QS_WRITE_KEYS` | Message 和组合入口默认关闭异步受理。writer 必须启用。密钥串仅在相关角色注入，首个密钥用于生产 |
 | `QS_WRITE_TOPIC`、`QS_WRITE_PARTITIONS`、`QS_WRITE_MAX_LAG` | 独立命令主题 `qs.message-writes.v1`，默认 8 分区、积压软上限 100000。组名 `qs-message-writer`。分区数须与预建主题一致 |
 | `QS_MESSAGE_PRIMARY_DSNS`、`QS_MESSAGE_TABLES` | 有序主库 DSN JSON 数组，优先于 `QS_MYSQL_DSN`。表数默认 1，库数与表数各为 1～64 的 2 的幂 |
@@ -152,7 +154,7 @@
 | `qingbook-write-queue` | 启用 `asyncWrites.enabled` 时提供 `QS_WRITE_KEYS`，只注入 Message 和 writer |
 | `qingbook-space` | `QS_MYSQL_DSN`、与 User 同名的四项 S3 配置及可选 `QS_MODERATION_TOKEN` |
 | `qingbook-recommendation` | `QS_MYSQL_DSN`，仅指向推荐库 |
-| `qingbook-index-reader`、`qingbook-search`、`qingbook-search-indexer` | 仅启用检索时需要，分别保存专用源接口令牌和独立 ES 读、写账号，详见[检索部署](#推荐与搜索) |
+| `qingbook-index-reader`、`qingbook-search`、`qingbook-search-indexer` | 默认需要，分别保存专用源接口令牌和独立 ES 读、写账号，详见[检索部署](#推荐与搜索) |
 | `qingbook-calendar` | `QS_MYSQL_DSN` |
 | `qingbook-assistant` | `QS_MYSQL_DSN` 和启用推理所需的 `QS_CONFIG_READ_TOKEN` |
 | `qingbook-config-center` | `QS_MYSQL_DSN`，启用时再提供 `QS_CONFIG_MASTER_KEY`、`QS_CONFIG_ADMIN_TOKEN` 和 `QS_CONFIG_READ_TOKEN` |

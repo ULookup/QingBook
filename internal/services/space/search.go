@@ -63,19 +63,24 @@ func older(a, b key) bool {
 	return a.At < b.At || a.At == b.At && a.ID < b.ID
 }
 
-func (s *Service) indexedPosts(ctx context.Context, r *spacepb.PostSearch, pos key) (postPage, error) {
+func (s *Service) pendingPosts(ctx context.Context, r *spacepb.PostSearch, pos key) ([]PostProjection, error) {
 	// Read pending first. An acknowledgement arriving between these two reads
-	// can produce a duplicate but cannot open a gap. For a large backlog use
-	// the bounded source scan until the index catches up.
+	// can produce a duplicate but cannot open a gap. One extra pending row
+	// is enough to detect a continuation, even if all ES hits overlap.
 	var pending []PostProjection
 	q := s.DB.WithContext(ctx).Where(p.Fields{"pending": true}).Where(p.Gt("public_since", 0))
-	if err := postRange(q, r, pos).Find(&pending).Error; err != nil || len(pending) > postBatch {
-		return postPage{}, p.Unavailable
-	}
+	err := postRange(q, r, pos).Find(&pending).Error
+	return pending, err
+}
+
+func (s *Service) indexedPosts(ctx context.Context, r *spacepb.PostSearch, pos key, pending []PostProjection) (postPage, error) {
 	res, err := s.Search.FindPosts(ctx, &searchpb.Query{
 		Query: r.Query, FromTime: r.FromTime, ToTime: r.ToTime, BeforeTime: pos.At, BeforeId: pos.ID, Limit: postBatch,
 	})
-	if err != nil || res == nil || len(res.Hits) > postBatch || res.HasMore && len(res.Hits) != postBatch {
+	if err != nil {
+		return postPage{}, err
+	}
+	if res == nil || len(res.Hits) > postBatch || res.HasMore && len(res.Hits) != postBatch {
 		return postPage{}, p.Unavailable
 	}
 	byID := make(map[string]postHit, len(res.Hits)+len(pending))
@@ -124,15 +129,26 @@ func (s *Service) SearchPosts(ctx context.Context, r *spacepb.PostSearch) (*spac
 	if d, ok := ctx.Deadline(); ok {
 		budget = min(budget, time.Until(d)/3)
 	}
-	indexCtx, cancel := context.WithTimeout(ctx, budget)
-	defer cancel()
 	useIndex := s.Search != nil
 	pos := key{at, id}
 	for pass := 0; pass < 8; pass++ {
 		var page postPage
 		if useIndex {
-			page, err = s.indexedPosts(indexCtx, r, pos)
+			pending, e := s.pendingPosts(ctx, r, pos)
+			if e != nil {
+				return nil, e
+			}
+			// Only charge Search RPCs against the index budget, not time
+			// spent rechecking visibility or fetching pending updates.
+			start := time.Now()
+			indexCtx, cancel := context.WithTimeout(ctx, budget)
+			page, err = s.indexedPosts(indexCtx, r, pos, pending)
+			cancel()
+			budget -= time.Since(start)
 			if err != nil {
+				if !p.RPCUnavailable(ctx, err) {
+					return nil, err
+				}
 				p.Count("search_posts_fallback")
 				useIndex = false
 			} else {
@@ -171,6 +187,9 @@ func (s *Service) SearchPosts(ctx context.Context, r *spacepb.PostSearch) (*spac
 			return out, nil
 		}
 		pos = page.last
+		if useIndex && budget <= 0 {
+			break
+		}
 	}
 	out.Next = p.Cursor(pos.At, pos.ID)
 	return out, nil

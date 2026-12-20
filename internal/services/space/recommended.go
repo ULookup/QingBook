@@ -2,14 +2,11 @@ package space
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"time"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -158,8 +155,7 @@ func (s *Service) recommended(ctx context.Context, r *spacepb.FeedQuery) (*space
 		page, err := s.Recommendation.GetCandidates(lookup, query)
 		cancel()
 		if err != nil {
-			if query.Cursor == "" && ctx.Err() == nil && (status.Code(err) == codes.Unavailable ||
-				status.Code(err) == codes.DeadlineExceeded || errors.Is(err, context.DeadlineExceeded)) {
+			if query.Cursor == "" && p.RPCUnavailable(ctx, err) {
 				return s.latestOriginals(ctx, limit)
 			}
 			return nil, err

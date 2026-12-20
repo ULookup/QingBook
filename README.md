@@ -91,8 +91,8 @@ HTTP 和 WebSocket 使用相同的 JSON 命令格式。客户端收到会话变�
 | 场景 | 运行方式 |
 | --- | --- |
 | 本地体验 | `make run` 使用 SQLite 和 Redis，适合单机运行和客户端接入。 |
-| 多服务部署 | 在 Linux 上执行 `make stack`，通过 Docker Compose 启动双网关、独立服务、MySQL、Redis、Kafka、NATS 和 MinIO。网关端口为 `18080` 和 `18081`，使用 `make down` 停止服务并保留数据卷。 |
-| [推荐与搜索](docs/operations.md#推荐与搜索) | 多服务部署默认启用独立帖子推荐服务。公开帖和历史消息搜索默认使用业务库，可选用 Elasticsearch 加速。 |
+| 多服务部署 | 在 Linux 上执行 `make stack`，通过 Docker Compose 启动双网关、独立服务、MySQL、Elasticsearch、Redis、Kafka、NATS 和 MinIO。网关端口为 `18080` 和 `18081`，使用 `make down` 停止服务并保留数据卷。 |
+| [推荐与搜索](docs/operations.md#推荐与搜索) | 多服务部署默认启用独立帖子推荐服务。公开帖和会话历史优先通过 Elasticsearch 检索，索引不可用时自动回退到 MySQL，恢复后自动切回。 |
 | Kubernetes | 使用 [Helm Chart](deploy/chart) 分别部署和扩缩容各服务，参阅 [Kubernetes 与 Istio 配置](docs/operations.md#kubernetes-与-istio)。 |
 
 Compose 随附的凭据仅供本地使用。对外部署前请配置独立凭据、HTTPS 和 WSS，并将管理端口限制在内网。环境变量、数据库初始化、监控与备份要求见[部署与运维指南](docs/operations.md)。

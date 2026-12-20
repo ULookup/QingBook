@@ -55,6 +55,9 @@ func (s *Service) searchHistory(ctx context.Context, r *messagepb.Page) (*messag
 		ThroughSeq: window.ThroughSeq, BeforeSeq: r.BeforeSeq, FromTime: r.FromTime, ToTime: r.ToTime,
 	})
 	cancel()
+	if err != nil && !p.RPCUnavailable(ctx, err) {
+		return nil, err
+	}
 	if err == nil && validHits(window, hits, upper) {
 		page, err := s.mergeHistory(ctx, window, hits, upper)
 		if err != nil {
@@ -71,7 +74,9 @@ func (s *Service) searchHistory(ctx context.Context, r *messagepb.Page) (*messag
 
 func validHits(r *messagepb.Page, hits *searchpb.Hits, upper int64) bool {
 	limit := p.Limit(r.Limit)
-	if hits.GetIndexedThrough() <= 0 || len(hits.Hits) > limit || (hits.HasMore && len(hits.Hits) != limit) {
+	// A new conversation can have a valid, empty indexed prefix. Only the
+	// unindexed tail must be read, using the same bounded page as any lag.
+	if hits == nil || hits.IndexedThrough < 0 || len(hits.Hits) > limit || (hits.HasMore && len(hits.Hits) != limit) {
 		return false
 	}
 	upper = min(upper, hits.IndexedThrough)
@@ -120,12 +125,12 @@ func (s *Service) mergeHistory(ctx context.Context, r *messagepb.Page, hits *sea
 		if len(source.GetMessages()) != n {
 			return nil, nil
 		}
-		// ReadTargets returns ascending positions. A reaction may have
-		// advanced state_seq. Any other mismatch invalidates this shortcut.
+		// A reaction or recall can advance state_seq before ES catches up.
+		// Keep the position for pagination. page removes recalled messages.
 		for i, it := range source.Messages {
 			hit := hits.Hits[n-i-1]
 			if it.GetMessageId() != hit.Id || it.Seq != hit.Seq || it.ServerTime != hit.CreatedAt ||
-				it.StateSeq < hit.Version || it.Recalled || !strings.Contains(it.Text, r.Query) {
+				it.StateSeq < hit.Version || !it.Recalled && !strings.Contains(it.Text, r.Query) {
 				return nil, nil
 			}
 		}

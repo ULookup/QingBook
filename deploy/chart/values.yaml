@@ -26,9 +26,9 @@ kafka:
   topic: qs.events.v1
   recommendationTopic: qs.recommendation.v1
   lagThreshold: "20000"
-# External ES. A disabled reader lets operators verify a backfill before use.
+# External ES. Set reads=false to keep indexing during a planned read cutover.
 search:
-  enabled: false
+  enabled: true
   reads: true
   prefix: qingbook
   reconcileInterval: 24h

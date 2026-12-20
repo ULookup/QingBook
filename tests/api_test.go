@@ -49,6 +49,9 @@ func start(t *testing.T, auto bool, configure ...func(*app.Config)) *fixture {
 		}
 		return &fixture{t: t, url: url}
 	}
+	// A developer's ES endpoint must never receive integration-test data.
+	// Real-engine fixtures opt in below with a private index prefix.
+	t.Setenv("QS_SEARCH_ENABLED", "false")
 	c, err := app.ReadConfig("local")
 	if err != nil {
 		t.Fatal(err)

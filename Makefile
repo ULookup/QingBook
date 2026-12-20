@@ -57,6 +57,7 @@ image:
 check: vet race compose-check
 	go mod verify
 compose-check:
+	docker compose -f compose.yaml config -q
 	docker compose -f compose.yaml -f compose.observe.yaml -f compose.replicas.yaml config -q
 	bash scripts/async-stack.sh config
 	QS_ASYNC_REPLICAS=1 QS_ASYNC_ISOLATED=1 bash scripts/async-stack.sh config
@@ -64,7 +65,7 @@ compose-check:
 	docker compose -f compose.yaml -f compose.search.yaml -f compose.observe.yaml -f compose.search-observe.yaml config -q
 chart:
 	helm lint deploy/chart
-	helm template qingbook deploy/chart --namespace qingshu --set search.enabled=true >/dev/null
+	helm template qingbook deploy/chart --namespace qingshu --set search.enabled=false >/dev/null
 	helm template qingbook deploy/chart --namespace qingshu --set canary.enabled=true,scaling.customMetrics=true >/dev/null
 	helm template qingbook deploy/chart --namespace qingshu --set asyncWrites.enabled=true,messageStorage.sharded=true,messageStorage.tables=4,messageStorage.monitorReplicas=true >/dev/null
 	go test -count=1 -run '^TestChart' -v ./tests

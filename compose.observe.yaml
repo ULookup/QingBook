@@ -1,5 +1,6 @@
 services:
   prometheus:
+    extends: {file: compose.search-observe.yaml, service: prometheus}
     image: prom/prometheus:v3.1.0
     volumes:
       - ./deploy/observe/prometheus.yml:/etc/prometheus/prometheus.yml:ro

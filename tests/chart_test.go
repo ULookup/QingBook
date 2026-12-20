@@ -224,7 +224,7 @@ func TestChartScalingOwnership(t *testing.T) {
 				controllers[doc.Spec.Target.Name] = append(controllers[doc.Spec.Target.Name], doc.Kind)
 			}
 		}
-		for _, name := range []string{"space", "calendar", "assistant", "config-center", "reminder-worker", "calendar-projector", "space-projector", "relay-space", "relay-calendar", "relay-assistant"} {
+		for _, name := range []string{"space", "search", "search-indexer", "calendar", "assistant", "config-center", "reminder-worker", "calendar-projector", "space-projector", "relay-space", "relay-calendar", "relay-assistant"} {
 			if !workloads[name] {
 				t.Errorf("missing deployment %s", name)
 			}
@@ -234,7 +234,7 @@ func TestChartScalingOwnership(t *testing.T) {
 		check(t, len(workloads), len(controllers))
 		for name := range workloads {
 			expected := "HorizontalPodAutoscaler"
-			if name == "push" || strings.HasSuffix(name, "-projector") {
+			if name == "push" || name == "search-indexer" || strings.HasSuffix(name, "-projector") {
 				expected = "ScaledObject"
 			}
 			if len(controllers[name]) != 1 || controllers[name][0] != expected {
