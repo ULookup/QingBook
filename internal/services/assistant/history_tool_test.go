@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"gorm.io/gorm"
+
 	p "qingbook/internal/platform"
 	"qingbook/internal/services/assistant/memory"
 )
@@ -54,7 +56,8 @@ func historyFixture(t *testing.T, n int, body func(int) string) (*Service, *rese
 
 func TestHistoryPoolFixedWindow(t *testing.T) {
 	s, x := historyFixture(t, historyCandidates+1, func(i int) string { return fmt.Sprintf("杭州%d", i) })
-	pool, err := x.readHistoryPool(t.Context(), s.DB)
+	q := s.DB.WithContext(t.Context())
+	pool, err := x.readHistoryPool(q)
 	if err != nil || !pool.partial || len(pool.rows) != historyCandidates-1 {
 		t.Fatalf("candidate cap: %v, %d, %v", pool.partial, len(pool.rows), err)
 	}
@@ -64,13 +67,13 @@ func TestHistoryPoolFixedWindow(t *testing.T) {
 		}
 	}
 	x.search.Scope = "thread"
-	pool, err = x.readHistoryPool(t.Context(), s.DB)
+	pool, err = x.readHistoryPool(q)
 	if err != nil || pool.partial || len(pool.rows) != 1 || pool.rows[0].OperationID != "op-001" {
 		t.Fatalf("same thread selection: %+v, %v", pool, err)
 	}
 	x.search.Scope = "other_threads"
 	x.search.From, x.search.Until = x.asOf-23, x.asOf-20
-	pool, err = x.readHistoryPool(t.Context(), s.DB)
+	pool, err = x.readHistoryPool(q)
 	if err != nil || pool.partial || len(pool.rows) != 3 || pool.index["op-023"].CreatedAt != x.search.From {
 		t.Fatalf("date window: %+v, %v", pool, err)
 	}
@@ -79,9 +82,30 @@ func TestHistoryPoolFixedWindow(t *testing.T) {
 func TestHistoryPoolByteBudget(t *testing.T) {
 	text := strings.Repeat("杭", 4000)
 	s, x := historyFixture(t, 60, func(int) string { return text })
-	pool, err := x.readHistoryPool(t.Context(), s.DB)
+	pool, err := x.readHistoryPool(s.DB.WithContext(t.Context()))
 	if err != nil || !pool.partial || len(pool.rows) != historyBodyBytes/len(text) {
 		t.Fatalf("byte cap: %d rows, partial %v, err %v", len(pool.rows), pool.partial, err)
+	}
+}
+
+func TestHistoryConnectionWaitUsesSearchBudget(t *testing.T) {
+	s, x := historyFixture(t, 2, func(int) string { return "杭州去博物馆。" })
+	in := request{Messages: []message{{Role: "assistant", Calls: []toolCall{{ID: "lookup"}}}}}
+	query := historyQuery{Query: "杭州", From: x.search.From, Until: x.search.Until, Limit: 1}
+	h := &historyRound{x: x, remaining: 40 * time.Millisecond}
+	// Hold the only SQLite connection. A queued search must be cancelable
+	// without spending the full model timeout or reading any source text.
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	err := s.DB.WithContext(ctx).Connection(func(_ *gorm.DB) error {
+		return h.search(ctx, s, time.UTC, &in, query, 4096)
+	})
+	if err != timedOut || ctx.Err() != nil || h.loaded || h.remaining > 0 {
+		t.Fatalf("queued lookup: err=%v parent=%v loaded=%t remaining=%v", err, ctx.Err(), h.loaded, h.remaining)
+	}
+	h.remaining = historyWorkTime
+	if err := h.search(ctx, s, time.UTC, &in, query, 4096); err != nil || len(h.prior) != 1 || s.DB.Stats().InUse != 0 {
+		t.Fatalf("lookup did not resume and release its connection: err=%v results=%d", err, len(h.prior))
 	}
 }
 

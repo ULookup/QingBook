@@ -1,7 +1,6 @@
 package assistant
 
 import (
-	"context"
 	"encoding/json"
 	"slices"
 	"time"
@@ -25,8 +24,7 @@ type historyPool struct {
 	partial bool
 }
 
-func (x *reservation) readHistoryPool(ctx context.Context, db *p.DB) (historyPool, error) {
-	q := db.WithContext(ctx)
+func (x *reservation) readHistoryPool(q *gorm.DB) (historyPool, error) {
 	if _, _, err := x.validate(q, false, nil); err != nil {
 		return historyPool{}, err
 	}

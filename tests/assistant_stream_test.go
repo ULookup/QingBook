@@ -114,6 +114,9 @@ func previewAI(t *testing.T, ws *websocket.Conn, id string, seq int, kind string
 	t.Helper()
 	frame := readAI(t, ws)
 	check(t, frame["request_id"], id)
+	if code, final := frame["code"]; final {
+		t.Fatalf("request %s ended with %v before %s at seq %d", id, code, kind, seq)
+	}
 	check(t, frame["event"], kind)
 	check(t, frame["seq"], seq)
 	check(t, frame["payload"], payload)

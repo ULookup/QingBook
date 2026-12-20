@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"time"
 
+	"gorm.io/gorm"
+
 	p "qingbook/internal/platform"
 	assistantpb "qingbook/internal/services/assistant/proto"
 	configcenterpb "qingbook/internal/services/config-center/proto"
@@ -119,11 +121,7 @@ func historyTimeLeft(ctx context.Context) bool {
 	return !bounded || time.Until(deadline) >= 2*time.Second
 }
 
-// Measure the escaped role=tool message inside the actual provider envelope.
-// Remove only whole, lowest-ranked hits. Already transmitted exchanges stay
-// immutable across subsequent attempts.
 func (h *historyRound) search(parent context.Context, s *Service, loc *time.Location, in *request, query historyQuery, limit int32) error {
-	x := h.x
 	start := time.Now()
 	ctx, cancel := context.WithTimeout(parent, h.remaining)
 	defer cancel()
@@ -132,6 +130,23 @@ func (h *historyRound) search(parent context.Context, s *Service, loc *time.Loca
 		h.remaining -= elapsed
 		p.Observe("ai_history_search", elapsed)
 	}()
+	// Queue once for the bounded local read, inside the search deadline.
+	// No transaction spans the two checks: the final SELECT must see new
+	// revocations. Release the connection before any model or stream I/O.
+	err := s.DB.WithContext(ctx).Connection(func(conn *gorm.DB) error {
+		return h.collect(ctx, conn.WithContext(ctx), loc, in, query, limit)
+	})
+	if ctx.Err() != nil {
+		return modelFailure(ctx)
+	}
+	return err
+}
+
+// Measure the escaped role=tool message inside the actual provider envelope.
+// Remove only whole, lowest-ranked hits. Already transmitted exchanges stay
+// immutable across subsequent attempts.
+func (h *historyRound) collect(ctx context.Context, q *gorm.DB, loc *time.Location, in *request, query historyQuery, limit int32) error {
+	x := h.x
 	before, _ := json.Marshal(in)
 	space := min(3072, int(limit)-len(before))
 	id := in.Messages[len(in.Messages)-1].Calls[0].ID
@@ -156,10 +171,7 @@ func (h *historyRound) search(parent context.Context, s *Service, loc *time.Loca
 	}
 	p.Count("tool_search_history")
 	if !h.loaded {
-		pool, err := x.readHistoryPool(ctx, s.DB)
-		if ctx.Err() != nil {
-			return modelFailure(ctx)
-		}
+		pool, err := x.readHistoryPool(q)
 		if err != nil {
 			return err
 		}
@@ -196,9 +208,6 @@ func (h *historyRound) search(parent context.Context, s *Service, loc *time.Loca
 		x.card.remember(hit, result.Hits[i].Date)
 		h.prior = append(h.prior, hit)
 	}
-	_, _, err := x.validate(s.DB.WithContext(ctx), false, nil)
-	if ctx.Err() != nil {
-		return modelFailure(ctx)
-	}
+	_, _, err := x.validate(q, false, nil)
 	return err
 }

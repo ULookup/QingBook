@@ -60,6 +60,8 @@ ConfigCenter 在新配置和旧快照缺少对应字段时，都会启用以下�
 
 每轮一次，整问最多两次，且不超过 `tool_rounds`。后一次允许根据第一次结果改词、调整日期或排序，单改条数不能重复查。每账号每分钟额外限制 6 个查证请求。两次共用 128 条候选、512 KiB 原文、500 毫秒取数和筛选预算。每次工具结果最多 3,072 字节，整问最多 8 条片段。检索按字面匹配，可能漏掉同义表达和窗口之外的记录。结果被裁剪时提示只检查了部分记录。
 
+每次查找在一个数据库连接上完成取数、筛选和来源复核。等待连接的时间计入上述 500 毫秒。两次授权检查之间不保持事务，复核时能读到已提交的撤回。提交给模型或向网关发送下一帧之前释放连接。
+
 ### 用两个会话验收
 
 1. 在开启查找、跨会话和重排的测试环境中，用已确认 v2 的账号在会话甲说“杭州第二天定在植物园，雨天改去博物馆。”在新会话乙只问“第二天去哪”，应无甲的原文。
@@ -88,10 +90,13 @@ make proto-check SERVICE=config-center
 go vet -tags='drill load observe' ./...
 go test -count=1 ./...
 go test -race -count=1 ./...
+QS_AI_CONCURRENCY=16 go test -count=1 -tags=load -v -run '^TestAssistantAgentConcurrentReads$' ./tests
 QS_AI_CONCURRENCY=64 go test -count=1 -tags=load -v -run '^TestAssistantAgentConcurrentReads$' ./tests
 ```
 
-最后一项使用本地临时库、独立账号、WebSocket、真实回环 RPC 和模拟 SSE 模型。请在未设置 `QS_TEST_HTTP` 的环境运行。所有请求到达后才放行，日历波次每账号 3 次逻辑查询应产生 2 次读取，历史波次必须返回本账号的唯一原句。结果用于验证并发和隔离。生产容量还受模型限额、实际响应时间、数据库、认证服务和副本数约束。
+最后两项使用本地临时库、独立账号、WebSocket、真实回环 RPC 和模拟 SSE 模型。请在未设置 `QS_TEST_HTTP` 的环境运行。所有请求到达后才放行，日历波次每账号 3 次逻辑查询应产生 2 次读取，历史波次必须返回本账号的唯一原句。
+
+先按每实例默认 16 槽验证，再单独将 `QS_AI_CONCURRENCY` 提至 64 做压力测试。本地 SQLite 的每个库只有一个连接。如果在 `searching` 后收到 `DEADLINE_EXCEEDED`，请核对 `ai_history_search` 耗时、数据库连接等待和机器负载。生产容量还受模型限额、实际响应时间、认证服务和副本数约束。
 
 - 观察 `ai_tool_read_wait`、`ai_tool_read_coalesced`、`model_version_coalesced`、`ai_inflight` 和 `AI_BUSY`。查证另看 `ai_history_allowed`、`tool_search_history`、`ai_history_candidates`、`ai_history_matches`、`ai_history_fitted`、`ai_history_cited`、`ai_history_partial`、`ai_history_turn`。计数单位分别包含请求、调用、候选轮次及片段，不能直接相除当作正确率。用带标注的合成问句分开检查触发、候选覆盖、发送片段和最终引用。
 - 若发生越权、撤回失效或错误引用，先关闭受影响的配置。按依赖逆序关闭 `history_planning`、`history_cross_thread`、`history_search`、`rolling_summary`，保持 `settings.enabled` 与供应商设置不变。保留支持引用校验和清空的读取版本以及附表。不要通过删表回滚。旧二进制只能看到派生结果的占位，且无法清理新附表。
