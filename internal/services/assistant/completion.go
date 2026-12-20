@@ -3,7 +3,6 @@ package assistant
 import (
 	"context"
 	"encoding/json"
-	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -41,7 +40,8 @@ func (s *Service) advance(ctx context.Context, version int64, cancel bool, limit
 		if version < current || version == current && !cancel {
 			return obsolete
 		}
-		if !cancel {
+		// Other draft features share this watermark but charge the assistant quota.
+		if !cancel && limit > 0 {
 			if err := p.TakeQuota(tx, "complete:"+uid, time.Minute, limit); err == p.Limited {
 				// Even a denied draft supersedes the one already in flight.
 				throttled = true
@@ -69,7 +69,9 @@ type draftInput struct {
 }
 
 func completionFrame(c *configcenterpb.ModelSettings, text string, page *messagepb.GroupContext, cutoff int64) (request, []string, int64, error) {
-	in := request{Model: c.Model, MaxTokens: min(c.MaxOutputTokens, 128), Messages: []message{{Role: "system", Content: completionInstructions}, {Role: "user"}}}
+	in := modelRequest(c)
+	in.MaxTokens = min(in.MaxTokens, 128)
+	in.Messages = []message{{Role: "system", Content: completionInstructions}, {Role: "user"}}
 	d := draftInput{History: []string{}, Draft: text}
 	input, _ := json.Marshal(d)
 	in.Messages[1].Content = string(input)
@@ -98,16 +100,12 @@ func completionFrame(c *configcenterpb.ModelSettings, text string, page *message
 }
 
 func (s *Service) CompleteGroup(ctx context.Context, r *assistantpb.GroupDraft) (*assistantpb.Suggestion, error) {
-	if !strings.HasPrefix(r.ConversationId, "g-") || !p.ValidID(r.ConversationId) || r.MembershipEpoch < 1 || r.DraftVersion < 1 || !p.ValidText(r.Text, 1024) {
+	if r.GetDraftVersion() < 1 || !p.ValidText(r.Text, 1024) {
 		return nil, p.Invalid
 	}
-	scope := &commonpb.Scope{ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch}
-	ai, err := s.RPC.Group.GetGroupAI(ctx, scope)
+	version, err := s.groupVersion(ctx, r.ConversationId, r.MembershipEpoch)
 	if err != nil {
 		return nil, err
-	}
-	if !ai.GroupEnabled || !ai.PersonalEnabled {
-		return nil, p.Forbidden
 	}
 	c, err := s.settings(ctx, false)
 	if err != nil {
@@ -124,7 +122,7 @@ func (s *Service) CompleteGroup(ctx context.Context, r *assistantpb.GroupDraft) 
 	defer cancel()
 	age := int64(c.Settings.GroupMinutes) * time.Minute.Milliseconds()
 	cutoff := p.Now() - age
-	query := &messagepb.GroupContextQuery{ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch, GroupVersion: ai.GroupVersion, PersonalVersion: ai.PersonalVersion, Minutes: c.Settings.GroupMinutes, Limit: c.Settings.GroupMessages}
+	query := &messagepb.GroupContextQuery{ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch, GroupVersion: version, Minutes: c.Settings.GroupMinutes, Limit: c.Settings.GroupMessages}
 	page, err := s.RPC.Message.GetGroupContext(work, query)
 	if err != nil {
 		return nil, err
@@ -136,12 +134,8 @@ func (s *Service) CompleteGroup(ctx context.Context, r *assistantpb.GroupDraft) 
 	query.VerifyOnly = true
 	query.MessageIds = ids
 	valid := func(check context.Context) error {
-		var head CompletionHead
-		if err := s.DB.WithContext(check).Where(p.Fields{"draft_scope": draftScope(ctx)}).Take(&head).Error; err != nil {
+		if err := s.checkDraft(check, r.DraftVersion); err != nil {
 			return err
-		}
-		if head.DraftVersion != r.DraftVersion || head.Cancelled {
-			return obsolete
 		}
 		if oldest != 0 && oldest < p.Now()-age {
 			return obsolete
@@ -159,5 +153,5 @@ func (s *Service) CompleteGroup(ctx context.Context, r *assistantpb.GroupDraft) 
 		return nil, failed
 	}
 	return &assistantpb.Suggestion{ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch, DraftVersion: r.DraftVersion,
-		Text: m.Content, GroupVersion: ai.GroupVersion, PersonalVersion: ai.PersonalVersion}, nil
+		Text: m.Content, GroupVersion: version, PersonalVersion: version}, nil
 }

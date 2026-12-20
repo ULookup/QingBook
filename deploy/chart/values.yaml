@@ -121,12 +121,14 @@ callers:
     space: [Auth/ExistingUsers]
     message: [Auth/ExistingUsers]
     message-writer: [Auth/ExistingUsers]
-    assistant: [Auth/CheckSession]
+    assistant: [Auth/CheckSession, Auth/CheckDraftOrigin]
+    calendar: [Auth/CheckDraftOrigin]
     reminder-worker: [Auth/ExistingUsers]
   user:
     gateway: [User/GetProfile, User/BatchProfiles, User/UpdateProfile, User/UploadAvatar, User/GetAvatar]
   friend:
     gateway: [Friend/GetContact, Friend/ListContacts, Friend/SendGreeting, Friend/DecideGreeting, Friend/ApplyFriend, Friend/DecideFriend, Friend/ChangeContact, Friend/SetGreetingPolicy, Friend/GetGreetingPolicy, Friend/ReportGreeting]
+    assistant: [Friend/CheckDirectAccess, Friend/CheckGreeting, Friend/SendGreeting]
     user: [Friend/BatchRelations]
     space: [Friend/BatchRelations, Friend/ListFriendIDs, Friend/GreetingEvidence]
     group: [Friend/BatchRelations]
@@ -142,14 +144,14 @@ callers:
     conversation: [Group/ListMemberships, Group/CheckGroupAccess]
     receipt: [Group/CheckGroupAccess, Group/ListMembers, Group/BatchCheckGroupRead]
     push: [Group/ListMemberIDs]
-    assistant: [Group/GetGroupAI]
-    calendar: [Group/CheckGroupAccess, Group/ListMembers, Group/ListMemberships]
+    assistant: [Group/GetGroupAI, Group/CheckGroupAccess]
+    calendar: [Group/CheckGroupAccess, Group/ListMembers, Group/ListMemberships, Group/GetGroupAI]
     reminder-worker: [Group/CheckGroupAccess]
   message:
     gateway: [Message/SendMessage, Message/EnqueueMessage, Message/GetSendResult, Message/PullTimeline, Message/GetHistory, Message/SearchHistory, Message/Recall, Message/SetReaction]
     receipt: [Message/CheckVisible, Message/BatchCheckVisible]
-    calendar: [Message/PublishActivityCard]
-    assistant: [Message/GetGroupContext]
+    calendar: [Message/PublishActivityCard, Message/CheckVisible]
+    assistant: [Message/GetGroupContext, Message/GetGroupSources, Message/CheckVisible]
   message-store:
     message: [MessageStore/Append, MessageStore/InspectSend, MessageStore/InspectReceipt, MessageStore/LookupCommit, MessageStore/ReadRange, MessageStore/ReadTargets, MessageStore/ReadMetadata, MessageStore/ApplyMutation]
     message-writer: [MessageStore/ReadMetadata]
@@ -158,18 +160,19 @@ callers:
     conversation: [MessageStore/ReadMetadata, MessageStore/GetHeads, MessageStore/BatchSummarize]
   conversation:
     gateway: [Conversation/DeleteForMe, Conversation/ClearBadge, Conversation/SetConversation, Conversation/SyncOverview, Conversation/PullChanges]
-    message: [Conversation/BatchHidden, Conversation/BatchViewerHidden]
+    message: [Conversation/BatchHidden, Conversation/BatchViewerHidden, Conversation/GetGroupUnread]
     message-writer: [Conversation/BatchHidden]
   receipt:
     gateway: [Receipt/ReportViewed, Receipt/GetReaders, Receipt/GetReadState]
     conversation: [Receipt/BatchGetReadState]
   space:
-    gateway: [Space/CreatePost, Space/UpdatePost, Space/DeletePost, Space/GetPost, Space/GetPostImage, Space/ListPosts, Space/SetPostLike, Space/SetFavorite, Space/CreateComment, Space/DeleteComment, Space/ListComments, Space/ListNotifications, Space/MarkNotificationsRead, Space/SetNotificationMute, Space/ListNotificationMutes, Space/ReportContent, Space/ListMyReports]
+    assistant: [Space/GetPost, Space/GetSpaceAISources]
+    gateway: [Space/GetSpaceAI, Space/SetSpaceAI, Space/CreatePost, Space/UpdatePost, Space/DeletePost, Space/GetPost, Space/GetPostImage, Space/ListPosts, Space/SetPostLike, Space/SetFavorite, Space/CreateComment, Space/DeleteComment, Space/ListComments, Space/ListNotifications, Space/MarkNotificationsRead, Space/SetNotificationMute, Space/ListNotificationMutes, Space/ReportContent, Space/ListMyReports]
   calendar:
-    gateway: [Calendar/CreateSchedule, Calendar/UpdateSchedule, Calendar/DeleteSchedule, Calendar/GetSchedule, Calendar/ListSchedules, Calendar/CheckScheduleConflicts, Calendar/CreateActivity, Calendar/UpdateActivity, Calendar/CancelActivity, Calendar/GetActivity, Calendar/JoinActivity, Calendar/LeaveActivity, Calendar/SetActivityPreferences]
-    assistant: [Calendar/CreateConfirmedSchedule, Calendar/GetSchedule, Calendar/CheckAvailability]
+    gateway: [Calendar/CreateSchedule, Calendar/UpdateSchedule, Calendar/DeleteSchedule, Calendar/GetSchedule, Calendar/ListSchedules, Calendar/CheckScheduleConflicts, Calendar/CreateActivity, Calendar/UpdateActivity, Calendar/CancelActivity, Calendar/GetActivity, Calendar/JoinActivity, Calendar/LeaveActivity, Calendar/SetActivityPreferences, Calendar/GetPlan, Calendar/EditPlan, Calendar/ConfirmPlan, Calendar/CancelPlan, Calendar/RecommendSchedule, Calendar/PreviewTimePoll, Calendar/ListTimePolls, Calendar/GetTimePoll, Calendar/VoteTimePoll, Calendar/ReinvitePollMember, Calendar/CloseTimePoll, Calendar/PlanPollActivity]
+    assistant: [Calendar/CreateConfirmedSchedule, Calendar/GetSchedule, Calendar/CheckAvailability, Calendar/GetActivity, Calendar/GetPlan, Calendar/CheckActivityEdit, Calendar/StageEvent]
     space: [Calendar/CheckNotices]
   assistant:
-    gateway: [Assistant/AskAssistant, Assistant/GetAssistantHistory, Assistant/ListAssistantThreads, Assistant/ClearAssistantHistory, Assistant/ConfirmAssistantAction, Assistant/RejectAssistantAction, Assistant/SaveMemory, Assistant/ListMemories, Assistant/DeleteMemory, Assistant/CompleteGroup, Assistant/CancelCompletion]
+    gateway: [Assistant/AskAssistant, Assistant/GetAssistantHistory, Assistant/ListAssistantThreads, Assistant/ClearAssistantHistory, Assistant/ConfirmAssistantAction, Assistant/RejectAssistantAction, Assistant/SaveMemory, Assistant/ListMemories, Assistant/DeleteMemory, Assistant/CompleteGroup, Assistant/CancelCompletion, Assistant/StartAssistantThread, Assistant/GetTurnMemories, Assistant/SummarizeGroup, Assistant/AskGroup, Assistant/TranslateMessage, Assistant/ListAIHistory, Assistant/DeleteAIRecord, Assistant/ListGroupRequests, Assistant/SetGroupRequestState, Assistant/PreviewEvent, Assistant/ParseTimeConstraints, Assistant/RewriteDraft, Assistant/CheckPostPrivacy, Assistant/SummarizeComments, Assistant/DraftSpaceGreeting, Assistant/SendSpaceGreeting]
   config-center:
     assistant: [ConfigCenter/ReadModelConfig]

@@ -132,10 +132,12 @@ type description struct {
 	nextStart, olderHidden                         int64
 	pending                                        bool
 	key                                            string
+	recent, prefixIDs                              []string
 }
 
 func (d *description) apply(summary *storepb.Summary) {
 	d.item.Unread, d.item.Last, d.item.PreviewRetryable = summary.Unread, summary.Last, summary.PreviewRetryable
+	d.recent = summary.RecentIds
 }
 
 func (d *description) cacheable(summary *storepb.Summary) bool {
@@ -204,7 +206,8 @@ func (s *Service) describe(ctx context.Context, active []*description) error {
 			Clauses(p.Project(field.NewString("", "cid"), field.NewInt64("", "revision").Max().As("revision"))).
 			Where(p.Fields{"uid": uid, "cid": ids}).Group("cid").Find(&hidden).Error
 	})
-	lookups.Go(func() error { return s.readStates(sub, active, s.Cache != nil) })
+	cacheable := s.Cache != nil && active[0].query.RecentSince == 0
+	lookups.Go(func() error { return s.readStates(sub, active, cacheable) })
 	if err := lookups.Wait(); err != nil {
 		return err
 	}
@@ -215,7 +218,7 @@ func (s *Service) describe(ctx context.Context, active []*description) error {
 		}
 		d.hiddenVersion = h.Revision
 	}
-	if s.Cache == nil {
+	if !cacheable {
 		return s.summarize(ctx, active)
 	}
 	keys := make([]string, len(active))
@@ -300,7 +303,7 @@ func (s *Service) summarizeChunk(ctx context.Context, chunk []*description) erro
 }
 
 func (s *Service) loadSummaries(ctx context.Context, request *storepb.SummaryQueries, chunk []*description) (*storepb.Summaries, error) {
-	if s.Cache == nil {
+	if s.Cache == nil || chunk[0].query.RecentSince != 0 {
 		return s.fetchSummaries(ctx, request, chunk)
 	}
 	var key strings.Builder
@@ -344,4 +347,43 @@ func (s *Service) loadSummaries(ctx context.Context, request *storepb.SummaryQue
 		}
 		return rows, nil
 	}
+}
+
+// GetGroupUnread shares deletion, membership, receipt and clear-badge rules
+// with the overview. A moving time window must never reuse its cached preview.
+func (s *Service) GetGroupUnread(ctx context.Context, scope *commonpb.Scope) (*conversationpb.GroupUnread, error) {
+	cid := scope.GetConversationId()
+	if !strings.HasPrefix(cid, "g-") || !p.ValidID(cid) || scope.MembershipEpoch < 1 {
+		return nil, p.Invalid
+	}
+	grant, err := s.Group.CheckGroupAccess(ctx, &commonpb.AccessQuery{ConversationId: cid, MembershipEpoch: scope.MembershipEpoch, Action: "read"})
+	if err != nil {
+		return nil, err
+	}
+	heads, err := s.Store.GetHeads(ctx, &storepb.Conversations{ConversationIds: []string{cid}})
+	if err != nil {
+		return nil, err
+	}
+	if len(heads.GetHeads()) != 1 || heads.Heads[0].GetConversationId() != cid || len(heads.LastMutationSeq) != 1 {
+		return nil, p.Unavailable
+	}
+	var setting Setting
+	if err = s.DB.WithContext(ctx).Select("cleared").Where(p.Fields{"uid": p.UID(ctx), "cid": cid, "epoch": scope.MembershipEpoch}).Limit(1).Find(&setting).Error; err != nil {
+		return nil, err
+	}
+	out := &conversationpb.GroupUnread{Since: p.Now() - (24 * time.Hour).Milliseconds()}
+	d := &description{scope: scope, item: &conversationpb.OverviewItem{Grant: grant}, mutation: heads.LastMutationSeq[0],
+		query: &storepb.SummaryQuery{ConversationId: cid, AfterSeq: max(grant.JoinedAtSeq, setting.Cleared), ThroughSeq: heads.Heads[0].Seq, CountOnly: true, RecentSince: out.Since}}
+	if d.query.ThroughSeq <= d.query.AfterSeq {
+		return out, nil
+	}
+	if err = s.describe(ctx, []*description{d}); err != nil {
+		return nil, err
+	}
+	out.Unread, out.MessageIds = d.item.Unread, d.recent
+	return out, nil
+}
+
+func newestIDs(newer, older []string) []string {
+	return append(newer, older[:min(len(older), 100-len(newer))]...)
 }

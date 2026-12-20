@@ -19,4 +19,5 @@ service Auth {
   rpc BatchValidateSessions(SessionTokens) returns (Sessions);
   rpc ExistingUsers(UserLookup) returns (qingshu.common.IDs);
   rpc CheckSession(qingshu.common.Empty) returns (qingshu.common.Empty);
+  rpc CheckDraftOrigin(DraftOrigin) returns (qingshu.common.Empty);
 }

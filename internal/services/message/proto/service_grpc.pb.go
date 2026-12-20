@@ -27,6 +27,7 @@ const (
 	Message_SearchHistory_FullMethodName       = "/qingshu.message.Message/SearchHistory"
 	Message_Recall_FullMethodName              = "/qingshu.message.Message/Recall"
 	Message_SetReaction_FullMethodName         = "/qingshu.message.Message/SetReaction"
+	Message_GetGroupSources_FullMethodName     = "/qingshu.message.Message/GetGroupSources"
 	Message_GetGroupContext_FullMethodName     = "/qingshu.message.Message/GetGroupContext"
 	Message_PublishActivityCard_FullMethodName = "/qingshu.message.Message/PublishActivityCard"
 	Message_CheckVisible_FullMethodName        = "/qingshu.message.Message/CheckVisible"
@@ -46,6 +47,7 @@ type MessageClient interface {
 	SearchHistory(ctx context.Context, in *Page, opts ...grpc.CallOption) (*Timeline, error)
 	Recall(ctx context.Context, in *Mutation, opts ...grpc.CallOption) (*MutationResult, error)
 	SetReaction(ctx context.Context, in *Mutation, opts ...grpc.CallOption) (*MutationResult, error)
+	GetGroupSources(ctx context.Context, in *GroupSourceQuery, opts ...grpc.CallOption) (*GroupSources, error)
 	GetGroupContext(ctx context.Context, in *GroupContextQuery, opts ...grpc.CallOption) (*GroupContext, error)
 	PublishActivityCard(ctx context.Context, in *PublishCard, opts ...grpc.CallOption) (*Commit, error)
 	CheckVisible(ctx context.Context, in *Targets, opts ...grpc.CallOption) (*Visible, error)
@@ -140,6 +142,16 @@ func (c *messageClient) SetReaction(ctx context.Context, in *Mutation, opts ...g
 	return out, nil
 }
 
+func (c *messageClient) GetGroupSources(ctx context.Context, in *GroupSourceQuery, opts ...grpc.CallOption) (*GroupSources, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GroupSources)
+	err := c.cc.Invoke(ctx, Message_GetGroupSources_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *messageClient) GetGroupContext(ctx context.Context, in *GroupContextQuery, opts ...grpc.CallOption) (*GroupContext, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GroupContext)
@@ -193,6 +205,7 @@ type MessageServer interface {
 	SearchHistory(context.Context, *Page) (*Timeline, error)
 	Recall(context.Context, *Mutation) (*MutationResult, error)
 	SetReaction(context.Context, *Mutation) (*MutationResult, error)
+	GetGroupSources(context.Context, *GroupSourceQuery) (*GroupSources, error)
 	GetGroupContext(context.Context, *GroupContextQuery) (*GroupContext, error)
 	PublishActivityCard(context.Context, *PublishCard) (*Commit, error)
 	CheckVisible(context.Context, *Targets) (*Visible, error)
@@ -230,6 +243,9 @@ func (UnimplementedMessageServer) Recall(context.Context, *Mutation) (*MutationR
 }
 func (UnimplementedMessageServer) SetReaction(context.Context, *Mutation) (*MutationResult, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SetReaction not implemented")
+}
+func (UnimplementedMessageServer) GetGroupSources(context.Context, *GroupSourceQuery) (*GroupSources, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetGroupSources not implemented")
 }
 func (UnimplementedMessageServer) GetGroupContext(context.Context, *GroupContextQuery) (*GroupContext, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetGroupContext not implemented")
@@ -408,6 +424,24 @@ func _Message_SetReaction_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Message_GetGroupSources_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GroupSourceQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessageServer).GetGroupSources(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Message_GetGroupSources_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessageServer).GetGroupSources(ctx, req.(*GroupSourceQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Message_GetGroupContext_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GroupContextQuery)
 	if err := dec(in); err != nil {
@@ -518,6 +552,10 @@ var Message_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetReaction",
 			Handler:    _Message_SetReaction_Handler,
+		},
+		{
+			MethodName: "GetGroupSources",
+			Handler:    _Message_GetGroupSources_Handler,
 		},
 		{
 			MethodName: "GetGroupContext",

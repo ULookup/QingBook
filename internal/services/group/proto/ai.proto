@@ -6,10 +6,12 @@ option go_package = "qingbook/internal/services/group/proto;grouppb";
 
 message GroupAI {
   bool group_enabled = 1;
-  bool personal_enabled = 2;
+  bool personal_enabled = 2 [deprecated = true]; // mirrors group_enabled
   int64 group_version = 3;
-  int64 personal_version = 4;
+  int64 personal_version = 4 [deprecated = true]; // mirrors group_version
   int64 membership_epoch = 5;
+  bool can_manage = 6;
+  string usage_notice = 7;
 }
 
 message AISetting {
@@ -18,5 +20,5 @@ message AISetting {
   bool enabled = 3;
   int64 expected_version = 4;
   string operation_id = 5;
-  int64 group_version = 6; // Bind personal consent to the current group policy.
+  int64 group_version = 6 [deprecated = true]; // compatibility with SetMyGroupAI
 }

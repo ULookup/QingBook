@@ -4,6 +4,9 @@ var Models = []any{
 	&Owner{},
 	&Entry{},
 	&Participant{},
+	&Plan{},
+	&Poll{},
+	&PollVoter{},
 }
 
 type Owner struct {
@@ -52,3 +55,52 @@ type Participant struct {
 }
 
 func (Participant) TableName() string { return "participants" }
+
+// Plan is keyed by the caller's operation, including across devices. Draft
+// is erased on expiry, cancellation or success. A receipt cannot recreate
+// a draft or restore a revoked source.
+type Plan struct {
+	UID          string `gorm:"column:uid;type:varchar(80);primaryKey"`
+	OperationID  string `gorm:"column:operation_id;type:varchar(80);primaryKey"`
+	Digest       string `gorm:"column:digest;type:char(64);not null"`
+	Origin       string `gorm:"column:origin;type:varchar(64);not null"`
+	CID          string `gorm:"column:cid;type:varchar(80);not null;index:ix_plan_group,priority:1"`
+	GroupVersion int64  `gorm:"column:group_version;type:bigint;not null;index:ix_plan_group,priority:3"`
+	Epoch        int64  `gorm:"column:epoch;type:bigint;not null"`
+	Kind         string `gorm:"column:kind;type:varchar(20);not null"`
+	State        string `gorm:"column:state;type:varchar(20);not null;index:ix_plan_expiry,priority:1;index:ix_plan_group,priority:2"`
+	Version      int64  `gorm:"column:version;type:bigint;not null"`
+	ExpiresAt    int64  `gorm:"column:expires_at;type:bigint;not null;index:ix_plan_expiry,priority:2"`
+	Draft        []byte `gorm:"column:draft;type:mediumblob"`
+	Decision     string `gorm:"column:decision;type:varchar(64);not null"`
+	ResultID     string `gorm:"column:result_id;type:varchar(80);not null"`
+}
+
+func (Plan) TableName() string { return "calendar_plans" }
+
+type Poll struct {
+	PollID     string `gorm:"column:poll_id;type:varchar(80);primaryKey;index:ix_poll_group,priority:3"`
+	CID        string `gorm:"column:cid;type:varchar(80);not null;index:ix_poll_group,priority:1"`
+	Organizer  string `gorm:"column:organizer;type:varchar(80);not null"`
+	Epoch      int64  `gorm:"column:epoch;type:bigint;not null"`
+	CreatedAt  int64  `gorm:"column:created_at;type:bigint;not null;autoCreateTime:false;index:ix_poll_group,priority:2"`
+	Deadline   int64  `gorm:"column:deadline;type:bigint;not null"`
+	Closed     bool   `gorm:"column:closed;type:boolean;not null"`
+	ActivityID string `gorm:"column:activity_id;type:varchar(80);not null"`
+	Details    []byte `gorm:"column:details;type:blob;not null"`
+}
+
+func (Poll) TableName() string { return "calendar_polls" }
+
+// A row is an invitation. The six low bits encode the last vote. Zero
+// without NoneAvailable is an unanswered invitation, including withdrawal.
+type PollVoter struct {
+	PollID        string `gorm:"column:poll_id;type:varchar(80);primaryKey;index:ix_voter_polls,priority:3"`
+	UID           string `gorm:"column:uid;type:varchar(80);primaryKey;index:ix_voter_polls,priority:1"`
+	Epoch         int64  `gorm:"column:epoch;type:bigint;not null;index:ix_voter_polls,priority:2"`
+	Version       int64  `gorm:"column:version;type:bigint;not null"`
+	Choices       int32  `gorm:"column:choices;type:int;not null"`
+	NoneAvailable bool   `gorm:"column:none_available;type:boolean;not null"`
+}
+
+func (PollVoter) TableName() string { return "calendar_poll_voters" }

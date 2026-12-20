@@ -15,6 +15,18 @@ import (
 	configcenter "qingbook/internal/services/config-center"
 )
 
+func (m *modelFixture) restart(t *testing.T) {
+	t.Helper()
+	cfg := m.app.Config
+	m.app.Close()
+	m.app = nil
+	next, err := app.Start(t.Context(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.app, m.url = next, next.PublicURL
+}
+
 func TestAssistantRestartAfterCalendarCommit(t *testing.T) {
 	m := model(t)
 	m.configure(nil)
@@ -38,14 +50,7 @@ func TestAssistantRestartAfterCalendarCommit(t *testing.T) {
 	if err := db.Model(&assistant.Action{}).Where(p.Fields{"action_id": action["action_id"]}).Update("claim_until", 1).Error; err != nil {
 		t.Fatal(err)
 	}
-	cfg := m.app.Config
-	m.app.Close()
-	m.app = nil
-	next, err := app.Start(t.Context(), cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m.app, m.url = next, next.PublicURL
+	m.restart(t)
 	check(t, a.do("ConfirmAssistantAction", cmd)["action"].(obj)["result_id"], id)
 	check(t, one(t, a.do("ListSchedules", interval(at.UnixMilli())), "schedules")["schedule_id"], id)
 	check(t, a.do("AskAssistant", q)["answer"], "上次的讨论")

@@ -26,48 +26,53 @@ var File_services_conversation_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_conversation_proto_service_proto_rawDesc = "" +
 	"\n" +
-	")services/conversation/proto/service.proto\x12\x14qingshu.conversation\x1a\x16rpc/proto/access.proto\x1a\x15rpc/proto/types.proto\x1a)services/conversation/proto/changes.proto\x1a*services/conversation/proto/overview.proto\x1a%services/message/proto/timeline.proto2\xdc\x04\n" +
+	")services/conversation/proto/service.proto\x12\x14qingshu.conversation\x1a\x16rpc/proto/access.proto\x1a\x1crpc/proto/conversation.proto\x1a\x15rpc/proto/types.proto\x1a)services/conversation/proto/changes.proto\x1a*services/conversation/proto/overview.proto\x1a%services/message/proto/timeline.proto2\xa8\x05\n" +
 	"\fConversation\x12X\n" +
 	"\vDeleteForMe\x12%.qingshu.conversation.PersonalCommand\x1a\x1c.qingshu.conversation.Change\"\x04\xc8\xf3\x18\x02\x12W\n" +
 	"\n" +
 	"ClearBadge\x12%.qingshu.conversation.PersonalCommand\x1a\x1c.qingshu.conversation.Change\"\x04\xc8\xf3\x18\x02\x12\\\n" +
 	"\x0fSetConversation\x12%.qingshu.conversation.PersonalCommand\x1a\x1c.qingshu.conversation.Change\"\x04\xc8\xf3\x18\x02\x12L\n" +
 	"\fSyncOverview\x12\x16.qingshu.common.Cursor\x1a\x1e.qingshu.conversation.Overview\"\x04\xc8\xf3\x18\x02\x12J\n" +
-	"\vPullChanges\x12\x16.qingshu.common.Cursor\x1a\x1d.qingshu.conversation.Changes\"\x04\xc8\xf3\x18\x02\x12E\n" +
+	"\vPullChanges\x12\x16.qingshu.common.Cursor\x1a\x1d.qingshu.conversation.Changes\"\x04\xc8\xf3\x18\x02\x12J\n" +
+	"\x0eGetGroupUnread\x12\x15.qingshu.common.Scope\x1a!.qingshu.conversation.GroupUnread\x12E\n" +
 	"\vBatchHidden\x12\x18.qingshu.message.Targets\x1a\x1c.qingshu.conversation.Hidden\x12Z\n" +
 	"\x11BatchViewerHidden\x12#.qingshu.conversation.ViewerTargets\x1a .qingshu.conversation.ViewerMaskB>Z<qingbook/internal/services/conversation/proto;conversationpbb\x06proto3"
 
 var file_services_conversation_proto_service_proto_goTypes = []any{
 	(*PersonalCommand)(nil), // 0: qingshu.conversation.PersonalCommand
 	(*proto.Cursor)(nil),    // 1: qingshu.common.Cursor
-	(*proto1.Targets)(nil),  // 2: qingshu.message.Targets
-	(*ViewerTargets)(nil),   // 3: qingshu.conversation.ViewerTargets
-	(*Change)(nil),          // 4: qingshu.conversation.Change
-	(*Overview)(nil),        // 5: qingshu.conversation.Overview
-	(*Changes)(nil),         // 6: qingshu.conversation.Changes
-	(*Hidden)(nil),          // 7: qingshu.conversation.Hidden
-	(*ViewerMask)(nil),      // 8: qingshu.conversation.ViewerMask
+	(*proto.Scope)(nil),     // 2: qingshu.common.Scope
+	(*proto1.Targets)(nil),  // 3: qingshu.message.Targets
+	(*ViewerTargets)(nil),   // 4: qingshu.conversation.ViewerTargets
+	(*Change)(nil),          // 5: qingshu.conversation.Change
+	(*Overview)(nil),        // 6: qingshu.conversation.Overview
+	(*Changes)(nil),         // 7: qingshu.conversation.Changes
+	(*GroupUnread)(nil),     // 8: qingshu.conversation.GroupUnread
+	(*Hidden)(nil),          // 9: qingshu.conversation.Hidden
+	(*ViewerMask)(nil),      // 10: qingshu.conversation.ViewerMask
 }
 var file_services_conversation_proto_service_proto_depIdxs = []int32{
-	0, // 0: qingshu.conversation.Conversation.DeleteForMe:input_type -> qingshu.conversation.PersonalCommand
-	0, // 1: qingshu.conversation.Conversation.ClearBadge:input_type -> qingshu.conversation.PersonalCommand
-	0, // 2: qingshu.conversation.Conversation.SetConversation:input_type -> qingshu.conversation.PersonalCommand
-	1, // 3: qingshu.conversation.Conversation.SyncOverview:input_type -> qingshu.common.Cursor
-	1, // 4: qingshu.conversation.Conversation.PullChanges:input_type -> qingshu.common.Cursor
-	2, // 5: qingshu.conversation.Conversation.BatchHidden:input_type -> qingshu.message.Targets
-	3, // 6: qingshu.conversation.Conversation.BatchViewerHidden:input_type -> qingshu.conversation.ViewerTargets
-	4, // 7: qingshu.conversation.Conversation.DeleteForMe:output_type -> qingshu.conversation.Change
-	4, // 8: qingshu.conversation.Conversation.ClearBadge:output_type -> qingshu.conversation.Change
-	4, // 9: qingshu.conversation.Conversation.SetConversation:output_type -> qingshu.conversation.Change
-	5, // 10: qingshu.conversation.Conversation.SyncOverview:output_type -> qingshu.conversation.Overview
-	6, // 11: qingshu.conversation.Conversation.PullChanges:output_type -> qingshu.conversation.Changes
-	7, // 12: qingshu.conversation.Conversation.BatchHidden:output_type -> qingshu.conversation.Hidden
-	8, // 13: qingshu.conversation.Conversation.BatchViewerHidden:output_type -> qingshu.conversation.ViewerMask
-	7, // [7:14] is the sub-list for method output_type
-	0, // [0:7] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0,  // 0: qingshu.conversation.Conversation.DeleteForMe:input_type -> qingshu.conversation.PersonalCommand
+	0,  // 1: qingshu.conversation.Conversation.ClearBadge:input_type -> qingshu.conversation.PersonalCommand
+	0,  // 2: qingshu.conversation.Conversation.SetConversation:input_type -> qingshu.conversation.PersonalCommand
+	1,  // 3: qingshu.conversation.Conversation.SyncOverview:input_type -> qingshu.common.Cursor
+	1,  // 4: qingshu.conversation.Conversation.PullChanges:input_type -> qingshu.common.Cursor
+	2,  // 5: qingshu.conversation.Conversation.GetGroupUnread:input_type -> qingshu.common.Scope
+	3,  // 6: qingshu.conversation.Conversation.BatchHidden:input_type -> qingshu.message.Targets
+	4,  // 7: qingshu.conversation.Conversation.BatchViewerHidden:input_type -> qingshu.conversation.ViewerTargets
+	5,  // 8: qingshu.conversation.Conversation.DeleteForMe:output_type -> qingshu.conversation.Change
+	5,  // 9: qingshu.conversation.Conversation.ClearBadge:output_type -> qingshu.conversation.Change
+	5,  // 10: qingshu.conversation.Conversation.SetConversation:output_type -> qingshu.conversation.Change
+	6,  // 11: qingshu.conversation.Conversation.SyncOverview:output_type -> qingshu.conversation.Overview
+	7,  // 12: qingshu.conversation.Conversation.PullChanges:output_type -> qingshu.conversation.Changes
+	8,  // 13: qingshu.conversation.Conversation.GetGroupUnread:output_type -> qingshu.conversation.GroupUnread
+	9,  // 14: qingshu.conversation.Conversation.BatchHidden:output_type -> qingshu.conversation.Hidden
+	10, // 15: qingshu.conversation.Conversation.BatchViewerHidden:output_type -> qingshu.conversation.ViewerMask
+	8,  // [8:16] is the sub-list for method output_type
+	0,  // [0:8] is the sub-list for method input_type
+	0,  // [0:0] is the sub-list for extension type_name
+	0,  // [0:0] is the sub-list for extension extendee
+	0,  // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_services_conversation_proto_service_proto_init() }

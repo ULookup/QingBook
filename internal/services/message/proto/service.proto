@@ -19,6 +19,7 @@ service Message {
   rpc SearchHistory(Page) returns (Timeline) { option (qingshu.common.access) = SESSION; }
   rpc Recall(Mutation) returns (MutationResult) { option (qingshu.common.access) = SESSION; }
   rpc SetReaction(Mutation) returns (MutationResult) { option (qingshu.common.access) = SESSION; }
+  rpc GetGroupSources(GroupSourceQuery) returns (GroupSources);
   rpc GetGroupContext(GroupContextQuery) returns (GroupContext);
   rpc PublishActivityCard(PublishCard) returns (Commit);
   rpc CheckVisible(Targets) returns (Visible);

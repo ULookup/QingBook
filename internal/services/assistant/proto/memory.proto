@@ -23,3 +23,18 @@ message MemoryWrite {
 message MemoryDelete { string operation_id = 1; string memory_id = 2; int64 expected_version = 3; }
 
 message Memories { repeated Memory memories = 1; }
+
+message MemoryRef { string memory_id = 1; int64 version = 2; }
+
+message ProvidedMemory {
+  Memory memory = 1; // only the matching current version, never a saved copy
+  int64 provided_at = 2; // first model request in the turn containing this memory
+}
+
+message TurnMemories {
+  string thread_id = 1;
+  string operation_id = 2;
+  string question = 3;
+  string status = 4; // provided, disabled, no_match, outdated, or unrecorded (legacy)
+  repeated ProvidedMemory memories = 5;
+}

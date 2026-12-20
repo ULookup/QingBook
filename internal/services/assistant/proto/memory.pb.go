@@ -277,6 +277,186 @@ func (x *Memories) GetMemories() []*Memory {
 	return nil
 }
 
+type MemoryRef struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MemoryId      string                 `protobuf:"bytes,1,opt,name=memory_id,json=memoryId,proto3" json:"memory_id,omitempty"`
+	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MemoryRef) Reset() {
+	*x = MemoryRef{}
+	mi := &file_services_assistant_proto_memory_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MemoryRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MemoryRef) ProtoMessage() {}
+
+func (x *MemoryRef) ProtoReflect() protoreflect.Message {
+	mi := &file_services_assistant_proto_memory_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MemoryRef.ProtoReflect.Descriptor instead.
+func (*MemoryRef) Descriptor() ([]byte, []int) {
+	return file_services_assistant_proto_memory_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *MemoryRef) GetMemoryId() string {
+	if x != nil {
+		return x.MemoryId
+	}
+	return ""
+}
+
+func (x *MemoryRef) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type ProvidedMemory struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Memory        *Memory                `protobuf:"bytes,1,opt,name=memory,proto3" json:"memory,omitempty"`                            // only the matching current version, never a saved copy
+	ProvidedAt    int64                  `protobuf:"varint,2,opt,name=provided_at,json=providedAt,proto3" json:"provided_at,omitempty"` // first model request in the turn containing this memory
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProvidedMemory) Reset() {
+	*x = ProvidedMemory{}
+	mi := &file_services_assistant_proto_memory_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProvidedMemory) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProvidedMemory) ProtoMessage() {}
+
+func (x *ProvidedMemory) ProtoReflect() protoreflect.Message {
+	mi := &file_services_assistant_proto_memory_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProvidedMemory.ProtoReflect.Descriptor instead.
+func (*ProvidedMemory) Descriptor() ([]byte, []int) {
+	return file_services_assistant_proto_memory_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ProvidedMemory) GetMemory() *Memory {
+	if x != nil {
+		return x.Memory
+	}
+	return nil
+}
+
+func (x *ProvidedMemory) GetProvidedAt() int64 {
+	if x != nil {
+		return x.ProvidedAt
+	}
+	return 0
+}
+
+type TurnMemories struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	OperationId   string                 `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	Question      string                 `protobuf:"bytes,3,opt,name=question,proto3" json:"question,omitempty"`
+	Status        string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"` // provided, disabled, no_match, outdated, or unrecorded (legacy)
+	Memories      []*ProvidedMemory      `protobuf:"bytes,5,rep,name=memories,proto3" json:"memories,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TurnMemories) Reset() {
+	*x = TurnMemories{}
+	mi := &file_services_assistant_proto_memory_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TurnMemories) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TurnMemories) ProtoMessage() {}
+
+func (x *TurnMemories) ProtoReflect() protoreflect.Message {
+	mi := &file_services_assistant_proto_memory_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TurnMemories.ProtoReflect.Descriptor instead.
+func (*TurnMemories) Descriptor() ([]byte, []int) {
+	return file_services_assistant_proto_memory_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *TurnMemories) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *TurnMemories) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
+}
+
+func (x *TurnMemories) GetQuestion() string {
+	if x != nil {
+		return x.Question
+	}
+	return ""
+}
+
+func (x *TurnMemories) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *TurnMemories) GetMemories() []*ProvidedMemory {
+	if x != nil {
+		return x.Memories
+	}
+	return nil
+}
+
 var File_services_assistant_proto_memory_proto protoreflect.FileDescriptor
 
 const file_services_assistant_proto_memory_proto_rawDesc = "" +
@@ -300,7 +480,20 @@ const file_services_assistant_proto_memory_proto_rawDesc = "" +
 	"\tmemory_id\x18\x02 \x01(\tR\bmemoryId\x12)\n" +
 	"\x10expected_version\x18\x03 \x01(\x03R\x0fexpectedVersion\"A\n" +
 	"\bMemories\x125\n" +
-	"\bmemories\x18\x01 \x03(\v2\x19.qingshu.assistant.MemoryR\bmemoriesB8Z6qingbook/internal/services/assistant/proto;assistantpbb\x06proto3"
+	"\bmemories\x18\x01 \x03(\v2\x19.qingshu.assistant.MemoryR\bmemories\"B\n" +
+	"\tMemoryRef\x12\x1b\n" +
+	"\tmemory_id\x18\x01 \x01(\tR\bmemoryId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\"d\n" +
+	"\x0eProvidedMemory\x121\n" +
+	"\x06memory\x18\x01 \x01(\v2\x19.qingshu.assistant.MemoryR\x06memory\x12\x1f\n" +
+	"\vprovided_at\x18\x02 \x01(\x03R\n" +
+	"providedAt\"\xc1\x01\n" +
+	"\fTurnMemories\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12!\n" +
+	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x1a\n" +
+	"\bquestion\x18\x03 \x01(\tR\bquestion\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\x12=\n" +
+	"\bmemories\x18\x05 \x03(\v2!.qingshu.assistant.ProvidedMemoryR\bmemoriesB8Z6qingbook/internal/services/assistant/proto;assistantpbb\x06proto3"
 
 var (
 	file_services_assistant_proto_memory_proto_rawDescOnce sync.Once
@@ -314,20 +507,25 @@ func file_services_assistant_proto_memory_proto_rawDescGZIP() []byte {
 	return file_services_assistant_proto_memory_proto_rawDescData
 }
 
-var file_services_assistant_proto_memory_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_services_assistant_proto_memory_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_services_assistant_proto_memory_proto_goTypes = []any{
-	(*Memory)(nil),       // 0: qingshu.assistant.Memory
-	(*MemoryWrite)(nil),  // 1: qingshu.assistant.MemoryWrite
-	(*MemoryDelete)(nil), // 2: qingshu.assistant.MemoryDelete
-	(*Memories)(nil),     // 3: qingshu.assistant.Memories
+	(*Memory)(nil),         // 0: qingshu.assistant.Memory
+	(*MemoryWrite)(nil),    // 1: qingshu.assistant.MemoryWrite
+	(*MemoryDelete)(nil),   // 2: qingshu.assistant.MemoryDelete
+	(*Memories)(nil),       // 3: qingshu.assistant.Memories
+	(*MemoryRef)(nil),      // 4: qingshu.assistant.MemoryRef
+	(*ProvidedMemory)(nil), // 5: qingshu.assistant.ProvidedMemory
+	(*TurnMemories)(nil),   // 6: qingshu.assistant.TurnMemories
 }
 var file_services_assistant_proto_memory_proto_depIdxs = []int32{
 	0, // 0: qingshu.assistant.Memories.memories:type_name -> qingshu.assistant.Memory
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	0, // 1: qingshu.assistant.ProvidedMemory.memory:type_name -> qingshu.assistant.Memory
+	5, // 2: qingshu.assistant.TurnMemories.memories:type_name -> qingshu.assistant.ProvidedMemory
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_services_assistant_proto_memory_proto_init() }
@@ -341,7 +539,7 @@ func file_services_assistant_proto_memory_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_services_assistant_proto_memory_proto_rawDesc), len(file_services_assistant_proto_memory_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

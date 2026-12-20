@@ -36,7 +36,7 @@ groups:
         annotations:
           summary: "检查提醒任务积压、成员身份查询和通知中心消费"
       - alert: QingbookModelUnavailable
-        expr: sum(increase(qs_requests_total{operation=~"AskAssistant|CompleteGroup",result=~"MODEL_UNAVAILABLE|UNAVAILABLE|DEADLINE_EXCEEDED"}[5m])) >= 5
+        expr: sum(increase(qs_requests_total{operation=~"AskAssistant|CompleteGroup|SummarizeGroup|AskGroup|TranslateMessage|ListGroupRequests|PreviewEvent|ParseTimeConstraints|RewriteDraft|CheckPostPrivacy|SummarizeComments|DraftSpaceGreeting",result=~"MODEL_UNAVAILABLE|UNAVAILABLE|DEADLINE_EXCEEDED"}[5m])) >= 5
         for: 1m
         labels: {severity: warning}
         annotations:

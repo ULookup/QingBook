@@ -72,13 +72,13 @@ func (s *Service) participate(ctx context.Context, tx *gorm.DB, id string, epoch
 	return p.Emit(ctx, tx, p.Event{Kind: "calendar.changed", Key: id, Version: version, Users: []string{uid}})
 }
 
-func conflicts(ctx context.Context, tx *gorm.DB, live memberships, a *calendarpb.Appointment, id string, allow bool, result *calendarpb.ScheduleResult) error {
+func conflicts(ctx context.Context, tx *gorm.DB, live memberships, a *calendarpb.Appointment, id string, allow bool, result *calendarpb.ScheduleResult, reviewed []*calendarpb.Schedule) error {
 	page, err := window(ctx, tx, live, &calendarpb.CalendarQuery{FromTime: a.StartTime, ToTime: a.EndTime, ExcludeId: id, Limit: 100})
 	if err != nil {
 		return err
 	}
 	result.Conflicts = page.Schedules
-	if len(result.Conflicts) > 0 && !allow {
+	if len(result.Conflicts) > 0 && (!allow || reviewed != nil && (page.Next != "" || !sameConflicts(reviewed, result.Conflicts))) {
 		result.NeedsConfirmation = true
 		// Roll back the command reservation as well. No side effects on preview.
 		return errNeedsConfirmation
@@ -111,40 +111,7 @@ func (s *Service) personal(ctx context.Context, r *calendarpb.ScheduleWrite, kin
 	ref, result := new(calendarpb.ScheduleID), new(calendarpb.ScheduleResult)
 	err = s.DB.Write(ctx, func(tx *gorm.DB) error {
 		return s.DB.Command(ctx, tx, "personal_"+kind, r.OperationId, r, ref, func() error {
-			if err := s.lockOwner(ctx, tx); err != nil {
-				return err
-			}
-			var previous *entry
-			version := int64(1)
-			if create {
-				ref.ScheduleId = p.ID("cal")
-			} else {
-				x, err := get(ctx, p.Lock(tx), r.ScheduleId)
-				if err != nil {
-					return err
-				}
-				if x.ConversationId != "" || x.OrganizerId != p.UID(ctx) || x.Status != "active" {
-					return p.Missing
-				}
-				if r.ExpectedVersion != x.Version {
-					return p.Conflict
-				}
-				ref.ScheduleId = r.ScheduleId
-				version = x.Version + 1
-				previous = x
-				if err = editEntry(ctx, tx, x, r.Appointment, 0); err != nil {
-					return err
-				}
-			}
-			if err := conflicts(ctx, tx, live, r.Appointment, ref.ScheduleId, r.AllowConflicts, result); err != nil {
-				return err
-			}
-			if create {
-				if err := insertEntry(ctx, tx, ref.ScheduleId, "", 0, r.Appointment, "active"); err != nil {
-					return err
-				}
-			}
-			return s.participate(ctx, tx, ref.ScheduleId, 0, version, r.Appointment, r.Preferences, previous)
+			return s.writePersonal(ctx, tx, live, r, ref, result, nil)
 		})
 	})
 	if errors.Is(err, errNeedsConfirmation) {
@@ -159,6 +126,44 @@ func (s *Service) personal(ctx context.Context, r *calendarpb.ScheduleWrite, kin
 		err = nil
 	}
 	return result, err
+}
+
+func (s *Service) writePersonal(ctx context.Context, tx *gorm.DB, live memberships, r *calendarpb.ScheduleWrite, ref *calendarpb.ScheduleID, result *calendarpb.ScheduleResult, reviewed []*calendarpb.Schedule) error {
+	if err := s.lockOwner(ctx, tx); err != nil {
+		return err
+	}
+	var previous *entry
+	version := int64(1)
+	if r.ScheduleId == "" {
+		ref.ScheduleId = p.ID("cal")
+	} else {
+		x, err := get(ctx, p.Lock(tx), r.ScheduleId)
+		if err != nil {
+			return err
+		}
+		if x.ConversationId != "" || x.OrganizerId != p.UID(ctx) || x.Status != "active" {
+			return p.Missing
+		}
+		if r.ExpectedVersion != x.Version {
+			return p.Conflict
+		}
+		ref.ScheduleId = r.ScheduleId
+		version = x.Version + 1
+		previous = x
+	}
+	if err := conflicts(ctx, tx, live, r.Appointment, ref.ScheduleId, r.AllowConflicts, result, reviewed); err != nil {
+		return err
+	}
+	if previous != nil {
+		if err := editEntry(ctx, tx, previous, r.Appointment, 0); err != nil {
+			return err
+		}
+	} else {
+		if err := insertEntry(ctx, tx, ref.ScheduleId, "", 0, r.Appointment, "active"); err != nil {
+			return err
+		}
+	}
+	return s.participate(ctx, tx, ref.ScheduleId, 0, version, r.Appointment, r.Preferences, previous)
 }
 
 func (s *Service) DeleteSchedule(ctx context.Context, r *calendarpb.ScheduleDelete) (*commonpb.Empty, error) {

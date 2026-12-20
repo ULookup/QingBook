@@ -33,6 +33,20 @@ const (
 	Calendar_JoinActivity_FullMethodName            = "/qingshu.calendar.Calendar/JoinActivity"
 	Calendar_LeaveActivity_FullMethodName           = "/qingshu.calendar.Calendar/LeaveActivity"
 	Calendar_SetActivityPreferences_FullMethodName  = "/qingshu.calendar.Calendar/SetActivityPreferences"
+	Calendar_GetPlan_FullMethodName                 = "/qingshu.calendar.Calendar/GetPlan"
+	Calendar_EditPlan_FullMethodName                = "/qingshu.calendar.Calendar/EditPlan"
+	Calendar_ConfirmPlan_FullMethodName             = "/qingshu.calendar.Calendar/ConfirmPlan"
+	Calendar_CancelPlan_FullMethodName              = "/qingshu.calendar.Calendar/CancelPlan"
+	Calendar_RecommendSchedule_FullMethodName       = "/qingshu.calendar.Calendar/RecommendSchedule"
+	Calendar_PreviewTimePoll_FullMethodName         = "/qingshu.calendar.Calendar/PreviewTimePoll"
+	Calendar_ListTimePolls_FullMethodName           = "/qingshu.calendar.Calendar/ListTimePolls"
+	Calendar_GetTimePoll_FullMethodName             = "/qingshu.calendar.Calendar/GetTimePoll"
+	Calendar_VoteTimePoll_FullMethodName            = "/qingshu.calendar.Calendar/VoteTimePoll"
+	Calendar_ReinvitePollMember_FullMethodName      = "/qingshu.calendar.Calendar/ReinvitePollMember"
+	Calendar_CloseTimePoll_FullMethodName           = "/qingshu.calendar.Calendar/CloseTimePoll"
+	Calendar_PlanPollActivity_FullMethodName        = "/qingshu.calendar.Calendar/PlanPollActivity"
+	Calendar_StageEvent_FullMethodName              = "/qingshu.calendar.Calendar/StageEvent"
+	Calendar_CheckActivityEdit_FullMethodName       = "/qingshu.calendar.Calendar/CheckActivityEdit"
 	Calendar_CheckAvailability_FullMethodName       = "/qingshu.calendar.Calendar/CheckAvailability"
 	Calendar_CheckNotices_FullMethodName            = "/qingshu.calendar.Calendar/CheckNotices"
 	Calendar_CreateConfirmedSchedule_FullMethodName = "/qingshu.calendar.Calendar/CreateConfirmedSchedule"
@@ -55,6 +69,20 @@ type CalendarClient interface {
 	JoinActivity(ctx context.Context, in *Participation, opts ...grpc.CallOption) (*ScheduleResult, error)
 	LeaveActivity(ctx context.Context, in *Participation, opts ...grpc.CallOption) (*Schedule, error)
 	SetActivityPreferences(ctx context.Context, in *Participation, opts ...grpc.CallOption) (*Schedule, error)
+	GetPlan(ctx context.Context, in *PlanID, opts ...grpc.CallOption) (*PlanPreview, error)
+	EditPlan(ctx context.Context, in *PlanEdit, opts ...grpc.CallOption) (*PlanPreview, error)
+	ConfirmPlan(ctx context.Context, in *PlanDecision, opts ...grpc.CallOption) (*PlanPreview, error)
+	CancelPlan(ctx context.Context, in *PlanDecision, opts ...grpc.CallOption) (*proto.Empty, error)
+	RecommendSchedule(ctx context.Context, in *ScheduleSuggestion, opts ...grpc.CallOption) (*PlanPreview, error)
+	PreviewTimePoll(ctx context.Context, in *PollDraft, opts ...grpc.CallOption) (*PlanPreview, error)
+	ListTimePolls(ctx context.Context, in *PollList, opts ...grpc.CallOption) (*TimePolls, error)
+	GetTimePoll(ctx context.Context, in *PollQuery, opts ...grpc.CallOption) (*TimePoll, error)
+	VoteTimePoll(ctx context.Context, in *PollVote, opts ...grpc.CallOption) (*TimePoll, error)
+	ReinvitePollMember(ctx context.Context, in *PollReinvite, opts ...grpc.CallOption) (*TimePoll, error)
+	CloseTimePoll(ctx context.Context, in *PollQuery, opts ...grpc.CallOption) (*TimePoll, error)
+	PlanPollActivity(ctx context.Context, in *PollActivity, opts ...grpc.CallOption) (*PlanPreview, error)
+	StageEvent(ctx context.Context, in *EventDraft, opts ...grpc.CallOption) (*PlanPreview, error)
+	CheckActivityEdit(ctx context.Context, in *ActivityQuery, opts ...grpc.CallOption) (*Schedule, error)
 	CheckAvailability(ctx context.Context, in *CalendarQuery, opts ...grpc.CallOption) (*Availability, error)
 	CheckNotices(ctx context.Context, in *NoticeRefs, opts ...grpc.CallOption) (*NoticeAccess, error)
 	CreateConfirmedSchedule(ctx context.Context, in *ScheduleWrite, opts ...grpc.CallOption) (*ScheduleResult, error)
@@ -198,6 +226,146 @@ func (c *calendarClient) SetActivityPreferences(ctx context.Context, in *Partici
 	return out, nil
 }
 
+func (c *calendarClient) GetPlan(ctx context.Context, in *PlanID, opts ...grpc.CallOption) (*PlanPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlanPreview)
+	err := c.cc.Invoke(ctx, Calendar_GetPlan_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) EditPlan(ctx context.Context, in *PlanEdit, opts ...grpc.CallOption) (*PlanPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlanPreview)
+	err := c.cc.Invoke(ctx, Calendar_EditPlan_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) ConfirmPlan(ctx context.Context, in *PlanDecision, opts ...grpc.CallOption) (*PlanPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlanPreview)
+	err := c.cc.Invoke(ctx, Calendar_ConfirmPlan_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) CancelPlan(ctx context.Context, in *PlanDecision, opts ...grpc.CallOption) (*proto.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(proto.Empty)
+	err := c.cc.Invoke(ctx, Calendar_CancelPlan_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) RecommendSchedule(ctx context.Context, in *ScheduleSuggestion, opts ...grpc.CallOption) (*PlanPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlanPreview)
+	err := c.cc.Invoke(ctx, Calendar_RecommendSchedule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) PreviewTimePoll(ctx context.Context, in *PollDraft, opts ...grpc.CallOption) (*PlanPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlanPreview)
+	err := c.cc.Invoke(ctx, Calendar_PreviewTimePoll_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) ListTimePolls(ctx context.Context, in *PollList, opts ...grpc.CallOption) (*TimePolls, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TimePolls)
+	err := c.cc.Invoke(ctx, Calendar_ListTimePolls_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) GetTimePoll(ctx context.Context, in *PollQuery, opts ...grpc.CallOption) (*TimePoll, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TimePoll)
+	err := c.cc.Invoke(ctx, Calendar_GetTimePoll_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) VoteTimePoll(ctx context.Context, in *PollVote, opts ...grpc.CallOption) (*TimePoll, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TimePoll)
+	err := c.cc.Invoke(ctx, Calendar_VoteTimePoll_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) ReinvitePollMember(ctx context.Context, in *PollReinvite, opts ...grpc.CallOption) (*TimePoll, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TimePoll)
+	err := c.cc.Invoke(ctx, Calendar_ReinvitePollMember_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) CloseTimePoll(ctx context.Context, in *PollQuery, opts ...grpc.CallOption) (*TimePoll, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TimePoll)
+	err := c.cc.Invoke(ctx, Calendar_CloseTimePoll_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) PlanPollActivity(ctx context.Context, in *PollActivity, opts ...grpc.CallOption) (*PlanPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlanPreview)
+	err := c.cc.Invoke(ctx, Calendar_PlanPollActivity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) StageEvent(ctx context.Context, in *EventDraft, opts ...grpc.CallOption) (*PlanPreview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlanPreview)
+	err := c.cc.Invoke(ctx, Calendar_StageEvent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *calendarClient) CheckActivityEdit(ctx context.Context, in *ActivityQuery, opts ...grpc.CallOption) (*Schedule, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Schedule)
+	err := c.cc.Invoke(ctx, Calendar_CheckActivityEdit_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *calendarClient) CheckAvailability(ctx context.Context, in *CalendarQuery, opts ...grpc.CallOption) (*Availability, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Availability)
@@ -245,6 +413,20 @@ type CalendarServer interface {
 	JoinActivity(context.Context, *Participation) (*ScheduleResult, error)
 	LeaveActivity(context.Context, *Participation) (*Schedule, error)
 	SetActivityPreferences(context.Context, *Participation) (*Schedule, error)
+	GetPlan(context.Context, *PlanID) (*PlanPreview, error)
+	EditPlan(context.Context, *PlanEdit) (*PlanPreview, error)
+	ConfirmPlan(context.Context, *PlanDecision) (*PlanPreview, error)
+	CancelPlan(context.Context, *PlanDecision) (*proto.Empty, error)
+	RecommendSchedule(context.Context, *ScheduleSuggestion) (*PlanPreview, error)
+	PreviewTimePoll(context.Context, *PollDraft) (*PlanPreview, error)
+	ListTimePolls(context.Context, *PollList) (*TimePolls, error)
+	GetTimePoll(context.Context, *PollQuery) (*TimePoll, error)
+	VoteTimePoll(context.Context, *PollVote) (*TimePoll, error)
+	ReinvitePollMember(context.Context, *PollReinvite) (*TimePoll, error)
+	CloseTimePoll(context.Context, *PollQuery) (*TimePoll, error)
+	PlanPollActivity(context.Context, *PollActivity) (*PlanPreview, error)
+	StageEvent(context.Context, *EventDraft) (*PlanPreview, error)
+	CheckActivityEdit(context.Context, *ActivityQuery) (*Schedule, error)
 	CheckAvailability(context.Context, *CalendarQuery) (*Availability, error)
 	CheckNotices(context.Context, *NoticeRefs) (*NoticeAccess, error)
 	CreateConfirmedSchedule(context.Context, *ScheduleWrite) (*ScheduleResult, error)
@@ -296,6 +478,48 @@ func (UnimplementedCalendarServer) LeaveActivity(context.Context, *Participation
 }
 func (UnimplementedCalendarServer) SetActivityPreferences(context.Context, *Participation) (*Schedule, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SetActivityPreferences not implemented")
+}
+func (UnimplementedCalendarServer) GetPlan(context.Context, *PlanID) (*PlanPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPlan not implemented")
+}
+func (UnimplementedCalendarServer) EditPlan(context.Context, *PlanEdit) (*PlanPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method EditPlan not implemented")
+}
+func (UnimplementedCalendarServer) ConfirmPlan(context.Context, *PlanDecision) (*PlanPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ConfirmPlan not implemented")
+}
+func (UnimplementedCalendarServer) CancelPlan(context.Context, *PlanDecision) (*proto.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CancelPlan not implemented")
+}
+func (UnimplementedCalendarServer) RecommendSchedule(context.Context, *ScheduleSuggestion) (*PlanPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RecommendSchedule not implemented")
+}
+func (UnimplementedCalendarServer) PreviewTimePoll(context.Context, *PollDraft) (*PlanPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PreviewTimePoll not implemented")
+}
+func (UnimplementedCalendarServer) ListTimePolls(context.Context, *PollList) (*TimePolls, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListTimePolls not implemented")
+}
+func (UnimplementedCalendarServer) GetTimePoll(context.Context, *PollQuery) (*TimePoll, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetTimePoll not implemented")
+}
+func (UnimplementedCalendarServer) VoteTimePoll(context.Context, *PollVote) (*TimePoll, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method VoteTimePoll not implemented")
+}
+func (UnimplementedCalendarServer) ReinvitePollMember(context.Context, *PollReinvite) (*TimePoll, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReinvitePollMember not implemented")
+}
+func (UnimplementedCalendarServer) CloseTimePoll(context.Context, *PollQuery) (*TimePoll, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CloseTimePoll not implemented")
+}
+func (UnimplementedCalendarServer) PlanPollActivity(context.Context, *PollActivity) (*PlanPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PlanPollActivity not implemented")
+}
+func (UnimplementedCalendarServer) StageEvent(context.Context, *EventDraft) (*PlanPreview, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StageEvent not implemented")
+}
+func (UnimplementedCalendarServer) CheckActivityEdit(context.Context, *ActivityQuery) (*Schedule, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CheckActivityEdit not implemented")
 }
 func (UnimplementedCalendarServer) CheckAvailability(context.Context, *CalendarQuery) (*Availability, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CheckAvailability not implemented")
@@ -561,6 +785,258 @@ func _Calendar_SetActivityPreferences_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Calendar_GetPlan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PlanID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).GetPlan(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_GetPlan_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).GetPlan(ctx, req.(*PlanID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_EditPlan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PlanEdit)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).EditPlan(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_EditPlan_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).EditPlan(ctx, req.(*PlanEdit))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_ConfirmPlan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PlanDecision)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).ConfirmPlan(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_ConfirmPlan_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).ConfirmPlan(ctx, req.(*PlanDecision))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_CancelPlan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PlanDecision)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).CancelPlan(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_CancelPlan_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).CancelPlan(ctx, req.(*PlanDecision))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_RecommendSchedule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ScheduleSuggestion)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).RecommendSchedule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_RecommendSchedule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).RecommendSchedule(ctx, req.(*ScheduleSuggestion))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_PreviewTimePoll_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PollDraft)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).PreviewTimePoll(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_PreviewTimePoll_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).PreviewTimePoll(ctx, req.(*PollDraft))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_ListTimePolls_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PollList)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).ListTimePolls(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_ListTimePolls_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).ListTimePolls(ctx, req.(*PollList))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_GetTimePoll_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PollQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).GetTimePoll(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_GetTimePoll_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).GetTimePoll(ctx, req.(*PollQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_VoteTimePoll_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PollVote)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).VoteTimePoll(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_VoteTimePoll_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).VoteTimePoll(ctx, req.(*PollVote))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_ReinvitePollMember_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PollReinvite)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).ReinvitePollMember(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_ReinvitePollMember_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).ReinvitePollMember(ctx, req.(*PollReinvite))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_CloseTimePoll_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PollQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).CloseTimePoll(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_CloseTimePoll_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).CloseTimePoll(ctx, req.(*PollQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_PlanPollActivity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PollActivity)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).PlanPollActivity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_PlanPollActivity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).PlanPollActivity(ctx, req.(*PollActivity))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_StageEvent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EventDraft)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).StageEvent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_StageEvent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).StageEvent(ctx, req.(*EventDraft))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Calendar_CheckActivityEdit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ActivityQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CalendarServer).CheckActivityEdit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Calendar_CheckActivityEdit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CalendarServer).CheckActivityEdit(ctx, req.(*ActivityQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Calendar_CheckAvailability_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CalendarQuery)
 	if err := dec(in); err != nil {
@@ -673,6 +1149,62 @@ var Calendar_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetActivityPreferences",
 			Handler:    _Calendar_SetActivityPreferences_Handler,
+		},
+		{
+			MethodName: "GetPlan",
+			Handler:    _Calendar_GetPlan_Handler,
+		},
+		{
+			MethodName: "EditPlan",
+			Handler:    _Calendar_EditPlan_Handler,
+		},
+		{
+			MethodName: "ConfirmPlan",
+			Handler:    _Calendar_ConfirmPlan_Handler,
+		},
+		{
+			MethodName: "CancelPlan",
+			Handler:    _Calendar_CancelPlan_Handler,
+		},
+		{
+			MethodName: "RecommendSchedule",
+			Handler:    _Calendar_RecommendSchedule_Handler,
+		},
+		{
+			MethodName: "PreviewTimePoll",
+			Handler:    _Calendar_PreviewTimePoll_Handler,
+		},
+		{
+			MethodName: "ListTimePolls",
+			Handler:    _Calendar_ListTimePolls_Handler,
+		},
+		{
+			MethodName: "GetTimePoll",
+			Handler:    _Calendar_GetTimePoll_Handler,
+		},
+		{
+			MethodName: "VoteTimePoll",
+			Handler:    _Calendar_VoteTimePoll_Handler,
+		},
+		{
+			MethodName: "ReinvitePollMember",
+			Handler:    _Calendar_ReinvitePollMember_Handler,
+		},
+		{
+			MethodName: "CloseTimePoll",
+			Handler:    _Calendar_CloseTimePoll_Handler,
+		},
+		{
+			MethodName: "PlanPollActivity",
+			Handler:    _Calendar_PlanPollActivity_Handler,
+		},
+		{
+			MethodName: "StageEvent",
+			Handler:    _Calendar_StageEvent_Handler,
+		},
+		{
+			MethodName: "CheckActivityEdit",
+			Handler:    _Calendar_CheckActivityEdit_Handler,
 		},
 		{
 			MethodName: "CheckAvailability",

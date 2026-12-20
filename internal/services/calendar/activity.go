@@ -39,6 +39,11 @@ func (s *Service) CreateActivity(ctx context.Context, r *calendarpb.ActivityWrit
 	if err != nil {
 		return nil, err
 	}
+	s.tryPublish(ctx, ref.ScheduleId)
+	return s.GetActivity(ctx, &calendarpb.ActivityQuery{ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch, ActivityId: ref.ScheduleId})
+}
+
+func (s *Service) tryPublish(ctx context.Context, id string) {
 	// The durable entry is the retry job. Leave room to report "publishing"
 	// if a dependency is slow or the initial append reply is lost.
 	budget := 2 * time.Second
@@ -46,11 +51,10 @@ func (s *Service) CreateActivity(ctx context.Context, r *calendarpb.ActivityWrit
 		budget = min(budget, time.Until(d)/2)
 	}
 	attempt, cancel := context.WithTimeout(ctx, budget)
-	if err = s.publish(attempt, ref.ScheduleId); err != nil {
+	if err := s.publish(attempt, id); err != nil {
 		p.Count("card_retry_pending")
 	}
 	cancel()
-	return s.GetActivity(ctx, &calendarpb.ActivityQuery{ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch, ActivityId: ref.ScheduleId})
 }
 
 func (s *Service) publish(ctx context.Context, id string) error {
@@ -90,6 +94,9 @@ func (s *Service) publish(ctx context.Context, id string) error {
 }
 
 func (s *Service) RecoverCards(ctx context.Context) error {
+	if err := s.DB.WithContext(ctx).Model(&Plan{}).Where(p.Fields{"state": "pending"}).Where(p.Lte("expires_at", p.Now())).Updates(erasePreview("expired")).Error; err != nil {
+		return err
+	}
 	var ids []string
 	err := s.DB.WithContext(ctx).Model(&Entry{}).Where(p.Fields{"entry_status": "publishing"}).
 		Where(p.Lte("retry_at", p.Now())).Order(p.Asc("retry_at")).Order(p.Asc("entry_id")).Limit(50).Pluck("entry_id", &ids).Error
@@ -169,58 +176,62 @@ func (s *Service) modify(ctx context.Context, r *calendarpb.ActivityWrite, cance
 	}
 	err := s.DB.Write(ctx, func(tx *gorm.DB) error {
 		return s.DB.Command(ctx, tx, kind, r.OperationId, r, &commonpb.Empty{}, func() error {
-			x, err := get(ctx, p.Lock(tx), r.ActivityId)
-			if err != nil {
-				return err
-			}
-			if x.Status != "active" || x.Appointment.EndTime <= p.Now() {
-				return closed
-			}
-			if x.Version != r.ExpectedVersion {
-				return p.Conflict
-			}
-			notice := "activity_updated"
-			if cancel {
-				notice = "activity_cancelled"
-				key := p.Fields{"entry_id": r.ActivityId}
-				err = tx.Model(&Entry{}).Where(key).Updates(p.Fields{"entry_status": "cancelled", "version": x.Version + 1, "organizer": p.UID(ctx), "organizer_epoch": r.MembershipEpoch}).Error
-				if err != nil {
-					return err
-				}
-				err = tx.Model(&Participant{}).Where(key).Updates(p.Fields{"due_at": 0, "lease_until": 0}).Error
-			} else {
-				if r.Appointment.EndTime <= p.Now() {
-					return closed
-				}
-				if err = editEntry(ctx, tx, x, r.Appointment, r.MembershipEpoch); err != nil {
-					return err
-				}
-				if x.Appointment.StartTime != r.Appointment.StartTime || x.Appointment.EndTime != r.Appointment.EndTime {
-					notice = "activity_rescheduled"
-				}
-				if x.Appointment.StartTime != r.Appointment.StartTime {
-					err = reschedule(tx, r.ActivityId, r.Appointment.StartTime)
-				}
-			}
-			if err != nil {
-				return err
-			}
-			if err = p.Emit(ctx, tx, p.Event{Kind: "activity.changed", Key: r.ActivityId, CID: r.ConversationId, Version: x.Version + 1}); err != nil {
-				return err
-			}
-			var uids []string
-			err = tx.Model(&Participant{}).Where(p.Fields{"entry_id": r.ActivityId, "active": true}).
-				Where(p.Ne("uid", p.UID(ctx))).Pluck("uid", &uids).Error
-			if err != nil || len(uids) == 0 {
-				return err
-			}
-			return p.Emit(ctx, tx, p.Event{Kind: "notification.requested", Notice: notice, Reference: r.ActivityId, Key: r.ActivityId, Version: x.Version + 1, Users: uids})
+			return s.writeActivity(ctx, tx, r, cancel)
 		})
 	})
 	if err != nil {
 		return nil, err
 	}
 	return s.GetActivity(ctx, &calendarpb.ActivityQuery{ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch, ActivityId: r.ActivityId})
+}
+
+func (s *Service) writeActivity(ctx context.Context, tx *gorm.DB, r *calendarpb.ActivityWrite, cancel bool) error {
+	x, err := get(ctx, p.Lock(tx), r.ActivityId)
+	if err != nil {
+		return err
+	}
+	if x.Status != "active" || x.Appointment.EndTime <= p.Now() {
+		return closed
+	}
+	if x.Version != r.ExpectedVersion {
+		return p.Conflict
+	}
+	notice := "activity_updated"
+	if cancel {
+		notice = "activity_cancelled"
+		key := p.Fields{"entry_id": r.ActivityId}
+		err = tx.Model(&Entry{}).Where(key).Updates(p.Fields{"entry_status": "cancelled", "version": x.Version + 1, "organizer": p.UID(ctx), "organizer_epoch": r.MembershipEpoch}).Error
+		if err != nil {
+			return err
+		}
+		err = tx.Model(&Participant{}).Where(key).Updates(p.Fields{"due_at": 0, "lease_until": 0}).Error
+	} else {
+		if r.Appointment.EndTime <= p.Now() {
+			return closed
+		}
+		if err = editEntry(ctx, tx, x, r.Appointment, r.MembershipEpoch); err != nil {
+			return err
+		}
+		if x.Appointment.StartTime != r.Appointment.StartTime || x.Appointment.EndTime != r.Appointment.EndTime {
+			notice = "activity_rescheduled"
+		}
+		if x.Appointment.StartTime != r.Appointment.StartTime {
+			err = reschedule(tx, r.ActivityId, r.Appointment.StartTime)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	if err = p.Emit(ctx, tx, p.Event{Kind: "activity.changed", Key: r.ActivityId, CID: r.ConversationId, Version: x.Version + 1}); err != nil {
+		return err
+	}
+	var uids []string
+	err = tx.Model(&Participant{}).Where(p.Fields{"entry_id": r.ActivityId, "active": true}).
+		Where(p.Ne("uid", p.UID(ctx))).Pluck("uid", &uids).Error
+	if err != nil || len(uids) == 0 {
+		return err
+	}
+	return p.Emit(ctx, tx, p.Event{Kind: "notification.requested", Notice: notice, Reference: r.ActivityId, Key: r.ActivityId, Version: x.Version + 1, Users: uids})
 }
 
 func reschedule(tx *gorm.DB, id string, start int64) error {
@@ -267,53 +278,7 @@ func (s *Service) participation(ctx context.Context, r *calendarpb.Participation
 	result := new(calendarpb.ScheduleResult)
 	err = s.DB.Write(ctx, func(tx *gorm.DB) error {
 		return s.DB.Command(ctx, tx, kind, r.OperationId, r, &commonpb.Empty{}, func() error {
-			if err := s.lockOwner(ctx, tx); err != nil {
-				return err
-			}
-			x, err := get(ctx, p.Lock(tx), r.ActivityId)
-			if err != nil {
-				return err
-			}
-			if x.ConversationId != r.ConversationId {
-				return p.Missing
-			}
-			if x.Version != r.ExpectedVersion {
-				return p.Conflict
-			}
-			if x.MembershipEpoch > r.MembershipEpoch {
-				return p.Stale
-			}
-			joined := x.Joined && x.MembershipEpoch == r.MembershipEpoch
-			if kind == "leave" {
-				if !joined {
-					return nil
-				}
-				if r.ParticipationVersion != x.ParticipationVersion {
-					return p.Conflict
-				}
-				if err = tx.Model(&Participant{}).Where(p.Fields{"entry_id": r.ActivityId, "uid": p.UID(ctx)}).Updates(departure()).Error; err != nil {
-					return err
-				}
-				return p.Emit(ctx, tx, p.Event{Kind: "calendar.changed", Key: r.ActivityId, Users: []string{p.UID(ctx)}, Version: x.Version})
-			}
-			if x.Status != "active" || x.Appointment.EndTime <= p.Now() {
-				return closed
-			}
-			if kind == "join" {
-				if joined {
-					return nil
-				}
-				if err = conflicts(ctx, tx, live, x.Appointment, x.ScheduleId, r.AllowConflicts, result); err != nil {
-					return err
-				}
-			} else if !joined || x.ParticipationVersion != r.ParticipationVersion {
-				return p.Conflict
-			}
-			var previous *entry
-			if kind == "preferences" {
-				previous = x
-			}
-			return s.participate(ctx, tx, r.ActivityId, r.MembershipEpoch, x.Version, x.Appointment, r.Preferences, previous)
+			return s.writeParticipation(ctx, tx, live, r, kind, result, nil)
 		})
 	})
 	if errors.Is(err, errNeedsConfirmation) {
@@ -331,4 +296,54 @@ func (s *Service) participation(ctx context.Context, r *calendarpb.Participation
 		}
 	}
 	return result, err
+}
+
+func (s *Service) writeParticipation(ctx context.Context, tx *gorm.DB, live memberships, r *calendarpb.Participation, kind string, result *calendarpb.ScheduleResult, reviewed []*calendarpb.Schedule) error {
+	if err := s.lockOwner(ctx, tx); err != nil {
+		return err
+	}
+	x, err := get(ctx, p.Lock(tx), r.ActivityId)
+	if err != nil {
+		return err
+	}
+	if x.ConversationId != r.ConversationId {
+		return p.Missing
+	}
+	if x.Version != r.ExpectedVersion {
+		return p.Conflict
+	}
+	if x.MembershipEpoch > r.MembershipEpoch {
+		return p.Stale
+	}
+	joined := x.Joined && x.MembershipEpoch == r.MembershipEpoch
+	if kind == "leave" {
+		if !joined {
+			return nil
+		}
+		if r.ParticipationVersion != x.ParticipationVersion {
+			return p.Conflict
+		}
+		if err = tx.Model(&Participant{}).Where(p.Fields{"entry_id": r.ActivityId, "uid": p.UID(ctx)}).Updates(departure()).Error; err != nil {
+			return err
+		}
+		return p.Emit(ctx, tx, p.Event{Kind: "calendar.changed", Key: r.ActivityId, Users: []string{p.UID(ctx)}, Version: x.Version})
+	}
+	if x.Status != "active" || x.Appointment.EndTime <= p.Now() {
+		return closed
+	}
+	if kind == "join" {
+		if joined {
+			return nil
+		}
+		if err = conflicts(ctx, tx, live, x.Appointment, x.ScheduleId, r.AllowConflicts, result, reviewed); err != nil {
+			return err
+		}
+	} else if !joined || x.ParticipationVersion != r.ParticipationVersion {
+		return p.Conflict
+	}
+	var previous *entry
+	if kind == "preferences" {
+		previous = x
+	}
+	return s.participate(ctx, tx, r.ActivityId, r.MembershipEpoch, x.Version, x.Appointment, r.Preferences, previous)
 }

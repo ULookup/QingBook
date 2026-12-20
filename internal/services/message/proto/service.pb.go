@@ -25,7 +25,7 @@ var File_services_message_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_message_proto_service_proto_rawDesc = "" +
 	"\n" +
-	"$services/message/proto/service.proto\x12\x0fqingshu.message\x1a\x16rpc/proto/access.proto\x1a$services/message/proto/context.proto\x1a$services/message/proto/message.proto\x1a%services/message/proto/timeline.proto2\x8e\a\n" +
+	"$services/message/proto/service.proto\x12\x0fqingshu.message\x1a\x16rpc/proto/access.proto\x1a$services/message/proto/context.proto\x1a$services/message/proto/message.proto\x1a%services/message/proto/timeline.proto2\xe3\a\n" +
 	"\aMessage\x12C\n" +
 	"\vSendMessage\x12\x15.qingshu.message.Send\x1a\x17.qingshu.message.Commit\"\x04\xc8\xf3\x18\x02\x12F\n" +
 	"\x0eEnqueueMessage\x12\x15.qingshu.message.Send\x1a\x17.qingshu.message.Commit\"\x04\xc8\xf3\x18\x02\x12G\n" +
@@ -35,7 +35,8 @@ const file_services_message_proto_service_proto_rawDesc = "" +
 	"GetHistory\x12\x15.qingshu.message.Page\x1a\x19.qingshu.message.Timeline\"\x04\xc8\xf3\x18\x02\x12G\n" +
 	"\rSearchHistory\x12\x15.qingshu.message.Page\x1a\x19.qingshu.message.Timeline\"\x04\xc8\xf3\x18\x02\x12J\n" +
 	"\x06Recall\x12\x19.qingshu.message.Mutation\x1a\x1f.qingshu.message.MutationResult\"\x04\xc8\xf3\x18\x02\x12O\n" +
-	"\vSetReaction\x12\x19.qingshu.message.Mutation\x1a\x1f.qingshu.message.MutationResult\"\x04\xc8\xf3\x18\x02\x12T\n" +
+	"\vSetReaction\x12\x19.qingshu.message.Mutation\x1a\x1f.qingshu.message.MutationResult\"\x04\xc8\xf3\x18\x02\x12S\n" +
+	"\x0fGetGroupSources\x12!.qingshu.message.GroupSourceQuery\x1a\x1d.qingshu.message.GroupSources\x12T\n" +
 	"\x0fGetGroupContext\x12\".qingshu.message.GroupContextQuery\x1a\x1d.qingshu.message.GroupContext\x12L\n" +
 	"\x13PublishActivityCard\x12\x1c.qingshu.message.PublishCard\x1a\x17.qingshu.message.Commit\x12B\n" +
 	"\fCheckVisible\x12\x18.qingshu.message.Targets\x1a\x18.qingshu.message.Visible\x12Q\n" +
@@ -46,16 +47,18 @@ var file_services_message_proto_service_proto_goTypes = []any{
 	(*Lookup)(nil),            // 1: qingshu.message.Lookup
 	(*Page)(nil),              // 2: qingshu.message.Page
 	(*Mutation)(nil),          // 3: qingshu.message.Mutation
-	(*GroupContextQuery)(nil), // 4: qingshu.message.GroupContextQuery
-	(*PublishCard)(nil),       // 5: qingshu.message.PublishCard
-	(*Targets)(nil),           // 6: qingshu.message.Targets
-	(*ViewerBatch)(nil),       // 7: qingshu.message.ViewerBatch
-	(*Commit)(nil),            // 8: qingshu.message.Commit
-	(*Timeline)(nil),          // 9: qingshu.message.Timeline
-	(*MutationResult)(nil),    // 10: qingshu.message.MutationResult
-	(*GroupContext)(nil),      // 11: qingshu.message.GroupContext
-	(*Visible)(nil),           // 12: qingshu.message.Visible
-	(*ViewDecisions)(nil),     // 13: qingshu.message.ViewDecisions
+	(*GroupSourceQuery)(nil),  // 4: qingshu.message.GroupSourceQuery
+	(*GroupContextQuery)(nil), // 5: qingshu.message.GroupContextQuery
+	(*PublishCard)(nil),       // 6: qingshu.message.PublishCard
+	(*Targets)(nil),           // 7: qingshu.message.Targets
+	(*ViewerBatch)(nil),       // 8: qingshu.message.ViewerBatch
+	(*Commit)(nil),            // 9: qingshu.message.Commit
+	(*Timeline)(nil),          // 10: qingshu.message.Timeline
+	(*MutationResult)(nil),    // 11: qingshu.message.MutationResult
+	(*GroupSources)(nil),      // 12: qingshu.message.GroupSources
+	(*GroupContext)(nil),      // 13: qingshu.message.GroupContext
+	(*Visible)(nil),           // 14: qingshu.message.Visible
+	(*ViewDecisions)(nil),     // 15: qingshu.message.ViewDecisions
 }
 var file_services_message_proto_service_proto_depIdxs = []int32{
 	0,  // 0: qingshu.message.Message.SendMessage:input_type -> qingshu.message.Send
@@ -66,24 +69,26 @@ var file_services_message_proto_service_proto_depIdxs = []int32{
 	2,  // 5: qingshu.message.Message.SearchHistory:input_type -> qingshu.message.Page
 	3,  // 6: qingshu.message.Message.Recall:input_type -> qingshu.message.Mutation
 	3,  // 7: qingshu.message.Message.SetReaction:input_type -> qingshu.message.Mutation
-	4,  // 8: qingshu.message.Message.GetGroupContext:input_type -> qingshu.message.GroupContextQuery
-	5,  // 9: qingshu.message.Message.PublishActivityCard:input_type -> qingshu.message.PublishCard
-	6,  // 10: qingshu.message.Message.CheckVisible:input_type -> qingshu.message.Targets
-	7,  // 11: qingshu.message.Message.BatchCheckVisible:input_type -> qingshu.message.ViewerBatch
-	8,  // 12: qingshu.message.Message.SendMessage:output_type -> qingshu.message.Commit
-	8,  // 13: qingshu.message.Message.EnqueueMessage:output_type -> qingshu.message.Commit
-	8,  // 14: qingshu.message.Message.GetSendResult:output_type -> qingshu.message.Commit
-	9,  // 15: qingshu.message.Message.PullTimeline:output_type -> qingshu.message.Timeline
-	9,  // 16: qingshu.message.Message.GetHistory:output_type -> qingshu.message.Timeline
-	9,  // 17: qingshu.message.Message.SearchHistory:output_type -> qingshu.message.Timeline
-	10, // 18: qingshu.message.Message.Recall:output_type -> qingshu.message.MutationResult
-	10, // 19: qingshu.message.Message.SetReaction:output_type -> qingshu.message.MutationResult
-	11, // 20: qingshu.message.Message.GetGroupContext:output_type -> qingshu.message.GroupContext
-	8,  // 21: qingshu.message.Message.PublishActivityCard:output_type -> qingshu.message.Commit
-	12, // 22: qingshu.message.Message.CheckVisible:output_type -> qingshu.message.Visible
-	13, // 23: qingshu.message.Message.BatchCheckVisible:output_type -> qingshu.message.ViewDecisions
-	12, // [12:24] is the sub-list for method output_type
-	0,  // [0:12] is the sub-list for method input_type
+	4,  // 8: qingshu.message.Message.GetGroupSources:input_type -> qingshu.message.GroupSourceQuery
+	5,  // 9: qingshu.message.Message.GetGroupContext:input_type -> qingshu.message.GroupContextQuery
+	6,  // 10: qingshu.message.Message.PublishActivityCard:input_type -> qingshu.message.PublishCard
+	7,  // 11: qingshu.message.Message.CheckVisible:input_type -> qingshu.message.Targets
+	8,  // 12: qingshu.message.Message.BatchCheckVisible:input_type -> qingshu.message.ViewerBatch
+	9,  // 13: qingshu.message.Message.SendMessage:output_type -> qingshu.message.Commit
+	9,  // 14: qingshu.message.Message.EnqueueMessage:output_type -> qingshu.message.Commit
+	9,  // 15: qingshu.message.Message.GetSendResult:output_type -> qingshu.message.Commit
+	10, // 16: qingshu.message.Message.PullTimeline:output_type -> qingshu.message.Timeline
+	10, // 17: qingshu.message.Message.GetHistory:output_type -> qingshu.message.Timeline
+	10, // 18: qingshu.message.Message.SearchHistory:output_type -> qingshu.message.Timeline
+	11, // 19: qingshu.message.Message.Recall:output_type -> qingshu.message.MutationResult
+	11, // 20: qingshu.message.Message.SetReaction:output_type -> qingshu.message.MutationResult
+	12, // 21: qingshu.message.Message.GetGroupSources:output_type -> qingshu.message.GroupSources
+	13, // 22: qingshu.message.Message.GetGroupContext:output_type -> qingshu.message.GroupContext
+	9,  // 23: qingshu.message.Message.PublishActivityCard:output_type -> qingshu.message.Commit
+	14, // 24: qingshu.message.Message.CheckVisible:output_type -> qingshu.message.Visible
+	15, // 25: qingshu.message.Message.BatchCheckVisible:output_type -> qingshu.message.ViewDecisions
+	13, // [13:26] is the sub-list for method output_type
+	0,  // [0:13] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

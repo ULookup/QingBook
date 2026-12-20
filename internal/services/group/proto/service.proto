@@ -18,7 +18,7 @@ service Group {
   rpc GroupAudit(qingshu.common.Scope) returns (Audit) { option (qingshu.common.access) = SESSION; }
   rpc GetGroupAI(qingshu.common.Scope) returns (GroupAI) { option (qingshu.common.access) = SESSION; }
   rpc SetGroupAI(AISetting) returns (GroupAI) { option (qingshu.common.access) = SESSION; }
-  rpc SetMyGroupAI(AISetting) returns (GroupAI) { option (qingshu.common.access) = SESSION; }
+  rpc SetMyGroupAI(AISetting) returns (GroupAI) { option (qingshu.common.access) = SESSION; option deprecated = true; }
   rpc CheckGroupAccess(qingshu.common.AccessQuery) returns (qingshu.common.Grant);
   rpc BatchCheckGroupAccess(SendAccessBatch) returns (SendDecisions);
   rpc BatchCheckReaders(SendAccessBatch) returns (SendDecisions);

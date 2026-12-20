@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"google.golang.org/protobuf/proto"
-	"gorm.io/gen/field"
 	"gorm.io/gorm"
 
 	p "qingbook/internal/platform"
@@ -21,11 +20,11 @@ import (
 // transaction open during inference. The pending record never holds text.
 type reservation struct {
 	uid, thread, operation, lease string
-	revision                      int64
+	revision, before              int64
 }
 
 func (s *Service) reserve(ctx context.Context, r *assistantpb.AssistantRequest, c *configcenterpb.ModelSettings) (*reservation, bool, error) {
-	x := &reservation{p.UID(ctx), r.ThreadId, r.OperationId, p.ID("lease"), -1}
+	x := &reservation{uid: p.UID(ctx), thread: r.ThreadId, operation: r.OperationId, lease: p.ID("lease"), revision: -1}
 	replay := false
 	digest := p.Digest(r)
 	err := s.DB.Write(ctx, func(tx *gorm.DB) error {
@@ -45,9 +44,6 @@ func (s *Service) reserve(ctx context.Context, r *assistantpb.AssistantRequest, 
 				return p.Duplicate
 			}
 			if prev.CreatedAt != 0 {
-				if prev.ExpiresAt <= now {
-					return obsolete
-				}
 				replay = true
 				return nil
 			}
@@ -70,6 +66,21 @@ func (s *Service) reserve(ctx context.Context, r *assistantpb.AssistantRequest, 
 			if x.revision, err = memoryRevision(ctx, tx); err != nil {
 				return err
 			}
+		}
+		if r.ReanswerOf != "" {
+			original, before, err := turnMemories(tx, x.uid, x.thread, r.ReanswerOf)
+			if err != nil {
+				return err
+			}
+			if err = validateExclusions(original, r.ExcludedMemories); err != nil {
+				return err
+			}
+			// Reuse only the question. The caller supplies this turn's
+			// memory and calendar permissions independently.
+			if r.Text == "" {
+				r.Text = original.Question
+			}
+			x.before = before
 		}
 		until := now + int64(c.TimeoutMs) + 10000
 		if err = tx.Model(&thread).Updates(p.Fields{"lease_id": x.lease, "lease_until": until}).Error; err != nil {
@@ -134,14 +145,16 @@ func (s *Service) abandon(parent context.Context, x *reservation) {
 	}
 }
 
-func (s *Service) commit(ctx context.Context, x *reservation, t *assistantpb.AssistantTurn, hours int32) error {
+func (s *Service) commit(ctx context.Context, x *reservation, t *assistantpb.AssistantTurn, links []memoryLink) error {
 	return s.DB.Write(ctx, func(tx *gorm.DB) error {
 		thread, err := x.validate(ctx, tx, true)
 		if err != nil {
 			return err
 		}
 		t.CreatedAt = max(p.Now(), thread.UpdatedAt+1)
-		t.ExpiresAt = t.CreatedAt + int64(hours)*time.Hour.Milliseconds()
+		if err = tx.Create(&TurnMemory{UID: x.uid, OperationID: x.operation, ThreadID: x.thread, Links: links}).Error; err != nil {
+			return err
+		}
 		if t.Action != nil {
 			data, err := proto.Marshal(t.Action)
 			if err != nil {
@@ -154,7 +167,7 @@ func (s *Service) commit(ctx context.Context, x *reservation, t *assistantpb.Ass
 		}
 		res := tx.Model(&Turn{}).Where(p.Fields{"uid": x.uid, "operation_id": x.operation, "lease_id": x.lease}).
 			Updates(p.Fields{"question": t.Question, "answer": t.Answer, "tools_used": strings.Join(t.Tools, ","), "action_id": t.Action.GetActionId(),
-				"created_at": t.CreatedAt, "expires_at": t.ExpiresAt, "lease_id": ""})
+				"created_at": t.CreatedAt, "expires_at": 0, "lease_id": ""})
 		if res.Error != nil {
 			return res.Error
 		}
@@ -168,8 +181,17 @@ func (s *Service) commit(ctx context.Context, x *reservation, t *assistantpb.Ass
 	})
 }
 
+// Allocate only an ID. The first successful answer makes the thread visible
+// across devices. Opening another thread never mutates the previous one.
+func (s *Service) StartAssistantThread(context.Context, *commonpb.Empty) (*assistantpb.AssistantThread, error) {
+	return &assistantpb.AssistantThread{ThreadId: p.ID("thread")}, nil
+}
+
 func (s *Service) AskAssistant(ctx context.Context, r *assistantpb.AssistantRequest) (*assistantpb.AssistantTurn, error) {
-	if !p.ValidID(r.ThreadId) || !p.ValidID(r.OperationId) || !p.ValidText(r.Text, 4096) {
+	reuseQuestion := r.GetReanswerOf() != "" && r.GetText() == ""
+	if !p.ValidID(r.GetThreadId()) || !p.ValidID(r.OperationId) || !reuseQuestion && !p.ValidText(r.Text, 4096) ||
+		r.ReanswerOf != "" && (!p.ValidID(r.ReanswerOf) || r.ReanswerOf == r.OperationId) ||
+		len(r.ExcludedMemories) > maxMemories || len(r.ExcludedMemories) > 0 && r.ReanswerOf == "" {
 		return nil, p.Invalid
 	}
 	if r.TimeZone == "" {
@@ -210,7 +232,7 @@ func (s *Service) AskAssistant(ctx context.Context, r *assistantpb.AssistantRequ
 	}()
 	work, stop := context.WithTimeout(ctx, time.Duration(c.Settings.TimeoutMs)*time.Millisecond)
 	defer stop()
-	frame, err := s.newFrame(work, r, c.Settings, loc, x.revision)
+	frame, err := s.newFrame(work, r, c.Settings, loc, x)
 	if err != nil {
 		return nil, err
 	}
@@ -221,7 +243,7 @@ func (s *Service) AskAssistant(ctx context.Context, r *assistantpb.AssistantRequ
 	if err != nil {
 		return nil, err
 	}
-	if err = s.commit(ctx, x, turn, c.Settings.HistoryHours); err != nil {
+	if err = s.commit(ctx, x, turn, frame.links()); err != nil {
 		return nil, err
 	}
 	committed = true
@@ -231,12 +253,12 @@ func (s *Service) AskAssistant(ctx context.Context, r *assistantpb.AssistantRequ
 func (s *Service) turns(ctx context.Context) *gorm.DB {
 	return s.DB.WithContext(ctx).Model(&Turn{}).Joins("Proposal").
 		Where(p.Eq(p.Col("assistant_turns", "uid"), p.UID(ctx))).
-		Where(p.Gt("created_at", 0)).Where(p.Gt(p.Col("assistant_turns", "expires_at"), p.Now()))
+		Where(p.Gt("created_at", 0))
 }
 
 func (row Turn) view() (*assistantpb.AssistantTurn, error) {
 	t := &assistantpb.AssistantTurn{ThreadId: row.ThreadID, OperationId: row.OperationID,
-		Question: row.Question, Answer: row.Answer, CreatedAt: row.CreatedAt, ExpiresAt: row.ExpiresAt}
+		Question: row.Question, Answer: row.Answer, CreatedAt: row.CreatedAt}
 	if row.ToolsUsed != "" {
 		t.Tools = strings.Split(row.ToolsUsed, ",")
 	}
@@ -285,14 +307,11 @@ func (s *Service) ListAssistantThreads(ctx context.Context, r *commonpb.Cursor) 
 	if err != nil || r.Limit < 0 || r.AfterRevision != 0 {
 		return nil, p.Invalid
 	}
-	// A model configuration change may shorten retention. Derive each
-	// cursor from the latest visible turn, not from the thread's lease.
-	q := s.DB.WithContext(ctx).Model(&Turn{}).
-		Clauses(p.Project(field.NewString("", "thread_id"), field.NewInt64("", "created_at").Max().As("updated_at"))).
-		Where(p.Fields{"uid": p.UID(ctx)}).Where(p.Gt("expires_at", p.Now())).Where(p.Gt("created_at", 0)).
-		Group("thread_id")
+	// Only committing a turn advances updated_at. Empty and failed first
+	// requests stay invisible, and pagination can use the thread index.
+	q := s.DB.WithContext(ctx).Where(p.Fields{"uid": p.UID(ctx)}).Where(p.Gt("updated_at", 0))
 	if at > 0 {
-		q = q.Having(p.Before("updated_at", at, "thread_id", id))
+		q = q.Where(p.Before("updated_at", at, "thread_id", id))
 	}
 	limit := p.Limit(r.Limit)
 	var rows []Thread
@@ -324,6 +343,9 @@ func (s *Service) ClearAssistantHistory(ctx context.Context, r *assistantpb.Thre
 			if err := tx.Where(key).Delete(&Thread{}).Error; err != nil {
 				return err
 			}
+			if err := tx.Where(key).Delete(&TurnMemory{}).Error; err != nil {
+				return err
+			}
 			if err := tx.Where(key).Delete(&Turn{}).Error; err != nil {
 				return err
 			}
@@ -347,8 +369,18 @@ func (s *Service) ClearAssistantHistory(ctx context.Context, r *assistantpb.Thre
 func (s *Service) Cleanup(ctx context.Context) error {
 	now := p.Now()
 	q := s.DB.WithContext(ctx)
-	if err := q.Where(p.Lte("expires_at", now)).Delete(&Turn{}).Error; err != nil {
+	// A legacy completed turn may still carry a nonzero expiry. It is
+	// permanent history. Only abandoned in-flight reservations expire.
+	if err := q.Where(p.Fields{"created_at": 0}).Where(p.Gt("expires_at", 0)).Where(p.Lte("expires_at", now)).Delete(&Turn{}).Error; err != nil {
 		return err
+	}
+	if err := q.Where(p.Gt("lease_until", 0)).Where(p.Lte("lease_until", now)).Delete(&AIResult{}).Error; err != nil {
+		return err
+	}
+	for _, model := range []any{&ExpressionDraft{}, &RequestState{}} {
+		if err := q.Where(p.Lte("expires_at", now)).Delete(model).Error; err != nil {
+			return err
+		}
 	}
 	err := q.Model(&Action{}).Where(p.Fields{"action_status": []string{"pending", "confirming"}}).
 		Where(p.Lte("expires_at", now)).Where(p.Lte("claim_until", now)).
@@ -356,9 +388,7 @@ func (s *Service) Cleanup(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	live := q.Model(&Turn{}).Select("uid", "thread_id")
-	identity := []field.Expr{field.NewString("", "uid"), field.NewString("", "thread_id")}
-	if err := q.Where(p.Lte("lease_until", now)).Not(field.ContainsSubQuery(identity, live)).Delete(&Thread{}).Error; err != nil {
+	if err := q.Where(p.Fields{"updated_at": 0}).Where(p.Lte("lease_until", now)).Delete(&Thread{}).Error; err != nil {
 		return err
 	}
 	return q.Where(p.Lt("updated_at", now-30*24*time.Hour.Milliseconds())).Delete(&CompletionHead{}).Error
