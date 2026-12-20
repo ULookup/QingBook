@@ -60,6 +60,15 @@ class VMTest(unittest.TestCase):
         self.assertFalse(env("memory-worker", "QS_MEMORY_QDRANT_KEY") == env("assistant", "QS_MEMORY_QDRANT_KEY"))
         self.assertEqual(len({env(name, "QS_CACHE_KEY") for name in prepare.CACHES}), 4)
         self.assertTrue(all(stack.keys["VM_CACHE"] in env(name, "QS_REDIS_URL") for name in prepare.CACHES))
+        for role in ("gateway", "auth", "push"):
+            password = env("nats", "NATS_" + role.upper() + "_PASS")
+            self.assertTrue(password in env(role, "QS_NATS_URL"))
+
+    def test_nats_credentials_are_strings_even_for_numeric_hex(self):
+        with patch("secrets.token_hex", side_effect=lambda count: "1e" * count):
+            values = prepare.credentials()
+        for role in ("GATEWAY", "AUTH", "PUSH"):
+            self.assertEqual(values["VM_NATS_" + role], "qb_" + "1e" * 32)
 
     def test_existing_volume(self):
         with patch("subprocess.check_output", side_effect=[b"", b"old-volume"]), self.assertRaises(SystemExit):

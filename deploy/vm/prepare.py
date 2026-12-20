@@ -15,12 +15,13 @@ from qb import FILES, INIT, Stack, require, require_unused
 SOURCE = Path(__file__).resolve().parents[2]
 DOMAINS = "user friend message_store conversation space recommendation calendar assistant config_center group receipt".split()
 CACHES = ("conversation", "group", "message-store", "receipt")
+NATS_ROLES = ("gateway", "auth", "push")
 CREDENTIALS = {
     "local-init-only": "VM_MYSQL_ROOT",
     "local-auth-redis-only": "VM_AUTH_REDIS",
     "local-minio": "VM_MINIO_USER",
     "local-objects-only": "VM_MINIO_PASS",
-    **{f"local-{name}-only": "VM_NATS_" + name.upper() for name in ("gateway", "auth", "push")},
+    **{f"local-{name}-only": "VM_NATS_" + name.upper() for name in NATS_ROLES},
     **{f"local-{name}-only": "VM_DB_" + name.upper() for name in DOMAINS},
 }
 
@@ -37,6 +38,11 @@ def credentials():
         *map(cache_key, CACHES),
     ]
     values = {key: secrets.token_hex(32) for key in names}
+    # NATS parses environment substitutions as configuration tokens. A hex
+    # value starting with e.g. 1e3 may be interpreted as a number.
+    for role in NATS_ROLES:
+        key = "VM_NATS_" + role.upper()
+        values[key] = "qb_" + values[key]
     values.update(QS_CONFIG_MASTER_KEY=base64.b64encode(secrets.token_bytes(32)).decode(),
                   QS_WRITE_KEYS="vm1:" + secrets.token_hex(32), VM_MINIO_USER="qb" + secrets.token_hex(8),
                   QS_OTLP_ENDPOINT="http://otel:4318/v1/traces")

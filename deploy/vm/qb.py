@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import subprocess
 import sys
 import urllib.error
@@ -187,10 +188,21 @@ class Stack:
         print(f"外部模型{'已启用' if enabled else '未启用'}，Agent 开关 {on}/{len(FEATURES)}。")
         require(not require_ai or enabled and on == len(FEATURES), "模型或 Agent 功能尚未开启。")
 
-        def private(service, port):
+        def ip(service):
             networks = rows[service]["NetworkSettings"]["Networks"]
             require(len(networks) == 1, "内部网络不唯一。")
-            return "http://" + next(iter(networks.values()))["IPAddress"] + ":" + str(port)
+            return next(iter(networks.values()))["IPAddress"]
+
+        def private(service, port):
+            return f"http://{ip(service)}:{port}"
+
+        # Compose only checks the process state for NATS. Verify an authenticated
+        # connection without publishing or subscribing to any business subject.
+        auth = {"verbose": False, "user": "gateway", "pass": self.keys["VM_NATS_GATEWAY"]}
+        with socket.create_connection((ip("nats"), 4222), timeout=5) as conn, conn.makefile("rb") as stream:
+            require(stream.readline().startswith(b"INFO "), "NATS 握手失败。")
+            conn.sendall(("CONNECT " + json.dumps(auth) + "\r\nPING\r\n").encode())
+            require(stream.readline() == b"PONG\r\n", "NATS 鉴权失败。")
 
         vectors = request(private("memory-encoder", 8080) + "/embed",
                           {"Authorization": "Bearer " + self.keys["QS_MEMORY_ENCODER_KEY"]},
@@ -211,7 +223,7 @@ class Stack:
         targets = request(prom + "/api/v1/targets?state=active")["data"]["activeTargets"]
         online = {t["labels"]["service"] for t in targets if t["health"] == "up"}
         require(online == apps and len(targets) == len(apps), "Prometheus 采集尚未全部就绪。")
-        print("双网关鉴权、向量、搜索及监控检查通过，未发送外部模型请求。")
+        print("双网关和 NATS 鉴权、向量、搜索及监控检查通过，未发送外部模型请求。")
 
 
 def local(row, port):
