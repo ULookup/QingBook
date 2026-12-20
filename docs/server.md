@@ -1,6 +1,6 @@
 # 青书服务端接口
 
-[按服务查看 Protobuf](protobuf.md) · [空间、日程与 AI](modules.md) · [部署](operations.md)
+[客户端网关接口参考](gateway-api.md) · [按服务查看 Protobuf](protobuf.md) · [空间、日程与 AI](modules.md) · [部署](operations.md)
 
 ## 连接与命令
 
@@ -35,23 +35,26 @@
     "message_id": "m-84",
     "seq": "572",
     "server_time": "1797659400000",
-    "client_msg_id": "phone-a-92"
+    "client_msg_id": "phone-a-92",
+    "receipt_token": "",
+    "failure_code": "",
+    "accepted_at": "0"
   }
 }
 ```
 
 以上 ID 为示例，实际值取自注册、查群、入群和消息返回值。完整请求示例见[发送第一条消息](../README.md#发送第一条消息)。只允许调用协议中标有 `ANONYMOUS` 或 `SESSION` 的 86 个方法。内部服务地址和用户身份由网关确定。
 
-- 每次调用使用新的 `request_id`，服务端产生 `trace_id`。客户端提供的编号由 1～80 个 ASCII 字母、数字或 `_.:-` 组成。发送去重使用 `client_msg_id`，其他带 `operation_id` 的写操作按账号和操作种类去重。重试时保留完整业务参数，同一编号改内容会冲突。
+- 每次调用使用新的 `request_id`，服务端产生 `trace_id`。客户端提供的编号由 1～80 个 ASCII 字母、数字或 `_.:-` 组成。发送去重使用 `client_msg_id`，其他带 `operation_id` 的写操作建议使用账号内唯一的编号。撤回和表情回应共享去重范围。重试时保留完整业务参数，同一编号改内容会冲突。
 - `payload` 使用 Protobuf JSON。以下表格以 `snake_case` 列字段。64 位数的响应为十进制字符串，时间为 Unix 毫秒。省略空请求的 `payload` 等同于 `{}`。请求中未知的方法、字段或不支持的协议版本会被拒绝。
-- HTTP 请求体最多 1536 KiB。WebSocket 升级时可带同一授权头，否则在 5 秒内以文本首帧发送 `{"access_token":"…"}`。不要在 URL 放令牌。每个后续文本帧承载一个需登录的命令，上行每帧最多 64 KiB。上传头像和带图帖子请走 HTTP。
+- HTTP 请求体最多 1536 KiB。WebSocket 升级时可带同一授权头，否则在 5 秒内以首条文本消息发送 `{"access_token":"…"}`。不要在 URL 放令牌。后续每条文本消息承载一个需登录的命令，单条上行消息最多 64 KiB。上传头像和带图帖子请走 HTTP。
 - WebSocket 建立后先收到 `{"kind":"sync.required"}`。响应按 `request_id` 关联，通知用 `kind` 区分。连接每 25 秒接收 Ping，需响应 Pong。刷新令牌后用新令牌重连。服务排空会先发 `{"kind":"reconnect"}` 再以 1012 关闭，客户端应分散重连并补拉。
 - 访问令牌和刷新令牌是服务端生成的不透明字符串，客户端应完整保存，禁止解析或记录到日志。认证 Redis 暂时不可用时返回 `UNAVAILABLE`，客户端退避重试并保留当前凭据。刷新请求超时后可能已经完成轮换，原刷新令牌无法再次使用时需重新登录。
 - `conversation.changed` 含 `conversation_id` 和最新 `seq`。`user.changed` 含个人 `revision`。`member.changed`、`contact.changed`、`receipt.changed`、`profile.changed` 提醒刷新相应视图。提示可能重复、合并、延迟或丢失，只应作为重新查询的信号。收到提示不代表已下载或已读。对同一会话最多保持一个在途补拉，记录最大的目标序号，直到扫描至该序号。多条实际看过的消息可在一次 `ReportViewed` 中上报，最多 100 条，保留中间未读的空隙。
 
-普通命令默认超时 5 秒。`AskAssistant` 的网关预算至少 45 秒，`CompleteGroup` 至少 12 秒，模型自身的超时更短。WebSocket 允许同一连接的推理和普通消息并行，每条连接最多 3 个并发推理请求，响应可能乱序。`space.changed`、`notification.changed`、`activity.changed`、`calendar.changed`、`group_ai.changed`、`my_ai.changed` 和 `assistant.changed` 也只表示需要刷新。
+普通命令默认超时 5 秒。`CompleteGroup` 的网关预算至少 12 秒，其他[推理命令](gateway-api.md#群聊分析与历史)至少 45 秒，模型自身的超时更短。WebSocket 允许同一连接的推理和普通消息并行，每条连接最多 3 个并发推理请求，响应可能乱序。`space.changed`、`notification.changed`、`activity.changed`、`calendar.changed`、`group_ai.changed` 和 `assistant.changed` 也只表示需要刷新。
 
-[空间、日程与助手接口](modules.md)列出空间、通知、举报处理、个人日程、群活动、群补全开关、助手会话、工具确认和记忆接口。
+[空间、日程与助手接口](modules.md)列出空间、通知、举报处理、个人日程、群活动、群 AI授权、助手会话、工具确认和记忆接口。
 
 ## 账号、设备与资料
 
@@ -209,6 +212,8 @@
 | 400 | `CONTEXT_TOO_LARGE` | 精简本轮输入或检查模型上下文预算 |
 | 409 | `ACTIVITY_CLOSED`、`ACTION_EXPIRED` | 重新查询活动或申请新的操作预览 |
 | 409 | `AI_DISABLED`、`AI_CONTEXT_STALE`、`TOOL_REJECTED` | 停止生成，丢弃过期建议或越权的工具请求 |
+| 409 | `AI_TEXT_CHANGED`、`TRANSLATION_UNSUPPORTED` | 保留原文，可手动编辑或选择支持的语种 |
+| 409 | `PLAN_INCOMPLETE`、`PLAN_EXPIRED`、`POLL_CLOSED` | 补充字段、重新预览或查看已结束的投票 |
 | 409 | `AI_BUSY` | 同线程有操作在途或已达并发上限，退避后再试 |
 | 503 | `MODEL_UNAVAILABLE` | 检查配置、网络、供应商限流及响应结构。保留手工操作 |
 | 429 | `RATE_LIMITED` | 遵守 `retry_after_seconds` 和 HTTP `Retry-After` |
