@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := build
-SERVICES := gateway auth user friend group message message-store message-writer conversation receipt push outbox-relay conversation-projector archive-worker space calendar assistant config-center calendar-projector reminder-worker space-projector recommendation search search-indexer
+SERVICES := gateway auth user friend group message message-store message-writer conversation receipt push outbox-relay conversation-projector archive-worker space calendar assistant memory-worker config-center calendar-projector reminder-worker space-projector recommendation search search-indexer
 .PHONY: proto proto-check test race build run vet coverage
 proto proto-check:
 	@bash scripts/proto.sh $@
@@ -62,10 +62,15 @@ compose-check:
 	bash scripts/async-stack.sh config
 	QS_ASYNC_REPLICAS=1 QS_ASYNC_ISOLATED=1 bash scripts/async-stack.sh config
 	docker compose -f compose.local.yaml config -q
+	@export QS_MEMORY_QDRANT_READ_KEY=placeholder-read-only QS_MEMORY_QDRANT_WRITE_KEY=placeholder-indexer \
+	  QS_MEMORY_ENCODER_KEY=placeholder-encoder QS_MEMORY_ENCODER_MODEL_DIR="$(CURDIR)"; \
+	  docker compose -f compose.yaml -f compose.memory.yaml config -q && \
+	  docker compose -f compose.yaml -f compose.replicas.yaml -f compose.memory.yaml -f compose.memory-replicas.yaml config -q
 	docker compose -f compose.yaml -f compose.search.yaml -f compose.observe.yaml -f compose.search-observe.yaml config -q
 chart:
 	helm lint deploy/chart
 	helm template qingbook deploy/chart --namespace qingshu --set search.enabled=false >/dev/null
+	helm template qingbook deploy/chart --namespace qingshu --set memory.enabled=true,memory.qdrantURL=https://memory-index:6333,memory.encoderURL=https://memory-encoder:8443 >/dev/null
 	helm template qingbook deploy/chart --namespace qingshu --set canary.enabled=true,scaling.customMetrics=true >/dev/null
 	helm template qingbook deploy/chart --namespace qingshu --set asyncWrites.enabled=true,messageStorage.sharded=true,messageStorage.tables=4,messageStorage.monitorReplicas=true >/dev/null
 	go test -count=1 -run '^TestChart' -v ./tests

@@ -6,7 +6,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 5,
+  "version": 6,
   "refresh": "10s",
   "time": {
     "from": "now-30m",
@@ -1301,6 +1301,84 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 37,
+      "title": "助手首段正文与完整请求耗时 · P95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(qs_duration_seconds_bucket{stage=\"gateway_AskAssistantStream_first_delta\"}[5m])))",
+          "legendFormat": "个人流首段正文"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by(le,stage) (rate(qs_duration_seconds_bucket{stage=~\"gateway_AskAssistant|gateway_AskAssistantStream|gateway_AskGroupStream\"}[5m])))",
+          "legendFormat": "完整请求 · {{stage}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 144
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 38,
+      "title": "流式问答结果与慢连接取消",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "qingbook-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(operation,result) (rate(qs_requests_total{operation=~\"gateway_AskAssistantStream|gateway_AskGroupStream\"}[5m]))",
+          "legendFormat": "{{operation}} · {{result}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(qs_events_total{kind=\"ws_stream_slow\"}[5m]))",
+          "legendFormat": "慢连接取消"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 144
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
         },
         "overrides": []
       },

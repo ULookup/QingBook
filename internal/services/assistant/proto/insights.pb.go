@@ -594,6 +594,7 @@ type AIHistoryQuery struct {
 	MessageId       string                 `protobuf:"bytes,5,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
 	Cursor          string                 `protobuf:"bytes,6,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	Limit           int32                  `protobuf:"varint,7,opt,name=limit,proto3" json:"limit,omitempty"`
+	OperationId     string                 `protobuf:"bytes,8,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"` // exact group question lookup, no pagination
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -675,6 +676,13 @@ func (x *AIHistoryQuery) GetLimit() int32 {
 		return x.Limit
 	}
 	return 0
+}
+
+func (x *AIHistoryQuery) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
 }
 
 type AIHistory struct {
@@ -1155,7 +1163,7 @@ const file_services_assistant_proto_insights_proto_rawDesc = "" +
 	"\fwindow_start\x18\x14 \x01(\x03R\vwindowStart\x12\x1d\n" +
 	"\n" +
 	"window_end\x18\x15 \x01(\x03R\twindowEnd\x12\x16\n" +
-	"\x06notice\x18\x16 \x01(\tR\x06notice\"\xf2\x01\n" +
+	"\x06notice\x18\x16 \x01(\tR\x06notice\"\x95\x02\n" +
 	"\x0eAIHistoryQuery\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12)\n" +
 	"\x10membership_epoch\x18\x02 \x01(\x03R\x0fmembershipEpoch\x12\x17\n" +
@@ -1164,7 +1172,8 @@ const file_services_assistant_proto_insights_proto_rawDesc = "" +
 	"\n" +
 	"message_id\x18\x05 \x01(\tR\tmessageId\x12\x16\n" +
 	"\x06cursor\x18\x06 \x01(\tR\x06cursor\x12\x14\n" +
-	"\x05limit\x18\a \x01(\x05R\x05limit\"V\n" +
+	"\x05limit\x18\a \x01(\x05R\x05limit\x12!\n" +
+	"\foperation_id\x18\b \x01(\tR\voperationId\"V\n" +
 	"\tAIHistory\x125\n" +
 	"\arecords\x18\x01 \x03(\v2\x1b.qingshu.assistant.AIRecordR\arecords\x12\x12\n" +
 	"\x04next\x18\x02 \x01(\tR\x04next\")\n" +

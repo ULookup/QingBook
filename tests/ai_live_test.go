@@ -66,6 +66,48 @@ func TestDeepSeekAssistant(t *testing.T) {
 	}
 }
 
+func TestDeepSeekAssistantStream(t *testing.T) {
+	f := liveAssistant(t)
+	reader := f.register()
+	ws := reader.socket(f.url)
+	if err := ws.SetReadDeadline(time.Now().Add(45 * time.Second)); err != nil {
+		t.Fatal("cannot set stream deadline")
+	}
+	id := p.ID("request")
+	q := ask("live-stream", "请只回复汉字“你好”。")
+	if err := ws.WriteJSON(obj{"protocol_version": 1, "request_id": id, "operation": "AskAssistantStream", "payload": q}); err != nil {
+		t.Fatal("cannot send stream request")
+	}
+	var preview strings.Builder
+	for seq := 1; ; {
+		var frame obj
+		if err := ws.ReadJSON(&frame); err != nil {
+			t.Fatal("stream ended before the final response")
+		}
+		if frame["request_id"] != id {
+			continue
+		}
+		payload, ok := frame["payload"].(obj)
+		if !ok || frame["operation"] != "AskAssistantStream" {
+			t.Fatal("invalid stream envelope")
+		}
+		if code, final := frame["code"]; final {
+			text, _ := payload["answer"].(string)
+			if code != "OK" || frame["event"] != nil || payload["operation_id"] != q["operation_id"] ||
+				preview.Len() == 0 || text != preview.String() || !strings.Contains(text, "你好") {
+				t.Fatal("stream did not deliver a matching preview and final answer")
+			}
+			return
+		}
+		text, _ := payload["text"].(string)
+		if frame["event"] != "delta" || frame["seq"] != float64(seq) || text == "" {
+			t.Fatal("unexpected stream event")
+		}
+		preview.WriteString(text)
+		seq++
+	}
+}
+
 func TestDeepSeekGroup(t *testing.T) {
 	f := liveAssistant(t)
 	a, b := f.register(), f.register()
@@ -142,7 +184,7 @@ func TestDeepSeekExpression(t *testing.T) {
 		}
 		v = b.do("CheckPostPrivacy", privacyConsent(draft, v))
 		if v["basic_only"] != false {
-			t.Fatalf("privacy review unavailable (%v)", v["reason"])
+			t.Fatal("privacy review unavailable")
 		}
 	})
 	spaceAI(a, true, 0)
@@ -169,21 +211,45 @@ func TestDeepSeekMemoryAndCompletion(t *testing.T) {
 	a, b := f.register(), f.register()
 	_, _, sb := allowCompletion(t, a, b)
 	thread := b.do("StartAssistantThread", nil)["thread_id"].(string)
-	memory := b.do("SaveMemory", operation(obj{"text": "我喜欢紫色的书签。", "pinned": true}))
-	turn := b.do("AskAssistant", with(ask(thread, "我喜欢什么颜色的书签？"), obj{"use_memory": true}))
-	src := b.do("GetTurnMemories", obj{"thread_id": thread, "operation_id": turn["operation_id"]})
-	check(t, src["status"], "provided")
-	check(t, one(t, src, "memories")["memory"].(obj)["memory_id"], memory["memory_id"])
-	empty := b.do("StartAssistantThread", nil)["thread_id"].(string)
-	if empty == thread {
+	setAI(b, true)
+	b.do("AskAssistant", ask(thread, "我平时不吃辣"))
+	next := b.do("StartAssistantThread", nil)["thread_id"].(string)
+	if next == thread {
 		t.Fatal("thread was reused")
 	}
-	unrelated := b.do("AskAssistant", ask(empty, "我喜欢什么颜色的书签？不知道就说不知道。"))
-	if strings.Contains(unrelated["answer"].(string), "紫色") {
-		t.Fatal("unexpected recall on new thread")
+	turn := b.do("AskAssistant", ask(next, "今晚吃什么？请先说明我的忌口，然后推荐一道适合我的菜。"))
+	if !strings.Contains(turn["answer"].(string), "辣") {
+		t.Fatal("missing authorized dietary preference in the new thread")
+	}
+	setAI(b, false)
+	empty := b.do("StartAssistantThread", nil)["thread_id"].(string)
+	unrelated := b.do("AskAssistant", ask(empty, "我有什么忌口？不知道就只说不知道。"))
+	if strings.Contains(unrelated["answer"].(string), "不吃辣") {
+		t.Fatal("unexpected recall after revocation")
 	}
 	v := b.do("CompleteGroup", with(sb, obj{"draft_version": 1, "text": "感谢大家参加今天的活动，祝大家"}))
 	if v["text"] == "" {
 		t.Fatal("empty completion")
+	}
+}
+
+func TestDeepSeekLearning(t *testing.T) {
+	f := liveAssistant(t)
+	a := f.register()
+	setAI(a, true)
+	a.do("AskAssistant", ask("brew", brewingStatement))
+	if err := f.app.Assistant.LearnOnce(t.Context()); err != nil {
+		t.Fatal("cannot process a synthetic learning job")
+	}
+	if count := personalCount(t, &modelFixture{fixture: f}, a); count != 1 {
+		t.Fatal("no verified preference after extraction")
+	}
+	answer := a.do("AskAssistant", ask("other", "我平时在家用什么冲咖啡？知道的话只说器具名称，不知道就说不清楚。"))
+	if !strings.Contains(answer["answer"].(string), "手冲壶") {
+		t.Fatal("missing equipment after extraction")
+	}
+	a.do("AskAssistant", ask("privacy", "忘掉我喝咖啡的习惯"))
+	if count := personalCount(t, &modelFixture{fixture: f}, a); count != 0 {
+		t.Fatal("expected the extracted preference to be removed")
 	}
 }

@@ -20,4 +20,5 @@ service Auth {
   rpc ExistingUsers(UserLookup) returns (qingshu.common.IDs);
   rpc CheckSession(qingshu.common.Empty) returns (qingshu.common.Empty);
   rpc CheckDraftOrigin(DraftOrigin) returns (qingshu.common.Empty);
+  rpc CheckLearningOrigin(LearningOrigin) returns (qingshu.common.Empty);
 }

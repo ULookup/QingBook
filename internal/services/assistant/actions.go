@@ -26,7 +26,7 @@ func fillAction(a *assistantpb.AssistantAction, data []byte, lease int64) error 
 	if proto.Unmarshal(data, draft) != nil || draft.ActionId != a.ActionId || draft.Kind != a.Kind {
 		return p.Unavailable
 	}
-	a.Appointment, a.Preferences, a.Memory = draft.Appointment, draft.Preferences, draft.Memory
+	a.Appointment, a.Preferences = draft.Appointment, draft.Preferences
 	return nil
 }
 
@@ -39,7 +39,7 @@ func (s *Service) action(ctx context.Context, tx *gorm.DB, r *assistantpb.Action
 		return nil, false, 0, p.Invalid
 	}
 	var row Action
-	err := p.Lock(tx).Where(p.Fields{"uid": p.UID(ctx), "action_id": r.ActionId}).Take(&row).Error
+	err := p.Lock(tx).Where(p.Fields{"uid": p.UID(ctx), "action_id": r.ActionId, "action_kind": "create_schedule"}).Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, false, 0, p.Missing
 	}
@@ -61,7 +61,7 @@ func (s *Service) action(ctx context.Context, tx *gorm.DB, r *assistantpb.Action
 
 func finishAction(ctx context.Context, tx *gorm.DB, a *assistantpb.AssistantAction, state, id string) error {
 	a.Status, a.ResultId = state, id
-	a.Appointment, a.Preferences, a.Memory = nil, nil, ""
+	a.Appointment, a.Preferences = nil, nil
 	err := tx.Model(&Action{}).Where(p.Fields{"action_id": a.ActionId, "uid": p.UID(ctx)}).
 		Updates(p.Fields{"action_status": state, "result_id": id, "draft": nil, "claim_until": 0}).Error
 	if err != nil {
@@ -123,23 +123,9 @@ func (s *Service) ConfirmAssistantAction(ctx context.Context, r *assistantpb.Act
 			if a.Status == "pending" && r.AllowConflicts && a.Version == 1 {
 				return p.Invalid
 			}
-			switch a.Kind {
-			case "save_memory":
-				if r.AllowConflicts {
-					return p.Invalid
-				}
-				ref := new(assistantpb.Memory)
-				if err = s.saveMemory(ctx, tx, &assistantpb.MemoryWrite{Text: a.Memory}, ref); err != nil {
-					return err
-				}
-				return finishAction(ctx, tx, a, "confirmed", ref.MemoryId)
-			case "create_schedule":
-				claim = p.Now() + 15000
-				return tx.Model(&Action{}).Where(p.Fields{"uid": p.UID(ctx), "action_id": a.ActionId}).
-					Updates(p.Fields{"action_status": "confirming", "allow_conflicts": r.AllowConflicts, "claim_until": claim}).Error
-			default:
-				return p.Unavailable
-			}
+			claim = p.Now() + 15000
+			return tx.Model(&Action{}).Where(p.Fields{"uid": p.UID(ctx), "action_id": a.ActionId}).
+				Updates(p.Fields{"action_status": "confirming", "allow_conflicts": r.AllowConflicts, "claim_until": claim}).Error
 		})
 		if !errors.Is(err, errConfirming) {
 			if err != nil {

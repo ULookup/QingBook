@@ -5,9 +5,11 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/proto"
 
 	p "qingbook/internal/platform"
@@ -148,17 +150,38 @@ func checkDeadlines(points []*assistantpb.AIPoint, items []*messagepb.Item, seen
 }
 
 func (s *Service) SummarizeGroup(ctx context.Context, r *assistantpb.GroupSummaryRequest) (*assistantpb.AIRecord, error) {
-	return s.groupInsight(ctx, r, r.OperationId, &assistantpb.AIRecord{Kind: "summary", ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch})
+	return s.groupInsight(ctx, r, r.OperationId, &assistantpb.AIRecord{Kind: "summary", ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch}, nil)
 }
 
 func (s *Service) AskGroup(ctx context.Context, r *assistantpb.GroupQuestion) (*assistantpb.AIRecord, error) {
+	return s.askGroup(ctx, r, nil)
+}
+
+// Group answers are grounded in complete source sentences and current
+// activity cards. Only progress is safe to send before verification.
+func (s *Service) AskGroupStream(r *assistantpb.GroupQuestion, stream assistantpb.Assistant_AskGroupStreamServer) error {
+	result, err := s.askGroup(stream.Context(), r, func(stage string, version int64) error {
+		if stage == "searching" {
+			if err := stream.SetHeader(metadata.Pairs("x-qingbook-ai-version", strconv.FormatInt(version, 10))); err != nil {
+				return err
+			}
+		}
+		return stream.Send(&assistantpb.GroupUpdate{Body: &assistantpb.GroupUpdate_Progress{Progress: stage}})
+	})
+	if err != nil {
+		return err
+	}
+	return stream.Send(&assistantpb.GroupUpdate{Body: &assistantpb.GroupUpdate_FinalRecord{FinalRecord: result}})
+}
+
+func (s *Service) askGroup(ctx context.Context, r *assistantpb.GroupQuestion, progress func(string, int64) error) (*assistantpb.AIRecord, error) {
 	if !p.ValidText(r.Question, 500) {
 		return nil, p.Invalid
 	}
-	return s.groupInsight(ctx, r, r.OperationId, &assistantpb.AIRecord{Kind: "question", ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch, Question: r.Question})
+	return s.groupInsight(ctx, r, r.OperationId, &assistantpb.AIRecord{Kind: "question", ConversationId: r.ConversationId, MembershipEpoch: r.MembershipEpoch, Question: r.Question}, progress)
 }
 
-func (s *Service) groupInsight(ctx context.Context, req proto.Message, op string, result *assistantpb.AIRecord) (*assistantpb.AIRecord, error) {
+func (s *Service) groupInsight(ctx context.Context, req proto.Message, op string, result *assistantpb.AIRecord, progress func(string, int64) error) (*assistantpb.AIRecord, error) {
 	claim, old, err := s.reserveAI(ctx, op, req)
 	if err != nil || old != nil {
 		return old, err
@@ -171,6 +194,11 @@ func (s *Service) groupInsight(ctx context.Context, req proto.Message, op string
 	c, err := s.settings(ctx, false)
 	if err != nil {
 		return nil, err
+	}
+	if progress != nil {
+		if err = progress("searching", version); err != nil {
+			return nil, err
+		}
 	}
 	result.WindowEnd = p.Now()
 	q := &messagepb.GroupSourceQuery{ConversationId: result.ConversationId, MembershipEpoch: result.MembershipEpoch, GroupVersion: version, Purpose: result.Kind, AsOf: result.WindowEnd}
@@ -192,6 +220,11 @@ func (s *Service) groupInsight(ctx context.Context, req proto.Message, op string
 			result.Answer, result.Notice = noEvidence, noEvidence
 		}
 		return result, nil
+	}
+	if progress != nil {
+		if err = progress("verifying", version); err != nil {
+			return nil, err
+		}
 	}
 	// Cut whole low-priority messages, then restore chronological order.
 	n := sort.Search(len(chosen), func(i int) bool {

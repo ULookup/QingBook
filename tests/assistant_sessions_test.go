@@ -7,6 +7,7 @@ import (
 
 	p "qingbook/internal/platform"
 	"qingbook/internal/services/assistant"
+	"qingbook/internal/services/assistant/memory"
 )
 
 func turnQuery(q obj) obj {
@@ -24,14 +25,14 @@ func TestAssistantNewThreadIsolationAndRetry(t *testing.T) {
 		t.Fatal("thread id reused")
 	}
 	check(t, len(items(pc.do("ListAssistantThreads", nil), "threads")), 0)
-	a.do("SaveMemory", operation(obj{"text": "单独保存的偏好", "pinned": true}))
+	setAI(a, true)
 	first := with(ask(old, "暗号是青瓦，请帮我预览日程"), obj{"use_memory": true, "allow_calendar_read": true})
 	hold := make(chan struct{})
 	at := time.Now().In(time.FixedZone("CST", 8*3600)).Add(48 * time.Hour).Truncate(time.Hour)
 	m.replies <- modelReply{body: toolReply("prepare_schedule", proposal(at)), block: hold}
 	result := make(chan answer, 1)
 	go func() { result <- a.request("AskAssistant", first) }()
-	if call := m.received(); !strings.Contains(call.body, "单独保存的偏好") || !strings.Contains(call.body, "check_availability") {
+	if call := m.received(); strings.Contains(call.body, "prepare_memory") || !strings.Contains(call.body, "check_availability") {
 		t.Fatal("missing explicitly authorized context")
 	}
 
@@ -53,7 +54,7 @@ func TestAssistantNewThreadIsolationAndRetry(t *testing.T) {
 		}
 	}
 	check(t, a.do("AskAssistant", q)["answer"], turn["answer"])
-	check(t, a.do("GetTurnMemories", turnQuery(q))["status"], "disabled")
+	a.expect("INVALID_ARGUMENT", "GetTurnMemories", turnQuery(q))
 	check(t, one(t, pc.do("ListAssistantThreads", nil), "threads")["thread_id"], thread)
 	check(t, len(m.calls), 0)
 
@@ -95,11 +96,11 @@ func TestAssistantNewThreadIsolationAndRetry(t *testing.T) {
 	m.configure(obj{"enabled": false})
 	check(t, len(items(pc.do("ListAssistantThreads", nil), "threads")), 2)
 	check(t, len(items(pc.do("GetAssistantHistory", obj{"thread_id": thread}), "turns")), 3)
-	check(t, pc.do("GetTurnMemories", turnQuery(first))["status"], "provided")
+	check(t, one(t, pc.do("GetAssistantHistory", turnQuery(first)), "turns")["thread_id"], old)
 	pc.do("ClearAssistantHistory", operation(obj{"thread_id": thread}))
-	a.expect("NOT_FOUND", "GetTurnMemories", turnQuery(q))
+	check(t, len(items(a.do("GetAssistantHistory", turnQuery(q)), "turns")), 0)
 	check(t, one(t, a.do("ListAssistantThreads", nil), "threads")["thread_id"], old)
-	check(t, len(items(a.do("ListMemories", nil), "memories")), 1)
+	check(t, personalCount(t, m, a), 0)
 	check(t, len(items(a.do("ListSchedules", interval(at.UnixMilli())), "schedules")), 0)
 	var n int64
 	if err := db.Model(&assistant.TurnMemory{}).Where(p.Fields{"uid": a.uid, "thread_id": thread}).Count(&n).Error; err != nil {
@@ -113,7 +114,7 @@ func TestAssistantReanswerOriginalQuestion(t *testing.T) {
 	m := model(t)
 	m.configure(nil)
 	a := m.register()
-	a.do("SaveMemory", operation(obj{"text": "偏好绿茶", "pinned": true}))
+	m.chat(a, "old", "我喜欢绿茶")
 	q := with(ask("drinks", "推荐一款饮品"), obj{"use_memory": true, "allow_calendar_read": true})
 	m.respond("上次建议龙井")
 	a.do("AskAssistant", q)
@@ -138,103 +139,80 @@ func TestAssistantTurnMemoriesAndReanswer(t *testing.T) {
 	m.configure(nil)
 	a, b := m.register(), m.register()
 	pc := a.desktop()
-	outdoor := a.do("SaveMemory", operation(obj{"text": "喜欢徒步"}))
-	rain := a.do("SaveMemory", operation(obj{"text": "雨天带雨衣"}))
-	hike := with(ask("weekend", "徒步路线"), obj{"use_memory": true})
-	m.respond("南山木栈道")
-	a.do("AskAssistant", hike)
-	m.received()
-	indirect := with(ask("weekend", "请展开"), obj{"use_memory": true})
-	m.respond("木栈道附近有观景台")
-	a.do("AskAssistant", indirect)
-	if body := m.received().body; !strings.Contains(body, "南山木栈道") || strings.Contains(body, "喜欢徒步") {
-		t.Fatal("unexpected indirect context")
+	setAI(a, true)
+	m.chat(a, "source", "我不吃香菜")
+	original := ask("weekend", "今晚吃什么？")
+	m.respond("清汤面")
+	a.do("AskAssistant", original)
+	if !strings.Contains(m.received().body, "不吃香菜") {
+		t.Fatal("no direct memory")
 	}
-	check(t, a.do("GetTurnMemories", turnQuery(indirect))["status"], "no_match")
-
-	original := with(ask("weekend", "雨天徒步的日程预览"), obj{"use_memory": true, "allow_calendar_read": true})
-	at := time.Now().In(time.FixedZone("CST", 8*3600)).Add(48 * time.Hour).Truncate(time.Hour)
-	m.tool("prepare_schedule", proposal(at))
-	draft := a.do("AskAssistant", original)["action"].(obj)
-	m.received()
-	sources := pc.do("GetTurnMemories", turnQuery(original))
-	check(t, sources["question"], original["text"])
-	check(t, sources["status"], "provided")
-	check(t, len(items(sources, "memories")), 2)
-	b.expect("NOT_FOUND", "GetTurnMemories", turnQuery(original))
-	a.expect("NOT_FOUND", "GetTurnMemories", with(turnQuery(original), obj{"thread_id": "other"}))
-
-	exclude := obj{"memory_id": outdoor["memory_id"], "version": outdoor["version"]}
-	edit := with(ask("weekend", "雨天徒步以外可以做什么？"), obj{
-		"use_memory": true, "reanswer_of": original["operation_id"], "excluded_memories": []obj{exclude},
-	})
+	m.respond("搭配青菜")
+	a.do("AskAssistant", ask("weekend", "请展开"))
+	if body := m.received().body; !strings.Contains(body, "清汤面") || strings.Contains(body, "不吃香菜") {
+		t.Fatal("missing follow-up or unnecessary direct disclosure")
+	}
+	edit := with(ask("weekend", "这次别参考我的偏好，晚餐怎么选？"), obj{"reanswer_of": original["operation_id"]})
 	b.expect("NOT_FOUND", "AskAssistant", edit)
-	pc.expect("VERSION_CONFLICT", "AskAssistant", with(edit, obj{"excluded_memories": []obj{with(exclude, obj{"version": 2})}}))
-	m.respond("可以带雨衣参观公园")
+	pc.expect("INVALID_ARGUMENT", "AskAssistant", with(edit, obj{"excluded_memories": []obj{{"memory_id": "obsolete", "version": 1}}}))
+	m.respond("餐厅")
 	reply := pc.do("AskAssistant", edit)
-	check(t, reply["action"], nil)
-	body := m.received().body
-	if !strings.Contains(body, "雨天带雨衣") || !strings.Contains(body, edit["text"].(string)) {
-		t.Fatal("excluded an unrelated, permitted memory or lost the edited question")
-	}
-	for _, marker := range []string{"喜欢徒步", "南山木栈道", "观景台", "日程预览", "check_availability", draft["action_id"].(string)} {
-		if strings.Contains(body, marker) {
-			t.Fatalf("re-answer reused excluded context %q", marker)
-		}
-	}
-	check(t, one(t, a.do("GetTurnMemories", turnQuery(edit)), "memories")["memory"].(obj)["memory_id"], rain["memory_id"])
-	check(t, len(items(a.do("ListMemories", nil), "memories")), 2)
+	withoutPersonal(t, m.received(), "清汤面", "不吃香菜", "搭配青菜", "check_availability")
 	check(t, pc.do("AskAssistant", edit)["answer"], reply["answer"])
 	pc.expect("IDEMPOTENCY_CONFLICT", "AskAssistant", with(edit, obj{"text": "复用编号但变更输入"}))
 	check(t, len(m.calls), 0)
-	m.respond("记忆仍在")
-	a.do("AskAssistant", with(ask("separate", "徒步"), obj{"use_memory": true}))
-	if !strings.Contains(m.received().body, "喜欢徒步") {
-		t.Fatal("temporary exclusion permanently changed recall")
+	if !strings.Contains(m.chat(a, "another", "晚餐吃什么？").body, "不吃香菜") {
+		t.Fatal("temporary exclusion changed permanent recall")
 	}
-
-	remove := operation(obj{"memory_id": outdoor["memory_id"], "expected_version": 1})
-	a.do("DeleteMemory", remove)
-	pc.expect("VERSION_CONFLICT", "SaveMemory", operation(with(remove, obj{"text": "旧端修改"})))
-	pc.expect("VERSION_CONFLICT", "AskAssistant", operation(edit))
-	check(t, one(t, pc.do("GetTurnMemories", turnQuery(original)), "memories")["memory"].(obj)["memory_id"], rain["memory_id"])
-	m.configure(obj{"enabled": false})
-	pc.do("SaveMemory", operation(obj{"memory_id": rain["memory_id"], "expected_version": 1, "text": "现在改带雨伞"}))
-	outdated := a.do("GetTurnMemories", turnQuery(original))
-	check(t, outdated["status"], "outdated")
-	check(t, len(items(outdated, "memories")), 0)
-	a.expect("AI_DISABLED", "AskAssistant", operation(edit))
-	check(t, len(items(a.do("ListSchedules", interval(at.UnixMilli())), "schedules")), 0)
+	a.do("AskAssistant", ask("correction", "忘掉我的口味"))
+	withoutPersonal(t, m.chat(pc, "weekend", "今晚吃什么？"), "不吃香菜", "清汤面", "搭配青菜")
 	history := items(pc.do("GetAssistantHistory", obj{"thread_id": "weekend"}), "turns")
 	check(t, len(history), 4)
-	check(t, history[1].(obj)["action"].(obj)["action_id"], draft["action_id"])
-	check(t, history[3].(obj)["answer"], "南山木栈道")
-	check(t, len(m.calls), 0)
+	check(t, history[3].(obj)["answer"], "清汤面")
+	pc.expect("INVALID_ARGUMENT", "GetAssistantHistory", with(turnQuery(original), obj{"limit": 1}))
+	check(t, len(items(b.do("GetAssistantHistory", turnQuery(original)), "turns")), 0)
+	check(t, len(items(pc.do("GetAssistantHistory", with(turnQuery(original), obj{"thread_id": "other"})), "turns")), 0)
 }
 
 func TestAssistantMemorySourcesRespectByteBudget(t *testing.T) {
 	m := model(t)
 	m.configure(obj{"context_bytes": 4096, "memory_limit": 3, "tool_rounds": 0})
 	a := m.register()
-	candidates := map[any]string{}
-	for _, marker := range []string{"甲", "乙", "丙"} {
-		text := strings.Repeat(marker, 450)
-		memory := a.do("SaveMemory", operation(obj{"text": text, "pinned": true}))
-		candidates[memory["memory_id"]] = text
+	setAI(a, true)
+	m.chat(a, "diet", "我平时不吃辣")
+	m.chat(a, "diet", "我不吃香菜")
+	m.chat(a, "diet", "我不吃花生")
+	db := m.app.DB["assistant"]
+	var facts []memory.Fact
+	if err := db.Where(p.Fields{"uid": a.uid}).Find(&facts).Error; err != nil {
+		t.Fatal(err)
 	}
-	q := with(ask("budget", "测试字节上限"), obj{"use_memory": true})
+	check(t, len(facts), 3)
+	candidates := map[string]string{}
+	for i, row := range facts {
+		text := strings.Repeat(string(rune('甲'+i)), 120)
+		if err := db.Model(&row).Update("body", text).Error; err != nil {
+			t.Fatal(err)
+		}
+		candidates[row.ID] = text
+	}
+	m.respond(strings.Repeat("回", 695))
+	a.do("AskAssistant", ask("budget", "之前的讨论"))
+	m.received()
+	q := ask("budget", "今晚吃什么？")
 	m.respond("完成")
 	a.do("AskAssistant", q)
 	body := m.received().body
-	sources := items(a.do("GetTurnMemories", turnQuery(q)), "memories")
-	check(t, len(sources), 2)
-	for _, raw := range sources {
-		item := raw.(obj)
-		mem := item["memory"].(obj)
-		if item["provided_at"] == "0" || !strings.Contains(body, candidates[mem["memory_id"]]) || strings.Contains(body, mem["memory_id"].(string)) {
-			t.Fatal("reference differs from actual model input")
+	var src assistant.TurnMemory
+	if err := db.Where(p.Fields{"uid": a.uid, "operation_id": q["operation_id"]}).Take(&src).Error; err != nil {
+		t.Fatal(err)
+	}
+	check(t, len(src.Links), 2)
+	for _, item := range src.Links {
+		if item.ProvidedAt == 0 || !strings.Contains(body, candidates[item.ID]) || strings.Contains(body, item.ID) {
+			t.Fatal("source differs from actual model input")
 		}
-		delete(candidates, mem["memory_id"])
+		delete(candidates, item.ID)
 	}
 	for _, text := range candidates {
 		if strings.Contains(body, text) {

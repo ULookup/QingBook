@@ -77,6 +77,7 @@ message AIHistoryQuery {
   string message_id = 5;
   string cursor = 6;
   int32 limit = 7;
+  string operation_id = 8; // exact group question lookup, no pagination
 }
 message AIHistory { repeated AIRecord records = 1; string next = 2; }
 message AIRecordID { string record_id = 1; }

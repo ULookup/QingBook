@@ -33,7 +33,7 @@ func TestThreadPagesUseOnlyVisibleTurns(t *testing.T) {
 		{UID: "owner", ThreadID: "c"},
 		{UID: "other", ThreadID: "c", LeaseUntil: now + 60000},
 	}
-	for _, rows := range []any{&turns, &threads, &Action{UID: "owner", ThreadID: "b", ActionID: "ref", ActionStatus: "confirmed", ResultID: "schedule"}} {
+	for _, rows := range []any{&turns, &threads, &Action{UID: "owner", ThreadID: "b", ActionID: "ref", ActionKind: "create_schedule", ActionStatus: "confirmed", ResultID: "schedule"}} {
 		if err = db.Create(rows).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -58,7 +58,7 @@ func TestThreadPagesUseOnlyVisibleTurns(t *testing.T) {
 		t.Fatalf("legacy history %v, %v", history, err)
 	}
 	sources, err := s.GetTurnMemories(ctx, &assistantpb.TurnQuery{ThreadId: "a", OperationId: "2"})
-	if err != nil || sources.Status != "unrecorded" || len(sources.Memories) != 0 {
+	if err == nil || sources != nil {
 		t.Fatalf("invented provenance for legacy turn %v, %v", sources, err)
 	}
 	for model, want := range map[any]int64{&Thread{}: 3, &Turn{}: 4} {
@@ -69,7 +69,7 @@ func TestThreadPagesUseOnlyVisibleTurns(t *testing.T) {
 	}
 }
 
-func TestTurnSourcesRequireOwnerThreadAndLiveVersion(t *testing.T) {
+func TestLegacyMemoryActionsStayPrivate(t *testing.T) {
 	ctx := p.WithIdentity(t.Context(), p.Identity{UID: "owner"})
 	db, err := p.Open(ctx, "assistant", "", t.TempDir(), 1)
 	if err != nil {
@@ -82,33 +82,22 @@ func TestTurnSourcesRequireOwnerThreadAndLiveVersion(t *testing.T) {
 	s := &Service{DB: db}
 	now := p.Now()
 	for _, row := range []any{
-		&Turn{UID: "owner", ThreadID: "first", OperationID: "op", CreatedAt: now, Question: "question", MemoryRevision: 1},
-		&TurnMemory{UID: "owner", ThreadID: "first", OperationID: "op", Links: []memoryLink{
-			{ID: "exposed", Version: 1, ProvidedAt: now},
-			{ID: "changed", Version: 1, ProvidedAt: now},
-			{ID: "inherited", Version: 1},
-		}},
-		&Memory{UID: "owner", MemoryID: "exposed", Version: 1, BodyText: "current", ContentHash: "a"},
-		&Memory{UID: "owner", MemoryID: "changed", Version: 2, BodyText: "new", ContentHash: "b"},
-		&Memory{UID: "owner", MemoryID: "inherited", Version: 1, BodyText: "indirect", ContentHash: "c"},
-		&Memory{UID: "other", MemoryID: "exposed", Version: 1, BodyText: "private", ContentHash: "a"},
+		&Turn{UID: "owner", ThreadID: "first", OperationID: "op", CreatedAt: now, ActionID: "proposal", ToolsUsed: "current_time,prepare_memory"},
+		&Action{UID: "owner", ActionID: "proposal", ThreadID: "first", ActionKind: "save_memory", Version: 1, ActionStatus: "confirmed", ResultID: "hidden"},
 	} {
-		if err := db.Create(row).Error; err != nil {
+		if err = db.Create(row).Error; err != nil {
 			t.Fatal(err)
 		}
 	}
-	query := &assistantpb.TurnQuery{ThreadId: "first", OperationId: "op"}
-	got, err := s.GetTurnMemories(ctx, query)
-	if err != nil || got.Question != "question" || got.Status != "provided" || len(got.Memories) != 1 ||
-		got.Memories[0].Memory.Text != "current" || got.Memories[0].ProvidedAt != now {
-		t.Fatalf("provided records %v, %v", got, err)
+	h, err := s.GetAssistantHistory(ctx, &assistantpb.ThreadQuery{ThreadId: "first", OperationId: "op"})
+	if err != nil || len(h.Turns) != 1 || h.Turns[0].Action != nil || len(h.Turns[0].Tools) != 1 || h.Turns[0].Tools[0] != "current_time" {
+		t.Fatalf("exposed old action: %v %v", h, err)
 	}
-	if _, err := s.GetTurnMemories(p.WithIdentity(ctx, p.Identity{UID: "other"}), query); err != p.Missing {
-		t.Fatalf("other owner returned %v", err)
+	if _, err = s.ConfirmAssistantAction(ctx, &assistantpb.ActionDecision{ActionId: "proposal", ExpectedVersion: 1}); err != p.Missing {
+		t.Fatal("legacy action permitted", err)
 	}
-	query.ThreadId = "second"
-	if _, err := s.GetTurnMemories(ctx, query); err != p.Missing {
-		t.Fatalf("other thread returned %v", err)
+	if _, err = s.RejectAssistantAction(ctx, &assistantpb.ActionDecision{ActionId: "proposal", ExpectedVersion: 1}); err != p.Missing {
+		t.Fatal("legacy action lookup permitted", err)
 	}
 }
 

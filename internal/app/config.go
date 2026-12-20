@@ -15,6 +15,7 @@ import (
 
 	"qingbook/internal/events"
 	"qingbook/internal/rpc"
+	"qingbook/internal/services/assistant/vector"
 	"qingbook/internal/writequeue"
 )
 
@@ -83,6 +84,7 @@ type Config struct {
 	ConfigReadToken  string
 	ModerationToken  string
 	AIConcurrency    int
+	Memory           vector.Config
 	ReminderInterval time.Duration
 	// Test fixtures can explicitly inject a loopback server. No environment
 	// variable enables cleartext model transport in deployed roles.
@@ -172,7 +174,7 @@ func readConfig(role string, migrateOnly bool) (Config, error) {
 		S3Bucket:            env("S3_BUCKET", "qingbook"),
 		S3TLS:               flag("S3_TLS", true),
 		Prune:               flag("PRUNE_EVENTS", false),
-		AutoMigrate:         flag("AUTO_MIGRATE", true),
+		AutoMigrate:         role != "memory-worker" && flag("AUTO_MIGRATE", true),
 		MaxPending:          num("OUTBOX_MAX_PENDING", 1000000),
 		AppendBatch:         num("APPEND_BATCH", 64),
 		MaxOpen:             maxOpen,
@@ -227,6 +229,13 @@ func readConfig(role string, migrateOnly bool) (Config, error) {
 	if role == "local" || role == "assistant" || role == "config-center" {
 		c.ConfigReadToken = env("CONFIG_READ_TOKEN", "")
 	}
+	if role == "local" || role == "assistant" || role == "memory-worker" {
+		c.Memory = vector.Config{
+			QdrantURL: env("MEMORY_QDRANT_URL", ""), QdrantKey: env("MEMORY_QDRANT_KEY", ""),
+			EncoderURL: env("MEMORY_ENCODER_URL", ""), EncoderKey: env("MEMORY_ENCODER_KEY", ""),
+			Collection: env("MEMORY_COLLECTION", ""),
+		}
+	}
 	if role == "local" || role == "space" {
 		c.ModerationToken = env("MODERATION_TOKEN", "")
 	}
@@ -269,6 +278,12 @@ func readConfig(role string, migrateOnly bool) (Config, error) {
 }
 
 func (c Config) validate() error {
+	if err := c.Memory.Validate(); err != nil {
+		return err
+	}
+	if c.Memory.Enabled() && c.ConfigReadToken != "" && (c.Memory.QdrantKey == c.ConfigReadToken || c.Memory.EncoderKey == c.ConfigReadToken) {
+		return errors.New("use dedicated memory service credentials")
+	}
 	if c.Role == "local" || c.Role == "recommendation" || c.Role == "outbox-relay" && c.Domain == "space" {
 		if !events.ValidTopic(c.RecommendationTopic) || c.RecommendationTopic == writequeue.Topic || c.Topic == c.RecommendationTopic || !events.ValidTopic(c.Topic) {
 			return errors.New("recommendation requires its own valid Kafka topic")
@@ -376,6 +391,8 @@ func (c Config) databases() []string {
 		return []string{"message-store"}
 	case "calendar-projector", "reminder-worker":
 		return []string{"calendar"}
+	case "memory-worker":
+		return []string{"assistant"}
 	case "space-projector":
 		return []string{"space"}
 	case "conversation-projector":

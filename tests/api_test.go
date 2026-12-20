@@ -20,6 +20,7 @@ import (
 	"qingbook/internal/app"
 	"qingbook/internal/gateway"
 	p "qingbook/internal/platform"
+	"qingbook/internal/services/assistant/vector"
 )
 
 type (
@@ -69,6 +70,7 @@ func start(t *testing.T, auto bool, configure ...func(*app.Config)) *fixture {
 	c.Origin = ""
 	c.ConfigMasterKey, c.ConfigAdminToken, c.ConfigReadToken, c.ModerationToken = "", "", "", ""
 	c.AllowModelLoopback = false
+	c.Memory = vector.Config{}
 	c.BcryptCost = 4
 	c.RegisterLimit = 200
 	c.ManualWorkers = !auto

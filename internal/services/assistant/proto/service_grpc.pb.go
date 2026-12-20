@@ -21,6 +21,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	Assistant_GetPersonalAI_FullMethodName          = "/qingshu.assistant.Assistant/GetPersonalAI"
+	Assistant_SetPersonalAI_FullMethodName          = "/qingshu.assistant.Assistant/SetPersonalAI"
+	Assistant_AskAssistantStream_FullMethodName     = "/qingshu.assistant.Assistant/AskAssistantStream"
+	Assistant_AskGroupStream_FullMethodName         = "/qingshu.assistant.Assistant/AskGroupStream"
 	Assistant_AskAssistant_FullMethodName           = "/qingshu.assistant.Assistant/AskAssistant"
 	Assistant_GetAssistantHistory_FullMethodName    = "/qingshu.assistant.Assistant/GetAssistantHistory"
 	Assistant_ListAssistantThreads_FullMethodName   = "/qingshu.assistant.Assistant/ListAssistantThreads"
@@ -55,18 +59,26 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type AssistantClient interface {
+	GetPersonalAI(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*PersonalAI, error)
+	SetPersonalAI(ctx context.Context, in *PersonalAISetting, opts ...grpc.CallOption) (*PersonalAI, error)
+	AskAssistantStream(ctx context.Context, in *AssistantRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[AssistantUpdate], error)
+	AskGroupStream(ctx context.Context, in *GroupQuestion, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GroupUpdate], error)
 	AskAssistant(ctx context.Context, in *AssistantRequest, opts ...grpc.CallOption) (*AssistantTurn, error)
 	GetAssistantHistory(ctx context.Context, in *ThreadQuery, opts ...grpc.CallOption) (*AssistantHistory, error)
 	ListAssistantThreads(ctx context.Context, in *proto.Cursor, opts ...grpc.CallOption) (*AssistantThreads, error)
 	ClearAssistantHistory(ctx context.Context, in *ThreadClear, opts ...grpc.CallOption) (*proto.Empty, error)
 	ConfirmAssistantAction(ctx context.Context, in *ActionDecision, opts ...grpc.CallOption) (*ActionResult, error)
 	RejectAssistantAction(ctx context.Context, in *ActionDecision, opts ...grpc.CallOption) (*proto.Empty, error)
+	// Deprecated: Do not use.
 	SaveMemory(ctx context.Context, in *MemoryWrite, opts ...grpc.CallOption) (*Memory, error)
+	// Deprecated: Do not use.
 	ListMemories(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*Memories, error)
+	// Deprecated: Do not use.
 	DeleteMemory(ctx context.Context, in *MemoryDelete, opts ...grpc.CallOption) (*proto.Empty, error)
 	CompleteGroup(ctx context.Context, in *GroupDraft, opts ...grpc.CallOption) (*Suggestion, error)
 	CancelCompletion(ctx context.Context, in *DraftVersion, opts ...grpc.CallOption) (*proto.Empty, error)
 	StartAssistantThread(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*AssistantThread, error)
+	// Deprecated: Do not use.
 	GetTurnMemories(ctx context.Context, in *TurnQuery, opts ...grpc.CallOption) (*TurnMemories, error)
 	SummarizeGroup(ctx context.Context, in *GroupSummaryRequest, opts ...grpc.CallOption) (*AIRecord, error)
 	AskGroup(ctx context.Context, in *GroupQuestion, opts ...grpc.CallOption) (*AIRecord, error)
@@ -92,6 +104,64 @@ type assistantClient struct {
 func NewAssistantClient(cc grpc.ClientConnInterface) AssistantClient {
 	return &assistantClient{cc}
 }
+
+func (c *assistantClient) GetPersonalAI(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*PersonalAI, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PersonalAI)
+	err := c.cc.Invoke(ctx, Assistant_GetPersonalAI_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) SetPersonalAI(ctx context.Context, in *PersonalAISetting, opts ...grpc.CallOption) (*PersonalAI, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PersonalAI)
+	err := c.cc.Invoke(ctx, Assistant_SetPersonalAI_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assistantClient) AskAssistantStream(ctx context.Context, in *AssistantRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[AssistantUpdate], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Assistant_ServiceDesc.Streams[0], Assistant_AskAssistantStream_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[AssistantRequest, AssistantUpdate]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Assistant_AskAssistantStreamClient = grpc.ServerStreamingClient[AssistantUpdate]
+
+func (c *assistantClient) AskGroupStream(ctx context.Context, in *GroupQuestion, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GroupUpdate], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Assistant_ServiceDesc.Streams[1], Assistant_AskGroupStream_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[GroupQuestion, GroupUpdate]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Assistant_AskGroupStreamClient = grpc.ServerStreamingClient[GroupUpdate]
 
 func (c *assistantClient) AskAssistant(ctx context.Context, in *AssistantRequest, opts ...grpc.CallOption) (*AssistantTurn, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -153,6 +223,7 @@ func (c *assistantClient) RejectAssistantAction(ctx context.Context, in *ActionD
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *assistantClient) SaveMemory(ctx context.Context, in *MemoryWrite, opts ...grpc.CallOption) (*Memory, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Memory)
@@ -163,6 +234,7 @@ func (c *assistantClient) SaveMemory(ctx context.Context, in *MemoryWrite, opts 
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *assistantClient) ListMemories(ctx context.Context, in *proto.Empty, opts ...grpc.CallOption) (*Memories, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Memories)
@@ -173,6 +245,7 @@ func (c *assistantClient) ListMemories(ctx context.Context, in *proto.Empty, opt
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *assistantClient) DeleteMemory(ctx context.Context, in *MemoryDelete, opts ...grpc.CallOption) (*proto.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(proto.Empty)
@@ -213,6 +286,7 @@ func (c *assistantClient) StartAssistantThread(ctx context.Context, in *proto.Em
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *assistantClient) GetTurnMemories(ctx context.Context, in *TurnQuery, opts ...grpc.CallOption) (*TurnMemories, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(TurnMemories)
@@ -377,18 +451,26 @@ func (c *assistantClient) SendSpaceGreeting(ctx context.Context, in *SpaceGreeti
 // All implementations must embed UnimplementedAssistantServer
 // for forward compatibility.
 type AssistantServer interface {
+	GetPersonalAI(context.Context, *proto.Empty) (*PersonalAI, error)
+	SetPersonalAI(context.Context, *PersonalAISetting) (*PersonalAI, error)
+	AskAssistantStream(*AssistantRequest, grpc.ServerStreamingServer[AssistantUpdate]) error
+	AskGroupStream(*GroupQuestion, grpc.ServerStreamingServer[GroupUpdate]) error
 	AskAssistant(context.Context, *AssistantRequest) (*AssistantTurn, error)
 	GetAssistantHistory(context.Context, *ThreadQuery) (*AssistantHistory, error)
 	ListAssistantThreads(context.Context, *proto.Cursor) (*AssistantThreads, error)
 	ClearAssistantHistory(context.Context, *ThreadClear) (*proto.Empty, error)
 	ConfirmAssistantAction(context.Context, *ActionDecision) (*ActionResult, error)
 	RejectAssistantAction(context.Context, *ActionDecision) (*proto.Empty, error)
+	// Deprecated: Do not use.
 	SaveMemory(context.Context, *MemoryWrite) (*Memory, error)
+	// Deprecated: Do not use.
 	ListMemories(context.Context, *proto.Empty) (*Memories, error)
+	// Deprecated: Do not use.
 	DeleteMemory(context.Context, *MemoryDelete) (*proto.Empty, error)
 	CompleteGroup(context.Context, *GroupDraft) (*Suggestion, error)
 	CancelCompletion(context.Context, *DraftVersion) (*proto.Empty, error)
 	StartAssistantThread(context.Context, *proto.Empty) (*AssistantThread, error)
+	// Deprecated: Do not use.
 	GetTurnMemories(context.Context, *TurnQuery) (*TurnMemories, error)
 	SummarizeGroup(context.Context, *GroupSummaryRequest) (*AIRecord, error)
 	AskGroup(context.Context, *GroupQuestion) (*AIRecord, error)
@@ -415,6 +497,18 @@ type AssistantServer interface {
 // pointer dereference when methods are called.
 type UnimplementedAssistantServer struct{}
 
+func (UnimplementedAssistantServer) GetPersonalAI(context.Context, *proto.Empty) (*PersonalAI, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPersonalAI not implemented")
+}
+func (UnimplementedAssistantServer) SetPersonalAI(context.Context, *PersonalAISetting) (*PersonalAI, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetPersonalAI not implemented")
+}
+func (UnimplementedAssistantServer) AskAssistantStream(*AssistantRequest, grpc.ServerStreamingServer[AssistantUpdate]) error {
+	return status.Errorf(codes.Unimplemented, "method AskAssistantStream not implemented")
+}
+func (UnimplementedAssistantServer) AskGroupStream(*GroupQuestion, grpc.ServerStreamingServer[GroupUpdate]) error {
+	return status.Errorf(codes.Unimplemented, "method AskGroupStream not implemented")
+}
 func (UnimplementedAssistantServer) AskAssistant(context.Context, *AssistantRequest) (*AssistantTurn, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method AskAssistant not implemented")
 }
@@ -519,6 +613,64 @@ func RegisterAssistantServer(s grpc.ServiceRegistrar, srv AssistantServer) {
 	}
 	s.RegisterService(&Assistant_ServiceDesc, srv)
 }
+
+func _Assistant_GetPersonalAI_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(proto.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).GetPersonalAI(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_GetPersonalAI_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).GetPersonalAI(ctx, req.(*proto.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_SetPersonalAI_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PersonalAISetting)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssistantServer).SetPersonalAI(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assistant_SetPersonalAI_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssistantServer).SetPersonalAI(ctx, req.(*PersonalAISetting))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assistant_AskAssistantStream_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(AssistantRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(AssistantServer).AskAssistantStream(m, &grpc.GenericServerStream[AssistantRequest, AssistantUpdate]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Assistant_AskAssistantStreamServer = grpc.ServerStreamingServer[AssistantUpdate]
+
+func _Assistant_AskGroupStream_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(GroupQuestion)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(AssistantServer).AskGroupStream(m, &grpc.GenericServerStream[GroupQuestion, GroupUpdate]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Assistant_AskGroupStreamServer = grpc.ServerStreamingServer[GroupUpdate]
 
 func _Assistant_AskAssistant_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(AssistantRequest)
@@ -1032,6 +1184,14 @@ var Assistant_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*AssistantServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
+			MethodName: "GetPersonalAI",
+			Handler:    _Assistant_GetPersonalAI_Handler,
+		},
+		{
+			MethodName: "SetPersonalAI",
+			Handler:    _Assistant_SetPersonalAI_Handler,
+		},
+		{
 			MethodName: "AskAssistant",
 			Handler:    _Assistant_AskAssistant_Handler,
 		},
@@ -1144,6 +1304,17 @@ var Assistant_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Assistant_SendSpaceGreeting_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "AskAssistantStream",
+			Handler:       _Assistant_AskAssistantStream_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "AskGroupStream",
+			Handler:       _Assistant_AskGroupStream_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "services/assistant/proto/service.proto",
 }

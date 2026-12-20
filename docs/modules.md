@@ -2,7 +2,7 @@
 
 [客户端网关接口参考](gateway-api.md) · [账号、消息与同步](server.md) · [按服务查看 Protobuf](protobuf.md) · [部署和旧库升级](operations.md)
 
-本页的业务命令都需要登录，沿用 `POST /api/command` 和 `GET /ws`。示例中的 `command_api`、`token`、`scope` 来自 [README 的 Bash 示例](../README.md#发送第一条消息)。管理操作走独立端口。只使用生活空间、日程或记忆管理时可以不配置模型。
+业务命令都需要登录，普通命令可走 `POST /api/command` 和 `GET /ws`，流式问答和停止仅走已登录的 WebSocket。示例中的 `command_api`、`token`、`scope` 来自 [README 的 Bash 示例](../README.md#发送第一条消息)。管理操作走独立端口。生活空间、日程、个人 AI 授权设置和查看历史都可在模型关闭时使用。
 
 ## 通用约定
 
@@ -103,7 +103,7 @@ fi
 
 使用 DeepSeek Flash 时，在配置中心填写 `model=deepseek-flash` 和 `endpoint=https://api.deepseek.com/chat/completions`。助手为该模型关闭深度思考，避免多轮工具调用依赖推理过程。密钥仅从管理端提交。
 
-助手使用 `openai-compatible` 适配器，向**完整 HTTPS 地址**发送非流式 Chat Completions 请求。供应商需接受 Bearer 密钥、`model`、`messages`、`max_tokens`，返回单个 `choices[].message`。使用工具时还需兼容 `tools`、`tool_calls` 和 `role=tool`。不支持工具的模型可设 `tool_rounds=0`。不会自动改用其他供应商。
+助手使用 `openai-compatible` 适配器，向**完整 HTTPS 地址**发送 Chat Completions 请求。个人流式问答使用 `stream=true`，要求 `text/event-stream`、单个候选、完整结束原因和 `[DONE]`。普通问答、群问答的证据核验及后台提取仍读取完整 JSON。供应商需接受 Bearer 密钥、`model`、`messages`、`max_tokens`，返回单个 `choices[].message`。使用工具时还需兼容 `tools`、`tool_calls` 和 `role=tool`。不支持工具的模型可设 `tool_rounds=0`。不会自动改用其他供应商。
 
 配置中心负责模型名、API 地址、供应商凭据和上下文参数。管理接口只在提供完整的启动凭据后注册。Assistant 每次请求读一个配置版本，不把供应商凭据下发到网关。模型默认关闭，配置变更无需重启。单次配置读取最多等待 1.5 秒，失败时不复用过期配置。发布只校验配置和版本，连通性需用合成问题验证。
 
@@ -165,7 +165,7 @@ ai_admin | jq -c '{expected_version:.version,settings:{enabled:false}}' |
 | `context_bytes` | 24576 | 4096～131072，每轮模型请求 JSON 实际字节上限，包含转义、工具定义和工具结果 |
 | `recent_turns` | 12 | 0～50，最近完整问答轮数，0 关闭历史拼接 |
 | `history_hours` | 24 | 1～720，仅限制个人助手拼接最近问答的时间窗。历史长期保存，可由本人清空 |
-| `memory_limit` | 6 | 0～20，单次最多取用的长期记忆条数，0 关闭召回 |
+| `memory_limit` | 12 | 接受 0～20，实际每次最多 12 条，受上下文预算限制。0 停止自动学习和召回，仍可遗忘和清理 |
 | `group_minutes`、`group_messages` | 30、20 | 1～1440 分钟、1～100 条。仅在两者和字节预算允许的范围内选取 |
 | `tool_rounds` | 3 | 0～5，工具调用轮数，另有每轮 4 次、合计 8 次的上限 |
 | `requests_per_minute` | 30 | 1～600，每账号、每分钟，个人助手与新增推理共用，群补全单独计数，副本共享 |
@@ -178,26 +178,37 @@ ai_admin | jq -c '{expected_version:.version,settings:{enabled:false}}' |
 
 | 操作 | 参数和行为 |
 | --- | --- |
-| `StartAssistantThread` | 传 `{}`，返回新的 `thread_id`。首问成功才出现在历史中。新对话默认不读取旧会话、记忆和日历。 |
-| `GetTurnMemories` | 传 `thread_id, operation_id`，只显示本轮实际提供且仍有效的记忆和版本。重答参数见[对话与记忆](gateway-api.md#对话与记忆)。 |
-| `AskAssistant` | `thread_id, operation_id, text`，可加 `time_zone, use_memory, allow_calendar_read`。重答可用 `reanswer_of` 复用原问题或修改 `text`。问题最长 4096 字符。默认时区 `Asia/Shanghai`，两项授权默认均为假。返回问答、生成时间、用过的工具名及可选的待确认 `action`。 |
-| `ListAssistantThreads`、`GetAssistantHistory` | 使用 `cursor, limit`，后者还需 `thread_id`。按最近更新时间或轮次时间倒序，仅返回本人已完成的长期历史。 |
-| `ClearAssistantHistory` | `thread_id, operation_id`。清除本线程历史和未完成的草稿，使在途生成失效。正在提交确认时返回 `AI_BUSY`。已创建日程、已保存记忆和已确认操作的结果编号保留。 |
-| `SaveMemory` | `operation_id, text, pinned`，更新再传 `memory_id, expected_version`。每人最多 200 条，每条最多 512 字符，相同文本去重。 |
-| `ListMemories`、`DeleteMemory` | 查询传空对象。删除传 `operation_id, memory_id, expected_version`。记忆管理、历史查询和已确认操作核对不依赖外部模型。 |
+| `GetPersonalAI` | 传 `{}`，返回 `enabled, version, usage_notice`。个人 AI 授权默认关闭，设置页展示用途说明和一个开关。 |
+| `SetPersonalAI` | `enabled, expected_version, operation_id`。版本冲突时重读。关闭后仍可普通对话，自动记忆失效，原问答保留。 |
+| `StartAssistantThread` | 传 `{}`，返回新 `thread_id`。首问成功才出现在历史中。新会话从空白对话开始，仍可使用已授权的相关偏好。 |
+| `AskAssistant` | `thread_id, operation_id, text`，可加 `time_zone, allow_calendar_read`。重答传 `reanswer_of`，省略 `text` 复用原问题。问题最长 4096 字符，默认时区 `Asia/Shanghai`。日历忙闲查询需逐次授权。 |
+| `AskAssistantStream`、`AskGroupStream`、`CancelAIStream` | 个人回答逐段显示。群问答先提供查证进度，完成后一次返回结论和出处。停止仅对原连接生效。详见[流式问答与停止](gateway-api.md#流式问答与停止)。 |
+| `ListAssistantThreads`、`GetAssistantHistory` | 使用 `cursor, limit`，后者还需 `thread_id`。按时间倒序返回本人已完成的长期历史。后者也可传 `thread_id, operation_id` 精确查询，不混用分页参数。 |
+| `ClearAssistantHistory` | `thread_id, operation_id`。清除本线程的问答、偏好来源和未完成草稿，使在途生成失效。确认提交中可返回 `AI_BUSY`。已创建日程和其他线程的独立来源保留。 |
+
+以下示例在本人同意后开启个人 AI 授权，用新会话检验口味是否可用。先展示第一条命令返回的说明。
 
 ```bash
-command_api SaveMemory '{"operation_id":"mem-1","text":"我喜欢步行出游","pinned":true}' | jq .payload
+state=$(command_api GetPersonalAI '{}' | jq -e .payload)
+jq -r .usage_notice <<<"$state"
+# 本人确认开启后再执行下列命令
+command_api SetPersonalAI "$(jq -c --arg op "$(openssl rand -hex 16)" \
+  '{operation_id:$op,enabled:true,expected_version:.version}' <<<"$state")" | jq .payload
+thread=$(command_api StartAssistantThread '{}' | jq -er .payload.thread_id)
+command_api AskAssistant "$(jq -nc --arg id "$thread" --arg op "$(openssl rand -hex 16)" \
+  '{thread_id:$id,operation_id:$op,text:"我平时不吃辣"}')" | jq .payload
 thread=$(command_api StartAssistantThread '{}' | jq -er .payload.thread_id)
 question=$(jq -nc --arg id "$thread" --arg op "$(openssl rand -hex 16)" \
-  '{thread_id:$id,operation_id:$op,text:"推荐一个周末出行计划",use_memory:true}')
+  '{thread_id:$id,operation_id:$op,text:"今晚吃什么？"}')
 command_api AskAssistant "$question" | jq .payload
-command_api GetAssistantHistory "$(jq -c '{thread_id,limit:10}' <<<"$question")" | jq .payload
+command_api GetAssistantHistory "$(jq -c '{thread_id,operation_id}' <<<"$question")" | jq .payload
 ```
 
-**短期上下文**按用户与 `thread_id` 绑定。不同端可以延续同一对话。同一线程同一时刻只允许一个新问题，操作编号在账号内唯一。原样重试可读取原轮次，清空后发新问题请使用新编号。构造模型请求时优先保留系统指令、当次问题、完整工具交换及紧邻的上一轮，再填充匹配记忆和更早的完整轮次。当前输入本身超限则返回 `CONTEXT_TOO_LARGE`。
+**短期上下文**按用户和 `thread_id` 绑定，跨设备可延续。默认取 24 小时内最近 12 轮完整问答。同一线程同一时刻只处理一个新问题，操作号在账号内唯一。清空后再次提问请换操作号。重答从原问题之前恢复，不继承旧回答、工具调用或日历授权。已失效的偏好及依赖它的旧回答不得作为后续背景。
 
-**长期记忆**仅来自本人显式写入和本人确认过的记忆提议。传 `use_memory=true` 才会召回。服务端按置顶、中文相邻双字和其他语言的词项匹配在本地排序，无需外部向量服务。记忆修改或删除后，旧版本关联的轮次不再作为推理背景。未授权读取日历时也会过滤曾获日历读取授权的轮次。删除一条记忆不改写历史问答，必要时可另行清空对应线程。
+**自动记忆**只从开启后的个人助手对话中提取本人表达的稳定偏好。每轮最多 3 条，每账号最多 200 条，最后一次有效来源满 180 天后失效。简单偏好随完整回答提交，复杂候选后台提取并核对原话。重答、重放、失败和取消不增加来源。群聊、私聊、帖子、草稿、工具结果和模型回答均不作为来源。个人授权与群、空间的授权各自独立。
+
+可直接说“这次别参考我的偏好”“我以后美式改加半糖”“忘掉我的口味”或“忘掉所有记忆”。明确遗忘不依赖模型。纠正先停用旧值，成功提交后才写新值。外部模型可能收到筛选后的原话和相关偏好。记忆额外预算为 4096 字节，整次请求还受 `context_bytes` 限制。详见[个人授权与兼容处理](gateway-api.md#对话与记忆)和[向量服务部署](operations.md#个人记忆与向量服务)。
 
 ### 工具和确认
 
@@ -206,14 +217,13 @@ command_api GetAssistantHistory "$(jq -c '{thread_id,limit:10}' <<<"$question")"
 | `current_time` | 返回当前会话时区的日期与时间。 |
 | `check_availability` | 仅本次 `allow_calendar_read=true` 时开放。查询本人最长 14 天区间，模型只收到忙或闲。 |
 | `prepare_schedule` | 仅生成个人日程预览。要求带偏移的 RFC3339 起止时间、匹配的时区、标题和提醒方式。缺失信息或“八点”等时间歧义应先澄清。 |
-| `prepare_memory` | 提议保存一条长期记忆。 |
 
 模型不能指定账号、直接写日历或记忆、确认操作、发送消息、浏览任意群聊或执行任意服务调用。未知工具、额外参数和超出循环上限的工具调用会被拒绝。个人日历的冲突详情只返回给正在确认的本人。
 
 1. 从问答的 `action` 核对类型、内容、时区和提醒。`pending` 草稿有效期为 10 分钟，绑定本人和不可变的预览内容。需修改时重新申请预览。
 2. 本人决定后调用 `ConfirmAssistantAction` 或 `RejectAssistantAction`，传 `{"action_id":"action-…","expected_version":"1"}`。首次确认只传编号和版本，不能预先跳过冲突检查。不要根据模型返回的自然语言自动确认。
 3. `calendar.needs_confirmation=true` 表示尚未创建日程。展示冲突并使用响应内新的 `action.version`，本人再次同意后以 `allow_conflicts=true` 确认。
-4. 成功时 `action.status=confirmed`，`action.result_id` 为日程或记忆编号。并发确认共享同一项结果。超时或出现 `confirming` 时，在有效期内用完全相同的确认参数重试。过期时先查询个人日历，核对是否已有记录。
+4. 成功时 `action.status=confirmed`，`action.result_id` 为日程编号。并发确认共享同一项结果。超时或出现 `confirming` 时，在有效期内用完全相同的确认参数重试。过期时先查询个人日历，核对是否已有记录。
 
 ## 群输入补全
 

@@ -148,6 +148,9 @@ func (a *Runtime) registerService(name string, server grpc.ServiceRegistrar) err
 			Friend: clients.Friend, Space: clients.Space,
 			Group: clients.Group, Message: clients.Message,
 		}, c.ConfigReadToken, loopback, c.AIConcurrency)
+		if a.vectors != nil {
+			a.Assistant.Vectors = a.vectors
+		}
 		assistantpb.RegisterAssistantServer(server, a.Assistant)
 	case "config-center":
 		center, err := configcenter.New(db, c.ConfigMasterKey, c.ConfigAdminToken, c.ConfigReadToken, loopback)

@@ -1,15 +1,20 @@
 package assistant
 
+import "qingbook/internal/services/assistant/memory"
+
 var Models = []any{
 	&Thread{},
 	&Turn{},
 	&TurnMemory{},
+	&turnReceipt{},
 	&ExpressionDraft{},
 	&AIResult{},
 	&RequestState{},
 	&Action{},
-	&MemoryHead{},
-	&Memory{},
+	&memory.Policy{},
+	&memory.Fact{},
+	&memory.Evidence{},
+	&memory.Job{},
 	&CompletionHead{},
 }
 
@@ -58,25 +63,6 @@ type Action struct {
 }
 
 func (Action) TableName() string { return "assistant_actions" }
-
-type MemoryHead struct {
-	UID      string `gorm:"column:uid;type:varchar(80);primaryKey"`
-	Revision int64  `gorm:"column:revision;type:bigint;not null;default:0"`
-}
-
-func (MemoryHead) TableName() string { return "memory_heads" }
-
-type Memory struct {
-	UID         string `gorm:"column:uid;type:varchar(80);not null;primaryKey;uniqueIndex:ux_memories_uid_content_hash,priority:1"`
-	MemoryID    string `gorm:"column:memory_id;type:varchar(80);not null;primaryKey"`
-	BodyText    string `gorm:"column:body_text;type:text;not null"`
-	ContentHash string `gorm:"column:content_hash;type:char(64);not null;uniqueIndex:ux_memories_uid_content_hash,priority:2"`
-	Version     int64  `gorm:"column:version;type:bigint;not null"`
-	UpdatedAt   int64  `gorm:"column:updated_at;type:bigint;not null;autoUpdateTime:false"`
-	Pinned      bool   `gorm:"column:pinned;type:boolean;not null"`
-}
-
-func (Memory) TableName() string { return "memories" }
 
 type CompletionHead struct {
 	DraftScope   string `gorm:"column:draft_scope;type:char(64);primaryKey;uniqueIndex:ux_completion_heads_updated_at_draft_scope,priority:2"`

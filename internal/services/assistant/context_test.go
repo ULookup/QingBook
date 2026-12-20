@@ -43,7 +43,7 @@ func TestTurnLinksCoverFittedInputsAcrossToolRounds(t *testing.T) {
 		t.Fatalf("unexpected retained references: %+v", links)
 	}
 	next := TurnMemory{Links: links}
-	if next.allowed(map[string]bool{"inherited": true}) || next.allowed(map[string]bool{"one": true}) || !next.allowed(map[string]bool{"three": true}) {
+	if next.allowed(map[string]int64{"one": 4, "two": 2}) || next.allowed(map[string]int64{"one": 2, "two": 2, "inherited": 6}) || !next.allowed(dependencies(links)) {
 		t.Fatal("invalid dependency filtering")
 	}
 }

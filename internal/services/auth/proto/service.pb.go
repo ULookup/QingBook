@@ -25,7 +25,7 @@ var File_services_auth_proto_service_proto protoreflect.FileDescriptor
 
 const file_services_auth_proto_service_proto_rawDesc = "" +
 	"\n" +
-	"!services/auth/proto/service.proto\x12\fqingshu.auth\x1a!services/auth/proto/session.proto\x1a\x16rpc/proto/access.proto\x1a\x15rpc/proto/types.proto2\xe9\x05\n" +
+	"!services/auth/proto/service.proto\x12\fqingshu.auth\x1a!services/auth/proto/session.proto\x1a\x16rpc/proto/access.proto\x1a\x15rpc/proto/types.proto2\xb5\x06\n" +
 	"\x04Auth\x12A\n" +
 	"\bRegister\x12\x19.qingshu.auth.Credentials\x1a\x14.qingshu.auth.Tokens\"\x04\xc8\xf3\x18\x01\x12>\n" +
 	"\x05Login\x12\x19.qingshu.auth.Credentials\x1a\x14.qingshu.auth.Tokens\"\x04\xc8\xf3\x18\x01\x12C\n" +
@@ -37,21 +37,23 @@ const file_services_auth_proto_service_proto_rawDesc = "" +
 	"\x15BatchValidateSessions\x12\x1b.qingshu.auth.SessionTokens\x1a\x16.qingshu.auth.Sessions\x12>\n" +
 	"\rExistingUsers\x12\x18.qingshu.auth.UserLookup\x1a\x13.qingshu.common.IDs\x12<\n" +
 	"\fCheckSession\x12\x15.qingshu.common.Empty\x1a\x15.qingshu.common.Empty\x12D\n" +
-	"\x10CheckDraftOrigin\x12\x19.qingshu.auth.DraftOrigin\x1a\x15.qingshu.common.EmptyB.Z,qingbook/internal/services/auth/proto;authpbb\x06proto3"
+	"\x10CheckDraftOrigin\x12\x19.qingshu.auth.DraftOrigin\x1a\x15.qingshu.common.Empty\x12J\n" +
+	"\x13CheckLearningOrigin\x12\x1c.qingshu.auth.LearningOrigin\x1a\x15.qingshu.common.EmptyB.Z,qingbook/internal/services/auth/proto;authpbb\x06proto3"
 
 var file_services_auth_proto_service_proto_goTypes = []any{
-	(*Credentials)(nil),   // 0: qingshu.auth.Credentials
-	(*Refresh)(nil),       // 1: qingshu.auth.Refresh
-	(*proto.Empty)(nil),   // 2: qingshu.common.Empty
-	(*SessionID)(nil),     // 3: qingshu.auth.SessionID
-	(*Token)(nil),         // 4: qingshu.auth.Token
-	(*SessionTokens)(nil), // 5: qingshu.auth.SessionTokens
-	(*UserLookup)(nil),    // 6: qingshu.auth.UserLookup
-	(*DraftOrigin)(nil),   // 7: qingshu.auth.DraftOrigin
-	(*Tokens)(nil),        // 8: qingshu.auth.Tokens
-	(*Sessions)(nil),      // 9: qingshu.auth.Sessions
-	(*Session)(nil),       // 10: qingshu.auth.Session
-	(*proto.IDs)(nil),     // 11: qingshu.common.IDs
+	(*Credentials)(nil),    // 0: qingshu.auth.Credentials
+	(*Refresh)(nil),        // 1: qingshu.auth.Refresh
+	(*proto.Empty)(nil),    // 2: qingshu.common.Empty
+	(*SessionID)(nil),      // 3: qingshu.auth.SessionID
+	(*Token)(nil),          // 4: qingshu.auth.Token
+	(*SessionTokens)(nil),  // 5: qingshu.auth.SessionTokens
+	(*UserLookup)(nil),     // 6: qingshu.auth.UserLookup
+	(*DraftOrigin)(nil),    // 7: qingshu.auth.DraftOrigin
+	(*LearningOrigin)(nil), // 8: qingshu.auth.LearningOrigin
+	(*Tokens)(nil),         // 9: qingshu.auth.Tokens
+	(*Sessions)(nil),       // 10: qingshu.auth.Sessions
+	(*Session)(nil),        // 11: qingshu.auth.Session
+	(*proto.IDs)(nil),      // 12: qingshu.common.IDs
 }
 var file_services_auth_proto_service_proto_depIdxs = []int32{
 	0,  // 0: qingshu.auth.Auth.Register:input_type -> qingshu.auth.Credentials
@@ -65,19 +67,21 @@ var file_services_auth_proto_service_proto_depIdxs = []int32{
 	6,  // 8: qingshu.auth.Auth.ExistingUsers:input_type -> qingshu.auth.UserLookup
 	2,  // 9: qingshu.auth.Auth.CheckSession:input_type -> qingshu.common.Empty
 	7,  // 10: qingshu.auth.Auth.CheckDraftOrigin:input_type -> qingshu.auth.DraftOrigin
-	8,  // 11: qingshu.auth.Auth.Register:output_type -> qingshu.auth.Tokens
-	8,  // 12: qingshu.auth.Auth.Login:output_type -> qingshu.auth.Tokens
-	8,  // 13: qingshu.auth.Auth.RefreshSession:output_type -> qingshu.auth.Tokens
-	9,  // 14: qingshu.auth.Auth.ListSessions:output_type -> qingshu.auth.Sessions
-	2,  // 15: qingshu.auth.Auth.RevokeSession:output_type -> qingshu.common.Empty
-	2,  // 16: qingshu.auth.Auth.Logout:output_type -> qingshu.common.Empty
-	10, // 17: qingshu.auth.Auth.ValidateSession:output_type -> qingshu.auth.Session
-	9,  // 18: qingshu.auth.Auth.BatchValidateSessions:output_type -> qingshu.auth.Sessions
-	11, // 19: qingshu.auth.Auth.ExistingUsers:output_type -> qingshu.common.IDs
-	2,  // 20: qingshu.auth.Auth.CheckSession:output_type -> qingshu.common.Empty
-	2,  // 21: qingshu.auth.Auth.CheckDraftOrigin:output_type -> qingshu.common.Empty
-	11, // [11:22] is the sub-list for method output_type
-	0,  // [0:11] is the sub-list for method input_type
+	8,  // 11: qingshu.auth.Auth.CheckLearningOrigin:input_type -> qingshu.auth.LearningOrigin
+	9,  // 12: qingshu.auth.Auth.Register:output_type -> qingshu.auth.Tokens
+	9,  // 13: qingshu.auth.Auth.Login:output_type -> qingshu.auth.Tokens
+	9,  // 14: qingshu.auth.Auth.RefreshSession:output_type -> qingshu.auth.Tokens
+	10, // 15: qingshu.auth.Auth.ListSessions:output_type -> qingshu.auth.Sessions
+	2,  // 16: qingshu.auth.Auth.RevokeSession:output_type -> qingshu.common.Empty
+	2,  // 17: qingshu.auth.Auth.Logout:output_type -> qingshu.common.Empty
+	11, // 18: qingshu.auth.Auth.ValidateSession:output_type -> qingshu.auth.Session
+	10, // 19: qingshu.auth.Auth.BatchValidateSessions:output_type -> qingshu.auth.Sessions
+	12, // 20: qingshu.auth.Auth.ExistingUsers:output_type -> qingshu.common.IDs
+	2,  // 21: qingshu.auth.Auth.CheckSession:output_type -> qingshu.common.Empty
+	2,  // 22: qingshu.auth.Auth.CheckDraftOrigin:output_type -> qingshu.common.Empty
+	2,  // 23: qingshu.auth.Auth.CheckLearningOrigin:output_type -> qingshu.common.Empty
+	12, // [12:24] is the sub-list for method output_type
+	0,  // [0:12] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

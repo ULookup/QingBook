@@ -32,6 +32,7 @@ scrape_configs:
         - calendar:9090
         - relay-calendar:9090
         - assistant:9090
+        - memory-worker:9090
         - relay-assistant:9090
         - config-center:9090
         - space-projector:9090

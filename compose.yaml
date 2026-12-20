@@ -382,6 +382,15 @@ services:
       QS_MYSQL_DSN: qs_assistant:local-assistant-only@tcp(mysql:3306)/qs_assistant
       QS_CONFIG_READ_TOKEN: ${QS_CONFIG_READ_TOKEN:-}
       QS_AI_CONCURRENCY: ${QS_AI_CONCURRENCY:-16}
+  memory-worker:
+    <<: *server
+    image: qingbook/memory-worker:dev
+    depends_on:
+      # On a fresh volume Assistant creates the schema before the first sweep.
+      assistant: {condition: service_healthy}
+    environment:
+      <<: *common
+      QS_MYSQL_DSN: ${QS_MEMORY_MYSQL_DSN:-qs_assistant:local-assistant-only@tcp(mysql:3306)/qs_assistant}
   relay-assistant:
     <<: *relay
     environment:

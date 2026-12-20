@@ -12,7 +12,7 @@ func TestAIManualPathsAcrossGateways(t *testing.T) {
 	f := start(t, false)
 	a, b := f.register(), f.register()
 	pc := b.desktop().viaGateway(1)
-	for _, op := range []string{"GetGroupSources", "GetGroupUnread", "GetSpaceAISources", "CheckGreeting", "CheckActivityEdit", "StageEvent", "CheckDraftOrigin"} {
+	for _, op := range []string{"GetGroupSources", "GetGroupUnread", "GetSpaceAISources", "CheckGreeting", "CheckActivityEdit", "StageEvent", "CheckDraftOrigin", "CheckLearningOrigin"} {
 		a.expect("INVALID_ARGUMENT", op, nil)
 	}
 	g, sa, sb := allowCompletion(t, a, b)
@@ -52,6 +52,33 @@ func TestAIManualPathsAcrossGateways(t *testing.T) {
 	check(t, summary["responded"], 1)
 	check(t, items(summary, "counts"), []int{0, 1})
 	check(t, len(items(pc.do("GetHistory", g.scope(b)), "messages")), 1)
+}
+
+// Exercise the deployed WS -> gRPC stream, event relay, and the other
+// replica's ordinary HTTP reads without enabling an external model.
+func TestPersonalAIControlAcrossGateways(t *testing.T) {
+	f := start(t, true)
+	phone := f.register()
+	pc := phone.desktop().viaGateway(1)
+	ws := pc.socket(pc.url)
+	check(t, pc.do("GetPersonalAI", nil)["enabled"], false)
+	check(t, setAI(phone, true)["version"], 1)
+	check(t, awaitHint(t, ws, "assistant.authorization").Revision, 1)
+	check(t, pc.do("GetPersonalAI", nil)["enabled"], true)
+
+	thread := phone.do("StartAssistantThread", nil)["thread_id"].(string)
+	q := ask(thread, "忘掉所有记忆")
+	sendAI(t, ws, "erase", "AskAssistantStream", q)
+	turn := finalAI(t, ws, "erase", "OK")
+	check(t, turn["operation_id"], q["operation_id"])
+	check(t, turn["action"], nil)
+	lookup := obj{"thread_id": thread, "operation_id": q["operation_id"]}
+	check(t, one(t, phone.do("GetAssistantHistory", lookup), "turns"), turn)
+	check(t, phone.do("AskAssistant", q), turn)
+	check(t, setAI(phone, false)["version"], 2)
+	check(t, awaitHint(t, ws, "assistant.authorization").Revision, 2)
+	check(t, pc.do("GetPersonalAI", nil)["enabled"], false)
+	check(t, one(t, pc.do("GetAssistantHistory", obj{"thread_id": thread}), "turns"), turn)
 }
 
 // An old phone preview cannot be sent from another logged-in device after

@@ -31,7 +31,8 @@ func TestAssistantRestartAfterCalendarCommit(t *testing.T) {
 	m := model(t)
 	m.configure(nil)
 	a := m.register()
-	a.do("SaveMemory", operation(obj{"text": "早晨习惯散步", "pinned": true}))
+	setAI(a, true)
+	m.chat(a, "food", "我不吃香菜")
 	m.respond("上次的讨论")
 	q := ask("persist", "讨论活动")
 	a.do("AskAssistant", q)
@@ -55,9 +56,9 @@ func TestAssistantRestartAfterCalendarCommit(t *testing.T) {
 	check(t, one(t, a.do("ListSchedules", interval(at.UnixMilli())), "schedules")["schedule_id"], id)
 	check(t, a.do("AskAssistant", q)["answer"], "上次的讨论")
 	m.respond("重启后的下一轮")
-	a.do("AskAssistant", with(ask("persist", "继续讨论"), obj{"use_memory": true}))
+	a.do("AskAssistant", ask("persist", "继续讨论，今晚吃什么？"))
 	body := m.received().body
-	for _, needle := range []string{"早晨习惯散步", "上次的讨论"} {
+	for _, needle := range []string{"不吃香菜", "上次的讨论"} {
 		if !strings.Contains(body, needle) {
 			t.Fatal("context lost on restart")
 		}
@@ -65,7 +66,7 @@ func TestAssistantRestartAfterCalendarCommit(t *testing.T) {
 	a.do("ClearAssistantHistory", operation(obj{"thread_id": "persist"}))
 	check(t, a.do("ConfirmAssistantAction", cmd)["action"].(obj)["result_id"], id)
 	check(t, len(items(a.do("GetAssistantHistory", obj{"thread_id": "persist"}), "turns")), 0)
-	check(t, len(items(a.do("ListMemories", nil), "memories")), 1)
+	check(t, personalCount(t, m, a), 1)
 }
 
 func TestAssistantUnfinishedClaimCleanup(t *testing.T) {

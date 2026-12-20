@@ -27,7 +27,15 @@ func (unavailableSettings) ReadModelConfig(ctx context.Context, _ *configcenterp
 }
 
 func TestBoundedConfigurationLookup(t *testing.T) {
-	s := New(nil, Clients{ConfigCenter: unavailableSettings{}}, "test-reader", false, 1)
+	db, err := p.Open(t.Context(), "assistant", "", t.TempDir(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	if err = db.Migrate(t.Context(), Models); err != nil {
+		t.Fatal(err)
+	}
+	s := New(db, Clients{ConfigCenter: unavailableSettings{}}, "test-reader", false, 1)
 	defer s.Close()
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()

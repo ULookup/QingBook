@@ -228,20 +228,19 @@ func TestAssistantMemoryIsolationAndRetention(t *testing.T) {
 	m.configure(obj{"recent_turns": 2, "memory_limit": 2})
 	a, b := m.register(), m.register()
 	pc := a.desktop()
-	save := operation(obj{"text": "喜欢喝乌龙茶"})
-	mem := a.do("SaveMemory", save)
-	check(t, pc.do("SaveMemory", save)["memory_id"], mem["memory_id"])
-	check(t, a.do("SaveMemory", operation(save))["memory_id"], mem["memory_id"])
-	a.do("SaveMemory", operation(obj{"text": "无关记录轮滑"}))
-	b.do("SaveMemory", operation(obj{"text": "别人的乌龙茶", "pinned": true}))
-	check(t, len(items(pc.do("ListMemories", nil), "memories")), 2)
-	question := with(ask("personal", "推荐乌龙茶"), obj{"use_memory": true})
+	setAI(a, true)
+	setAI(b, true)
+	m.chat(a, "different", "我平时不吃辣")
+	m.chat(a, "different", "我喝美式不加糖")
+	m.chat(b, "other", "我不吃香菜")
+	check(t, personalCount(t, m, a), 2)
+	question := ask("personal", "今晚吃什么？")
 	m.respond("记忆关联回答")
 	first := a.do("AskAssistant", question)
 	check(t, pc.do("AskAssistant", question)["answer"], first["answer"])
 	a.expect("IDEMPOTENCY_CONFLICT", "AskAssistant", with(question, obj{"text": "另一问题"}))
 	body := m.received().body
-	if !strings.Contains(body, "喜欢喝乌龙茶") || strings.Contains(body, "别人的") || strings.Contains(body, "轮滑") {
+	if !strings.Contains(body, "不吃辣") || strings.Contains(body, "不吃香菜") || strings.Contains(body, "美式") {
 		t.Fatal("incorrect memory scope or ranking")
 	}
 	m.respond("继续回答")
@@ -256,19 +255,15 @@ func TestAssistantMemoryIsolationAndRetention(t *testing.T) {
 		m.respond("独立回答")
 		tc.d.do("AskAssistant", tc.q)
 		call := m.received().body
-		if strings.Contains(call, "记忆关联回答") || strings.Contains(call, "喜欢喝") {
+		if strings.Contains(call, "记忆关联回答") || strings.Contains(call, "不吃辣") {
 			t.Fatal("memory leaked across a boundary")
 		}
 	}
-	del := operation(obj{"memory_id": mem["memory_id"], "expected_version": 1})
-	b.expect("VERSION_CONFLICT", "DeleteMemory", del)
-	edit := operation(with(del, obj{"text": "爱喝茶", "pinned": true}))
-	check(t, a.do("SaveMemory", edit)["version"], 2)
-	a.expect("VERSION_CONFLICT", "DeleteMemory", del)
-	pc.do("DeleteMemory", operation(with(del, obj{"expected_version": 2})))
+	pc.do("AskAssistant", ask("different", "忘掉我吃辣的习惯"))
+	check(t, personalCount(t, m, a), 1)
 	m.respond("不再使用")
-	a.do("AskAssistant", with(ask("personal", "再问乌龙茶"), obj{"use_memory": true}))
-	if out := m.received().body; strings.Contains(out, "喜欢喝") || strings.Contains(out, "记忆关联回答") || strings.Contains(out, "继续回答") {
+	a.do("AskAssistant", ask("personal", "个人晚餐吃什么？"))
+	if out := m.received().body; strings.Contains(out, "不吃辣") || strings.Contains(out, "记忆关联回答") || strings.Contains(out, "继续回答") {
 		t.Fatal("deleted memory resurfaced")
 	}
 	thread := obj{"thread_id": "personal"}
@@ -279,7 +274,7 @@ func TestAssistantMemoryIsolationAndRetention(t *testing.T) {
 	a.do("ClearAssistantHistory", operation(thread))
 	check(t, len(items(pc.do("GetAssistantHistory", thread), "turns")), 0)
 	check(t, len(items(b.do("GetAssistantHistory", thread), "turns")), 1)
-	check(t, len(items(a.do("ListMemories", nil), "memories")), 1)
+	check(t, personalCount(t, m, a), 1)
 	if err := m.app.DB["assistant"].Model(&assistant.Turn{}).Where(p.Fields{"uid": a.uid}).Updates(p.Fields{"created_at": 1, "expires_at": 2}).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -291,17 +286,17 @@ func TestAssistantMemoryIsolationAndRetention(t *testing.T) {
 	if err := m.app.DB["assistant"].Model(&assistant.Turn{}).Where(p.Fields{"uid": a.uid}).Count(&n).Error; err != nil {
 		t.Fatal(err)
 	}
-	check(t, n, 1)
-	check(t, one(t, pc.do("GetAssistantHistory", obj{"thread_id": "different"}), "turns")["question"], "独立线程")
+	check(t, n, 4)
+	check(t, len(items(pc.do("GetAssistantHistory", obj{"thread_id": "different"}), "turns")), 4)
 }
 
 func TestAssistantStorageAndPolicyWithoutModel(t *testing.T) {
 	f := start(t, false)
 	a, b := f.register(), f.register()
-	memory := a.do("SaveMemory", operation(obj{"text": "长期偏好", "pinned": true}))
-	check(t, one(t, a.desktop().do("ListMemories", nil), "memories")["memory_id"], memory["memory_id"])
-	check(t, len(items(b.do("ListMemories", nil), "memories")), 0)
-	a.do("DeleteMemory", operation(obj{"memory_id": memory["memory_id"], "expected_version": 1}))
+	check(t, setAI(a, true)["enabled"], true)
+	check(t, a.desktop().do("GetPersonalAI", nil)["enabled"], true)
+	check(t, b.do("GetPersonalAI", nil)["enabled"], false)
+	check(t, setAI(a, false)["enabled"], false)
 	g := a.create()
 	sa, sb := g.scope(a), g.join(b)
 	check(t, a.do("GetGroupAI", sa)["can_manage"], true)

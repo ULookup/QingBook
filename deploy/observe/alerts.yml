@@ -36,11 +36,18 @@ groups:
         annotations:
           summary: "检查提醒任务积压、成员身份查询和通知中心消费"
       - alert: QingbookModelUnavailable
-        expr: sum(increase(qs_requests_total{operation=~"AskAssistant|CompleteGroup|SummarizeGroup|AskGroup|TranslateMessage|ListGroupRequests|PreviewEvent|ParseTimeConstraints|RewriteDraft|CheckPostPrivacy|SummarizeComments|DraftSpaceGreeting",result=~"MODEL_UNAVAILABLE|UNAVAILABLE|DEADLINE_EXCEEDED"}[5m])) >= 5
+        expr: sum(increase(qs_requests_total{operation=~"AskAssistant|AskAssistantStream|CompleteGroup|SummarizeGroup|AskGroup|AskGroupStream|TranslateMessage|ListGroupRequests|PreviewEvent|ParseTimeConstraints|RewriteDraft|CheckPostPrivacy|SummarizeComments|DraftSpaceGreeting",result=~"MODEL_UNAVAILABLE|UNAVAILABLE|DEADLINE_EXCEEDED"}[5m])) >= 5
         for: 1m
         labels: {severity: warning}
         annotations:
           summary: "检查外部模型配置、速率限制和推理超时"
+      - alert: QingbookMemoryTaskErrors
+        expr: |
+          sum by (namespace,kind) (increase(qs_events_total{kind=~"ai_memory_extraction_exhausted|ai_memory_expiry_failure"}[5m])) > 0
+          or sum by (namespace,kind) (increase(qs_events_total{kind=~"ai_vector_sync_failure|ai_vector_reconcile_failure|ai_vector_fallback"}[5m])) >= 5
+        labels: {severity: warning}
+        annotations:
+          summary: "记忆任务或检索异常，检查 {{ $labels.kind }} 与后台清理进度"
       - alert: QingbookAuthRedisUnavailable
         expr: |
           min by (namespace) (qs_current{kind="auth_redis_ready"}) == 0

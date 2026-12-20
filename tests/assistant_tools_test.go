@@ -124,18 +124,26 @@ func TestAssistantReadToolsAndUntrustedArguments(t *testing.T) {
 	check(t, len(items(a.do("ListSchedules", interval(at.UnixMilli())), "schedules")), 1)
 }
 
-func TestAssistantMemoryProposalsAndExpiry(t *testing.T) {
+func TestAssistantRemovedMemoryToolAndScheduleExpiry(t *testing.T) {
 	m := model(t)
 	m.configure(nil)
 	a := m.register()
+	setAI(a, true)
+	m.tool("prepare_memory", obj{"text": "偏爱早班车"})
+	a.expect("TOOL_REJECTED", "AskAssistant", ask("prefs", "我偏爱早班车"))
+	withoutPersonal(t, m.received(), "prepare_memory")
+	check(t, personalCount(t, m, a), 0)
+	at := time.Now().In(time.FixedZone("CST", 8*3600)).Add(72 * time.Hour).Truncate(time.Hour)
 	propose := func() obj {
-		m.tool("prepare_memory", obj{"text": "偏爱早班车"})
-		draft := a.do("AskAssistant", ask("prefs", "请记住我偏爱早班车"))["action"].(obj)
+		m.tool("prepare_schedule", proposal(at))
+		draft := a.do("AskAssistant", ask("prefs", "请预览日程"))["action"].(obj)
 		m.received()
+		if _, exists := draft["memory"]; exists {
+			t.Fatal("private field in public action")
+		}
 		return decision(draft)
 	}
 	first := propose()
-	check(t, len(items(a.do("ListMemories", nil), "memories")), 0)
 	a.do("RejectAssistantAction", first)
 	a.expect("VERSION_CONFLICT", "ConfirmAssistantAction", first)
 	old := propose()
@@ -151,7 +159,7 @@ func TestAssistantMemoryProposalsAndExpiry(t *testing.T) {
 	approved := propose()
 	check(t, a.do("ConfirmAssistantAction", approved)["action"].(obj)["status"], "confirmed")
 	m.configure(obj{"enabled": false})
-	check(t, a.do("ConfirmAssistantAction", approved)["action"].(obj)["result_id"], one(t, a.do("ListMemories", nil), "memories")["memory_id"])
+	check(t, a.do("ConfirmAssistantAction", approved)["action"].(obj)["status"], "confirmed")
 }
 
 func TestAssistantLimitsAndConcurrentInvalidation(t *testing.T) {
@@ -168,11 +176,12 @@ func TestAssistantLimitsAndConcurrentInvalidation(t *testing.T) {
 		}
 	}
 	for _, kind := range []string{"clear", "forget", "config", "revoke"} {
-		mem := a.do("SaveMemory", operation(obj{"text": p.ID("memory"), "pinned": true}))
+		setAI(pc, true)
+		m.chat(pc, "evidence", "我不吃香菜")
 		hold := make(chan struct{})
 		m.replies <- modelReply{body: textReply("不应保存"), block: hold}
 		result := make(chan answer, 1)
-		go func() { result <- a.request("AskAssistant", with(ask(kind, "暂挂请求"), obj{"use_memory": true})) }()
+		go func() { result <- a.request("AskAssistant", ask(kind, "今晚吃什么？")) }()
 		m.received()
 		pc.expect("AI_BUSY", "AskAssistant", ask(kind, "不可交错"))
 		want := "AI_CONTEXT_STALE"
@@ -180,7 +189,7 @@ func TestAssistantLimitsAndConcurrentInvalidation(t *testing.T) {
 		case "clear":
 			pc.do("ClearAssistantHistory", operation(obj{"thread_id": kind}))
 		case "forget":
-			pc.do("DeleteMemory", operation(obj{"memory_id": mem["memory_id"], "expected_version": 1}))
+			pc.do("AskAssistant", ask("erase", "忘掉我的口味"))
 		case "config":
 			m.configure(obj{"model": "newer"})
 		case "revoke":

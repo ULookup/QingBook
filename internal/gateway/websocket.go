@@ -16,15 +16,18 @@ import (
 )
 
 type client struct {
-	id, token string
-	session   *authpb.Session
-	socket    *websocket.Conn
-	cancel    context.CancelFunc
-	replies   chan Response
-	hints     hintQueue
-	drain     chan struct{}
-	endMu     sync.Mutex
-	ended     chan Response
+	id, token     string
+	session       *authpb.Session
+	socket        *websocket.Conn
+	cancel        context.CancelFunc
+	replies       chan Response
+	hints         hintQueue
+	drain         chan struct{}
+	endMu         sync.Mutex
+	ended         chan Response
+	requestMu     sync.Mutex
+	requests      map[string]*aiStream
+	authorization int64
 }
 type localUser struct {
 	clients     map[string]*client
@@ -89,6 +92,11 @@ func (h *hub) attach(c *client) bool {
 }
 
 func (c *client) enqueue(h events.Hint) {
+	if h.Kind == "assistant.authorization" {
+		c.authorizationChanged("", h.Revision)
+	} else if h.Kind == "group_ai.changed" && h.CID != "" {
+		c.authorizationChanged(h.CID, h.Revision)
+	}
 	if !c.hints.enqueue(h) {
 		p.Count("ws_slow")
 		c.cancel()
@@ -234,6 +242,12 @@ func (g *Gateway) websocket(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 		cmd := parseCommand(data)
+		if !c.reserve(ctx, &cmd, g.routes[cmd.Operation]) {
+			// Reflecting a duplicate ID would terminate the original request
+			// on the client. Reject it as an uncorrelatable envelope.
+			sendReply(Response{Version: 1, Trace: p.Random(16), Code: "INVALID_ARGUMENT"})
+			continue
+		}
 		if cmd.err == nil && modelOperation(cmd.Operation) && p.ValidID(cmd.ID) {
 			select {
 			case modelSlots <- struct{}{}:
@@ -241,17 +255,27 @@ func (g *Gateway) websocket(w http.ResponseWriter, r *http.Request) {
 				go func() {
 					defer pending.Done()
 					defer func() { <-modelSlots }()
-					out, _ := g.dispatch(ctx, cmd, token, remote, session)
+					work := ctx
+					if cmd.stream != nil {
+						work = cmd.stream.ctx
+					}
+					out, _ := g.dispatch(work, cmd, token, remote, c)
+					if cmd.stream != nil {
+						c.finishStream(cmd.stream)
+					}
 					sendReply(out)
 				}()
 			default:
+				if cmd.stream != nil {
+					cmd.stream.cancel(nil)
+				}
 				sendReply(Response{Version: 1, Trace: p.Random(16), ID: cmd.ID, Operation: cmd.Operation, Code: "AI_BUSY"})
 			}
 		} else if cmd.endsSession(session.SessionId) {
 			// Auth may notify the writer before returning the RPC result.
 			// Only this empty acknowledgment may be sent after revocation.
 			c.endMu.Lock()
-			out, _ := g.dispatch(ctx, cmd, token, remote, session)
+			out, _ := g.dispatch(ctx, cmd, token, remote, c)
 			if out.Code == "OK" {
 				c.ended <- out
 			}
@@ -262,8 +286,14 @@ func (g *Gateway) websocket(w http.ResponseWriter, r *http.Request) {
 			}
 			sendReply(out)
 		} else {
-			out, _ := g.dispatch(ctx, cmd, token, remote, session)
+			if cmd.Operation == "CancelAIStream" {
+				cmd.stopAck = make(chan struct{})
+			}
+			out, _ := g.dispatch(ctx, cmd, token, remote, c)
 			sendReply(out)
+			if cmd.stopAck != nil {
+				close(cmd.stopAck)
+			}
 		}
 		if ctx.Err() != nil {
 			break
@@ -360,11 +390,26 @@ func (g *Gateway) writer(ctx context.Context, c *client) {
 				return
 			}
 		case r := <-c.replies:
+			if event := r.preview; event != nil {
+				if event.ctx.Err() == nil && !check() {
+					return
+				}
+				// A stop or revocation may have arrived during checkPush.
+				if event.ctx.Err() == nil && write(event) != nil {
+					return
+				}
+				close(event.written)
+				continue
+			}
 			// Successful replies may contain history or model output. The
 			// session could have changed while dispatching or queued here.
 			if r.Code == "OK" && !check() {
 				return
 			}
+			// The terminal is now committed to this sole writer. Release
+			// before WriteJSON so a peer that immediately reuses the ID
+			// after reading the terminal cannot race the bookkeeping.
+			c.release(r.ID)
 			if write(r) != nil || r.Code == "UNAUTHENTICATED" {
 				return
 			}

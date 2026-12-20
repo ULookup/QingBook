@@ -26,6 +26,7 @@ import (
 	"qingbook/internal/replication"
 	"qingbook/internal/rpc"
 	"qingbook/internal/services/assistant"
+	"qingbook/internal/services/assistant/vector"
 	"qingbook/internal/services/auth"
 	"qingbook/internal/services/calendar"
 	configcenter "qingbook/internal/services/config-center"
@@ -54,11 +55,13 @@ type Runtime struct {
 	Space               *space.Service
 	Calendar            *calendar.Service
 	Assistant           *assistant.Service
+	MemoryWorker        *vector.Worker
 	ConfigCenter        *configcenter.Service
 	Bus                 events.Bus
 	PublicURL, AdminURL string
 	Failure             chan error
 
+	vectors       *vector.Client
 	cache         *redis.Client
 	authRedis     *redis.Client
 	views         *cache.Store
@@ -188,8 +191,21 @@ func (a *Runtime) start(ctx, work context.Context) error {
 		}
 		a.Search = s
 	}
-	if err := a.startRPC(); err != nil {
-		return err
+	if c.Role == "local" || c.Role == "assistant" || c.Role == "memory-worker" {
+		idx, err := vector.New(c.Memory)
+		if err != nil {
+			return err
+		}
+		a.vectors = idx
+		if c.Role != "assistant" {
+			a.MemoryWorker = &vector.Worker{DB: a.DB["assistant"], Client: idx}
+		}
+	}
+	// No application listener or RPC clients in the offline indexer.
+	if c.Role != "memory-worker" {
+		if err := a.startRPC(); err != nil {
+			return err
+		}
 	}
 	if c.Role == "local" || c.Role == "gateway" {
 		g, err := a.NewGateway()
@@ -340,6 +356,9 @@ func (a *Runtime) Close() {
 	}
 	if a.Assistant != nil {
 		a.Assistant.Close()
+	}
+	if a.vectors != nil {
+		a.vectors.Close()
 	}
 	if a.Search != nil {
 		a.Search.Close()

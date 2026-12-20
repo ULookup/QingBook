@@ -33,6 +33,16 @@ search:
   prefix: qingbook
   reconcileInterval: 24h
   tokenSecret: qingbook-index-reader
+# Optional private services. Prefer TLS origins (scheme and host:port only).
+# Store separate read and write credentials under QS_MEMORY_QDRANT_KEY in
+# their respective Secrets, and QS_MEMORY_ENCODER_KEY in the encoder Secret.
+memory:
+  enabled: false
+  qdrantURL: ""
+  encoderURL: ""
+  readerSecret: qingbook-memory-reader
+  writerSecret: qingbook-memory-writer
+  encoderSecret: qingbook-memory-encoder
 # Provision an append-only topic with the exact partition count before enabling.
 asyncWrites:
   enabled: false
@@ -107,6 +117,7 @@ workloads:
   calendar: {type: rpc, secret: calendar, min: 2, max: 10}
   assistant: {type: rpc, secret: assistant, min: 2, max: 8}
   config-center: {type: rpc, secret: config-center, min: 2, max: 4}
+  memory-worker: {type: worker, secret: memory-worker, dbOnly: true, min: 1, max: 3}
   reminder-worker: {type: reminder, secret: calendar, dbOnly: true, min: 1, max: 6}
   space-projector: {type: consumer, secret: space, dbOnly: true, group: qs-space-projector, min: 1, max: 8}
   calendar-projector: {type: consumer, secret: calendar, dbOnly: true, group: qs-calendar-projector, min: 1, max: 8}
@@ -132,7 +143,7 @@ callers:
     space: [Auth/ExistingUsers]
     message: [Auth/ExistingUsers]
     message-writer: [Auth/ExistingUsers]
-    assistant: [Auth/CheckSession, Auth/CheckDraftOrigin]
+    assistant: [Auth/CheckSession, Auth/CheckDraftOrigin, Auth/CheckLearningOrigin]
     calendar: [Auth/CheckDraftOrigin]
     reminder-worker: [Auth/ExistingUsers]
   user:
@@ -197,6 +208,6 @@ callers:
     space: [Calendar/CheckNotices, Calendar/GetActivity, Calendar/GetAlbumSource, Calendar/GetAlbumImage]
     group: [Calendar/GetActivity]
   assistant:
-    gateway: [Assistant/AskAssistant, Assistant/GetAssistantHistory, Assistant/ListAssistantThreads, Assistant/ClearAssistantHistory, Assistant/ConfirmAssistantAction, Assistant/RejectAssistantAction, Assistant/SaveMemory, Assistant/ListMemories, Assistant/DeleteMemory, Assistant/CompleteGroup, Assistant/CancelCompletion, Assistant/StartAssistantThread, Assistant/GetTurnMemories, Assistant/SummarizeGroup, Assistant/AskGroup, Assistant/TranslateMessage, Assistant/ListAIHistory, Assistant/DeleteAIRecord, Assistant/ListGroupRequests, Assistant/SetGroupRequestState, Assistant/PreviewEvent, Assistant/ParseTimeConstraints, Assistant/RewriteDraft, Assistant/CheckPostPrivacy, Assistant/SummarizeComments, Assistant/DraftSpaceGreeting, Assistant/SendSpaceGreeting, Assistant/PreviewActivityTasks]
+    gateway: [Assistant/AskAssistant, Assistant/AskAssistantStream, Assistant/AskGroupStream, Assistant/GetPersonalAI, Assistant/SetPersonalAI, Assistant/GetAssistantHistory, Assistant/ListAssistantThreads, Assistant/ClearAssistantHistory, Assistant/ConfirmAssistantAction, Assistant/RejectAssistantAction, Assistant/CompleteGroup, Assistant/CancelCompletion, Assistant/StartAssistantThread, Assistant/SummarizeGroup, Assistant/AskGroup, Assistant/TranslateMessage, Assistant/ListAIHistory, Assistant/DeleteAIRecord, Assistant/ListGroupRequests, Assistant/SetGroupRequestState, Assistant/PreviewActivityTasks, Assistant/PreviewEvent, Assistant/ParseTimeConstraints, Assistant/RewriteDraft, Assistant/CheckPostPrivacy, Assistant/SummarizeComments, Assistant/DraftSpaceGreeting, Assistant/SendSpaceGreeting]
   config-center:
     assistant: [ConfigCenter/ReadModelConfig]

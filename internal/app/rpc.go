@@ -35,7 +35,7 @@ func rpcTarget(target string) string {
 }
 
 var clientCalls = promauto.NewCounterVec(prometheus.CounterOpts{
-	Name: "qs_rpc_client_requests_total", Help: "Outbound unary RPCs by logical destination, operation and gRPC status.",
+	Name: "qs_rpc_client_requests_total", Help: "Outbound RPCs by logical destination, operation and gRPC status.",
 }, []string{"destination", "operation", "code"})
 
 // Only the registered service name, protobuf method and gRPC code are
@@ -46,6 +46,17 @@ func observeRPC(destination string) grpc.UnaryClientInterceptor {
 		operation := method[strings.LastIndex(method, "/")+1:]
 		clientCalls.WithLabelValues(destination, operation, status.Code(err).String()).Inc()
 		return err
+	}
+}
+
+// Count one result when the RPC finishes, including a failure opening the
+// stream. Neither intermediate Recv calls nor the final EOF count separately.
+func observeStream(destination string) grpc.StreamClientInterceptor {
+	return func(ctx context.Context, desc *grpc.StreamDesc, cc *grpc.ClientConn, method string, open grpc.Streamer, opts ...grpc.CallOption) (grpc.ClientStream, error) {
+		operation := method[strings.LastIndex(method, "/")+1:]
+		return open(ctx, desc, cc, method, append(opts, grpc.OnFinish(func(err error) {
+			clientCalls.WithLabelValues(destination, operation, status.Code(err).String()).Inc()
+		}))...)
 	}
 }
 
@@ -74,6 +85,7 @@ func (a *Runtime) startRPC() error {
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 			grpc.WithDisableRetry(),
 			grpc.WithUnaryInterceptor(observeRPC(name)),
+			grpc.WithStreamInterceptor(observeStream(name)),
 			grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
 			grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(maxRPCBytes), grpc.MaxCallSendMsgSize(maxRPCBytes)),
 		)
@@ -88,6 +100,7 @@ func (a *Runtime) startRPC() error {
 		server := grpc.NewServer(
 			grpc.StatsHandler(otelgrpc.NewServerHandler()),
 			grpc.UnaryInterceptor(p.RPCBoundary),
+			grpc.StreamInterceptor(p.StreamBoundary),
 			grpc.MaxRecvMsgSize(maxRPCBytes), grpc.MaxSendMsgSize(maxRPCBytes),
 		)
 		if err := a.registerService(name, server); err != nil {

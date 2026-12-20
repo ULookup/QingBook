@@ -28,7 +28,12 @@ func TestAssistantCompletionIsolation(t *testing.T) {
 	dm := a.connect(b)
 	a.send(dm, "不许读取私聊")
 	a.send(a.create().scope(a), "不许跨群")
-	b.do("SaveMemory", operation(obj{"pinned": true, "text": "不能进入补全的长期记忆"}))
+	setAI(b, true)
+	m.chat(b, "food", "我平时不吃辣")
+	check(t, personalCount(t, m, b), 1)
+	if !strings.Contains(m.chat(b, "meal", "今晚吃什么？").body, "不吃辣") {
+		t.Fatal("missing authorized preference in personal conversation")
+	}
 	m.respond("独立的助手线程")
 	b.do("AskAssistant", ask("separate", "不能进入补全的助手对话"))
 	m.received()
@@ -51,7 +56,7 @@ func TestAssistantCompletionIsolation(t *testing.T) {
 	m.respond("候选片段")
 	check(t, b.do("CompleteGroup", draft)["text"], "候选片段")
 	call := m.received()
-	for _, v := range []string{"不许读取", "不许跨群", "已个人删除", "已撤回", "长期记忆", "助手对话", "群活动", "过期文字", a.uid, b.uid, sb["conversation_id"].(string), "prepare_schedule"} {
+	for _, v := range []string{"不许读取", "不许跨群", "已个人删除", "已撤回", "不吃辣", "今晚吃什么", "助手对话", "群活动", "过期文字", a.uid, b.uid, sb["conversation_id"].(string), "prepare_schedule"} {
 		if strings.Contains(call.body, v) {
 			t.Fatalf("unexpected model input %s", v)
 		}
@@ -66,7 +71,8 @@ func TestAssistantCompletionIsolation(t *testing.T) {
 	m.tool("prepare_memory", obj{"text": "尝试由群消息触发"})
 	b.expect("MODEL_UNAVAILABLE", "CompleteGroup", with(draft, obj{"draft_version": 2}))
 	m.received()
-	check(t, len(items(b.do("ListMemories", nil), "memories")), 1)
+	b.expect("INVALID_ARGUMENT", "ListMemories", nil)
+	check(t, personalCount(t, m, b), 1)
 	check(t, len(items(b.do("GetAssistantHistory", obj{"thread_id": "separate"}), "turns")), 1)
 	check(t, len(items(b.do("SearchHistory", with(sb, obj{"query": "候选片段"})), "messages")), 0)
 	var count int64
